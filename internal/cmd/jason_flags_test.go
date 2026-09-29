@@ -6,6 +6,14 @@
 package cmd
 
 import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,6 +21,8 @@ import (
 
 	"unikraft.com/cloud/sdk/platform"
 
+	"unikraft.com/cli/pkg/config"
+	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
 	"unikraft.com/cli/pkg/model/patch"
 	"unikraft.com/cli/pkg/types"
@@ -111,7 +121,7 @@ func TestJasonCollectionFlags(t *testing.T) {
 		assert.Equal(t, []*InstanceVolume{
 			{Name: "data", At: "/data", Readonly: true},
 			{Name: "logs", At: "/logs", Readonly: true},
-			{Link: Link[Volume]{Name: "cache"}, At: "/cache", Size: 10 * 1024},
+			{Name: "cache", At: "/cache", Size: 10 * 1024},
 		}, got["volumes"])
 		assert.Equal(t, []*InstanceRom{
 			{Name: "mnt-x", Image: "r:1", At: "/mnt/x"},
@@ -138,4 +148,141 @@ func TestJasonCollectionFlags(t *testing.T) {
 		assert.Equal(t, []Domain{{FQDN: "a.com"}, {FQDN: "b.com"}}, got["domains"])
 		assert.Equal(t, Autokill{TimeMs: 300_000}, got["autokill"])
 	})
+}
+
+func TestJasonFlagsRejectUnknownKeys(t *testing.T) {
+	for _, args := range [][]string{
+		{"--scale-to-zero", "polciy=on"},
+		{"--scale-to-zero", "policy=on", "polciy=on"},
+		{"--volume", "name=data", "att=/data"},
+		{"--set", "scale-to-zero", "policy=on", "polciy=on"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			var cli UnikraftCLI
+			parser, err := NewParser(&cli)
+			require.NoError(t, err)
+
+			_, err = parser.Parse(append([]string{"instance", "create", "--image", "nginx:latest"}, args...))
+			if err == nil {
+				spec := patch.PatchSpec{Create: true}
+				require.NoError(t, cli.Instances.Create.GeneratedFlags().Apply(&spec))
+				require.NoError(t, cli.Instances.Create.Apply(&spec))
+				fields, ferr := Instance{}.Fields(t.Context())
+				require.NoError(t, ferr)
+				_, err = patch.PatchedFields(t.Context(), fields, spec)
+			}
+			require.Error(t, err)
+		})
+	}
+}
+
+func TestCloneSetValue(t *testing.T) {
+	parse := func(t *testing.T, args ...string) patch.PatchSpec {
+		t.Helper()
+		var cli UnikraftCLI
+		parser, err := NewParser(&cli)
+		require.NoError(t, err)
+		_, err = parser.Parse(append([]string{"volume", "clone", "src"}, args...))
+		require.NoError(t, err)
+		var spec patch.PatchSpec
+		require.NoError(t, cli.Volumes.Clone.Apply(&spec))
+		return spec
+	}
+
+	tags, err := cloneSetValue[[]string](parse(t, "--set", "tags", "[]=a", "[]=b"), "tags")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a", "b"}, tags)
+
+	tags, err = cloneSetValue[[]string](parse(t, "--set", "tags=a", "--set", "tags=b"), "tags")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a", "b"}, tags)
+
+	_, err = cloneSetValue[[]string](parse(t, "--set", "tags=a", "--set", "tags", "[]=b"), "tags")
+	require.ErrorContains(t, err, "cannot mix")
+}
+
+// fakeInstanceCreate serves one metro, fra, and records the body of the
+// instance create request, which it then fails.
+func fakeInstanceCreate(t *testing.T) (context.Context, *map[string]any) {
+	t.Helper()
+	var body map[string]any
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/v1/metros":
+			_ = json.NewEncoder(w).Encode(map[string]any{"status": "success", "data": map[string]any{
+				"metros": []map[string]any{{"name": "fra", "endpoint": srv.URL, "iata_code": "FRA"}},
+			}})
+		case "/v1/instances":
+			data, _ := io.ReadAll(r.Body)
+			assert.NoError(t, json.Unmarshal(data, &body))
+			http.Error(w, "stop", http.StatusTeapot)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	cfg := &config.Config{Profiles: map[string]config.Profile{
+		config.DefaultProfile: {Name: config.DefaultProfile, ControlPlane: srv.URL},
+	}}
+	cfg.OverrideCurrentProfile(config.DefaultProfile)
+	return config.WithConfig(t.Context(), cfg), &body
+}
+
+func TestInstanceCreateServiceItems(t *testing.T) {
+	ctx, body := fakeInstanceCreate(t)
+
+	var cli UnikraftCLI
+	parser, err := NewParser(&cli)
+	require.NoError(t, err)
+	_, err = parser.Parse([]string{
+		"instance", "create", "--image", "nginx:latest", "--metro", "fra",
+		"--service", "name=sg", "soft-limit=5", "hard-limit=9", "services[0][source]=443", "services[0][destination]=8080", "domains[0][fqdn]=a.com",
+	})
+	require.NoError(t, err)
+	spec := patch.PatchSpec{Create: true}
+	require.NoError(t, cli.Instances.Create.GeneratedFlags().Apply(&spec))
+	fields, err := Instance{}.Fields(ctx)
+	require.NoError(t, err)
+	patched, err := patch.PatchedFields(ctx, fields, spec)
+	require.NoError(t, err)
+
+	_, _ = Instance{}.Create(ctx, patched)
+	assert.Equal(t, map[string]any{
+		"name":       "sg",
+		"soft_limit": float64(5),
+		"hard_limit": float64(9),
+		"services":   []any{map[string]any{"port": float64(443), "destination_port": float64(8080)}},
+		"domains":    []any{map[string]any{"name": "a.com."}},
+	}, (*body)["service_group"])
+}
+
+func TestRunAutostart(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "autostart")
+	require.NoError(t, os.WriteFile(file, []byte("false"), 0o600))
+
+	for _, tt := range []struct {
+		args []string
+		want bool
+	}{
+		{args: nil, want: true},
+		{args: []string{"--autostart=false"}, want: false},
+		{args: []string{"--set", "autostart=false"}, want: false},
+		{args: []string{"--set-file", "autostart=" + file}, want: false},
+	} {
+		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
+			ctx, body := fakeInstanceCreate(t)
+
+			var cli UnikraftCLI
+			parser, err := NewParser(&cli)
+			require.NoError(t, err)
+			_, err = parser.Parse(append([]string{"run", "--image", "nginx:latest", "--metro", "fra"}, tt.args...))
+			require.NoError(t, err)
+
+			_ = cli.Run.Run(ctx, testStdio(), &model.Partition{})
+			assert.Equal(t, tt.want, (*body)["autostart"])
+		})
+	}
 }

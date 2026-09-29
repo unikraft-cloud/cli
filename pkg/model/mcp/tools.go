@@ -171,7 +171,7 @@ func (ts *Tools) AddCreateTool[R model.CreatableModel](ctx context.Context, opts
 			}
 		}
 		return (&cmd.ModelCreateCmd[R]{
-			Set:        patchArgs(args.Set),
+			Set:        setArgs(args.Set),
 			DryRun:     args.DryRun,
 			FormatOpts: JSONFormat(),
 		}).Run(ctx, stdio, ts.opts.Partition)
@@ -200,7 +200,7 @@ func (ts *Tools) AddEditTool[R model.EditableModel](ctx context.Context, opts ..
 	}, true, func(ctx context.Context, args editArgs, stdio xstdio.Stdio) error {
 		return (&cmd.ModelEditCmd[R]{
 			Target:     args.Key,
-			Set:        patchArgs(args.Set),
+			Set:        setArgs(args.Set),
 			Add:        patchArgs(args.Add),
 			Del:        patchArgs(args.Del),
 			DryRun:     args.DryRun,
@@ -368,6 +368,16 @@ func (ts *Tools) capture(ctx context.Context, structured bool, run func(context.
 
 // patchArgs turns set, add or del arguments into the path=value pairs that
 // the --set, --add and --del flags give, one per array element, in path order.
+func setArgs(values map[string]jsontext.Value) cmd.SetValues {
+	var args cmd.SetValues
+	for _, path := range slices.Sorted(maps.Keys(values)) {
+		for _, v := range patchValues(values[path]) {
+			args = append(args, cmd.SetValue{Key: path, Value: v})
+		}
+	}
+	return args
+}
+
 func patchArgs(values map[string]jsontext.Value) []map[string]string {
 	var args []map[string]string
 	for _, path := range slices.Sorted(maps.Keys(values)) {

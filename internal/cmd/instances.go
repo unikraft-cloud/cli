@@ -85,7 +85,7 @@ func (c *InstanceCreateCmd) Run(ctx context.Context, stdio xstdio.Stdio, partiti
 
 func (c *InstanceCreateCmd) RunModels(ctx context.Context, stdio xstdio.Stdio, partition *model.Partition) ([]model.Model, error) {
 	if c.DeleteOnStop {
-		c.Set = append(c.Set, map[string]string{"features": string(platform.InstanceFeatureDeleteOnStop)})
+		c.Set = append(c.Set, cmd.SetValue{Key: "features", Value: string(platform.InstanceFeatureDeleteOnStop)})
 	}
 	flags := c.GeneratedFlags()
 	if flags.IsSet("service") {
