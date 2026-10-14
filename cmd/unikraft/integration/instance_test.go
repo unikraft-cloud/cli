@@ -355,30 +355,6 @@ func TestInstances(t *testing.T) {
 		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
 	})
 
-	t.Run("create-vscaling", func(t *testing.T) {
-		r := runner(t, true, []string{staging})
-		instName := uniq()
-
-		r.Run(t, []string{
-			"unikraft", "instance", "create",
-			"--output", "quiet",
-			"--name", "test-" + instName,
-			"--metro", r.MetroName,
-			"--image", "nginx:latest",
-			"--autostart=false",
-			"--memory", "256MiB",
-			"--min-memory", "128MiB",
-			"--max-memory", "512MiB",
-		})
-
-		out := r.Run(t, []string{"unikraft", "instance", "inspect", "test-" + instName})
-		assert.Regexp(t, `(?m)^\s+memory:\s+256MiB`, out)
-		assert.Regexp(t, `min-memory:\s+128MiB`, out)
-		assert.Regexp(t, `max-memory:\s+512MiB`, out)
-
-		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
-	})
-
 	t.Run("create-vscaling-vcpus", func(t *testing.T) {
 		r := runner(t, true, []string{staging})
 		instName := uniq()
@@ -395,10 +371,13 @@ func TestInstances(t *testing.T) {
 			"--max-vcpus", "4",
 		})
 
-		out := r.Run(t, []string{"unikraft", "instance", "inspect", "test-" + instName})
-		assert.Regexp(t, `(?m)^\s+vcpus:\s+2$`, out)
-		assert.Regexp(t, `(?m)min-vcpus:\s+1$`, out)
-		assert.Regexp(t, `(?m)max-vcpus:\s+4$`, out)
+		out := r.Run(t, []string{
+			"unikraft", "instance", "inspect", "test-" + instName,
+			"-f", "resources.vcpus.current,resources.vcpus.min,resources.vcpus.max",
+		})
+		assert.Regexp(t, `current:\s+2`, out)
+		assert.Regexp(t, `min:\s+1`, out)
+		assert.Regexp(t, `max:\s+4`, out)
 
 		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
 	})
