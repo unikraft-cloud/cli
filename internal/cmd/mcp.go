@@ -23,6 +23,7 @@ import (
 
 	"unikraft.com/cli/internal/branding"
 	"unikraft.com/cli/internal/mcp"
+	"unikraft.com/cli/internal/types"
 	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/mcpserver"
 	"unikraft.com/cli/pkg/model"
@@ -35,6 +36,7 @@ const instanceEditNote = "Edits to tags, delete-lock, autokill, scale-to-zero an
 var mcpResourceTypes = []string{
 	"certificate",
 	"image",
+	"image_cache",
 	"instance",
 	"instance_checkpoint",
 	"instance_template",
@@ -44,6 +46,14 @@ var mcpResourceTypes = []string{
 	"service",
 	"volume",
 	"volume_template",
+}
+
+const imageCacheEditNote = "The key is the image reference as image_cache_list prints it. Add or delete a metro in pinned to pin or unpin the image there, and add or delete a metro in autokill to change when a pinned image is unpinned. To pin an image that no metro has in its node cache, use image_cache_pin."
+
+type mcpImagePinArgs struct {
+	Image      string   `json:"image" jsonschema:"Image reference to pin, such as user/app:tag. The metro looks up a tag in the registry again."`
+	Metros     []string `json:"metros" jsonschema:"Metros to pin the image on."`
+	AutokillMS int64    `json:"autokill_ms,omitzero" jsonschema:"Milliseconds without use after which the image is unpinned. Without it the image stays pinned."`
 }
 
 const imageGetDescription = "Inspect images by reference, resolving each one from its registry, so public images such as nginx:latest work as well as your own. image_list only covers the images already in your account. Returns one JSON object per image."
@@ -228,6 +238,21 @@ func NewMCPServer(ctx context.Context, stderr io.Writer, partition *model.Partit
 		tools.AddListTool[ImageEntry](ctx),
 		tools.AddGetTool[Image](ctx, imageGetDescription),
 		tools.AddDeleteTool[Image](ctx),
+		tools.AddListTool[ImageCache](ctx),
+		tools.AddEditTool[ImageCache](ctx, modelmcp.WithEditNote(imageCacheEditNote)),
+		tools.AddTool("image-cache", &sdk.Tool{
+			Name:        "image_cache_pin",
+			Title:       "Pin an image",
+			Description: "Pull an image on metros and pin it in their node cache, so the cache never evicts it. The image does not have to be in a node cache. Pinning an image again replaces its autokill on those metros. Returns the cached image.",
+			Annotations: modelmcp.ModifyingAnnotations(),
+		}, true, func(ctx context.Context, in mcpImagePinArgs, stdio xstdio.Stdio) error {
+			return (&ImagesPinCmd{
+				Image:      in.Image,
+				Metro:      in.Metros,
+				Autokill:   types.DurationMS(in.AutokillMS),
+				FormatOpts: modelmcp.JSONFormat(),
+			}).Run(ctx, stdio)
+		}),
 		tools.AddListTool[Metro](ctx),
 		addProfileUseTool(ctx, tools, partition),
 		mcp.AddInstanceTools(tools, mcpInstanceCommands{}),
