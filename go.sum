@@ -613,8 +613,8 @@ unikraft.com/x/fingerprint v0.0.0-20261111120215-5177d0f4c7b6 h1:ZJ3Pzaej6zNGKQ6
 unikraft.com/x/fingerprint v0.0.0-20261111120215-5177d0f4c7b6/go.mod h1:A49h7MGEJpnhuqXONsNMI7OMHgz2HpD4o3UmJnrM8i4=
 unikraft.com/x/guesstermwidth v0.0.0-20261111120215-5177d0f4c7b6 h1:9XUQLejScr6+iKixqZFMPg+NmGYQJCc8O8BFjzcfpns=
 unikraft.com/x/guesstermwidth v0.0.0-20261111120215-5177d0f4c7b6/go.mod h1:Ottq5zN7Zuge2ySDoWllICAVudREPmCvv00d0FPx35w=
-unikraft.com/x/image-spec v0.0.0-20261203171700-d95355207820 h1:Eu5ADEySb9nHR01WC6K5+17/bAMfjskwZto0okETWGQ=
-unikraft.com/x/image-spec v0.0.0-20261203171700-d95355207820/go.mod h1:mAwR/olqHBjn/N7pyZM4mJtiPpRbW5ENzAnj1zDJ+pk=
+unikraft.com/x/image-spec v0.0.0-20261211104027-92c4252ce5e7 h1:T9Kxhqka7vxkZfOUoyWDvSu+Yps/lecGRzN2j2SW2eY=
+unikraft.com/x/image-spec v0.0.0-20261211104027-92c4252ce5e7/go.mod h1:mAwR/olqHBjn/N7pyZM4mJtiPpRbW5ENzAnj1zDJ+pk=
 unikraft.com/x/integration v0.0.0-20261029083025-f2d161e6abc8 h1:R48wpvUv46CfArM0GdTKWxhDlkagFnRtAaFmRu45O7g=
 unikraft.com/x/integration v0.0.0-20261029083025-f2d161e6abc8/go.mod h1:yUzpOnSm68CH1Ujou0bTEJimecGiAjyqfCPiRrFWQI4=
 unikraft.com/x/io v0.0.0-20261126143640-3a5ba07339c1 h1:lHwF5RTja4fkRwTkaKAL5AgptGlKQwvoy6nTerlU3ng=
