@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/containerd/errdefs"
-	"github.com/containerd/platforms"
 	"github.com/opencontainers/go-digest"
 	"unikraft.com/cloud/sdk/controlplane"
 	"unikraft.com/cloud/sdk/platform"
@@ -147,17 +146,20 @@ func (Image) Get(ctx context.Context, keys []string) ([]model.Model, error) {
 			if err != nil {
 				return fmt.Errorf("parsing image reference %q: %w", key, err)
 			}
-			var imgs []*imagespec.Image
 			res, err := access.Resolve(ctx, src)
-			if err == nil {
-				imgs, err = access.LoadAll(ctx, res, platforms.All)
+			if errdefs.IsNotFound(err) {
+				missing[i] = true
+				return nil
 			}
 			if err != nil {
-				if errdefs.IsNotFound(err) {
-					missing[i] = true
-					return nil
-				}
 				return fmt.Errorf("failed to resolve image %q: %w", key, err)
+			}
+			imgs, err := access.LoadAll(ctx, res, imagespec.Platforms())
+			if errdefs.IsNotFound(err) {
+				return fmt.Errorf("image %q has no Unikraft platform: %w", key, err)
+			}
+			if err != nil {
+				return fmt.Errorf("failed to load image %q: %w", key, err)
 			}
 			defer func() {
 				for _, img := range imgs {
@@ -831,19 +833,8 @@ func (cmd ImagesCopyCmd) Run(ctx context.Context, partition *model.Partition) er
 	if err != nil {
 		return fmt.Errorf("resolving source image: %w", err)
 	}
-	imgs, err := access.LoadAll(ctx, res, platforms.All)
-	if err != nil {
-		return fmt.Errorf("loading image from source: %w", err)
-	}
-	defer func() {
-		for _, img := range imgs {
-			img.Close()
-		}
-	}()
-
-	_, err = access.Save(ctx, dest, imgs...)
-	if err != nil {
-		return fmt.Errorf("saving image to destination: %w", err)
+	if _, err := access.Copy(ctx, res, dest, nil); err != nil {
+		return fmt.Errorf("copying image to destination: %w", err)
 	}
 
 	if partition != nil && dest.Scheme == schemes.OCI {
