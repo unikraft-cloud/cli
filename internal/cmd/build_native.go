@@ -98,6 +98,9 @@ func (c *ImageBuildCmd) Run(ctx context.Context, cfg *config.Config, partition *
 	if len(c.Metro) > 0 {
 		return errors.New("--metro applies only to a remote build, with --remote")
 	}
+	if c.Builder != "" || c.BuilderVCPUs != 0 || c.BuilderMemory != 0 || c.BuilderCache != 0 {
+		return errors.New("--builder and its sizes apply only to a remote build, with --remote")
+	}
 
 	buildOpts, err := build.LoadBuildOpts(ctx, c.Input)
 	if err != nil {

@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"unikraft.com/x/kingkong"
+
+	"unikraft.com/cli/internal/types"
 )
 
 type ImageBuildCmd struct {
@@ -24,8 +26,13 @@ type ImageBuildCmd struct {
 
 	Insecure []string `help:"Allow insecure (HTTP/unverified TLS) connections to registries. Specify hostnames to restrict, or omit to apply to all." type:"optional"`
 
-	Remote *string  `env:"UNIKRAFT_BUILD_URL" type:"optional" placeholder:"url" help:"Build on the build service at this URL and push the image from there, instead of building locally. Defaults to the build_url of the profile, or https://controlplane.unikraft.com. Write a URL as --remote=<url>, because the flag does not take the next argument. Creates a builder with the default sizes if you have none. To set the sizes, use 'unikraft builder create'."`
+	Remote *string  `env:"UNIKRAFT_BUILD_URL" type:"optional" placeholder:"url" help:"Build on the build service at this URL and push the image from there, instead of building locally. Defaults to the build_url of the profile, or https://controlplane.unikraft.com. Write a URL as --remote=<url>, because the flag does not take the next argument. Creates a builder with the default sizes if you have none. To set the sizes, use the --builder flags or 'unikraft builder create'."`
 	Metro  []string `placeholder:"metro" help:"Metros that a remote build may run in, by name or API URL. Defaults to the build service's choice."`
+
+	Builder       string              `placeholder:"name" help:"Name of the builder that runs a remote build. A builder that does not exist yet is created. Defaults to default."`
+	BuilderVCPUs  int32               `name:"builder-vcpus" placeholder:"n" help:"Number of vCPUs of the builder, within the range the plan allows. A builder that exists must have this number. Defaults to the build service's."`
+	BuilderMemory types.SizeMebibytes `placeholder:"size" help:"Memory of the builder, within the range the plan allows. A builder that exists must have this size. Defaults to the build service's."`
+	BuilderCache  types.SizeMebibytes `placeholder:"size" help:"Size of the builder's cache volume. A builder that exists must have this size. Defaults to the build service's."`
 }
 
 func (ImageBuildCmd) Examples() []kingkong.Example {

@@ -93,9 +93,17 @@ Flags:
       --insecure
           Allow insecure (HTTP/unverified TLS) connections to registries. Specify hostnames to restrict, or omit to apply to all.
       --remote=<url> ($UNIKRAFT_BUILD_URL)
-          Build on the build service at this URL and push the image from there, instead of building locally. Defaults to the build_url of the profile, or https://controlplane.unikraft.com. Write a URL as --remote=<url>, because the flag does not take the next argument. Creates a builder with the default sizes if you have none. To set the sizes, use 'unikraft builder create'.
+          Build on the build service at this URL and push the image from there, instead of building locally. Defaults to the build_url of the profile, or https://controlplane.unikraft.com. Write a URL as --remote=<url>, because the flag does not take the next argument. Creates a builder with the default sizes if you have none. To set the sizes, use the --builder flags or 'unikraft builder create'.
       --metro=<metro> ...
           Metros that a remote build may run in, by name or API URL. Defaults to the build service's choice.
+      --builder=<name>
+          Name of the builder that runs a remote build. A builder that does not exist yet is created. Defaults to default.
+      --builder-vcpus=<n>
+          Number of vCPUs of the builder, within the range the plan allows. A builder that exists must have this number. Defaults to the build service's.
+      --builder-memory=<size>
+          Memory of the builder, within the range the plan allows. A builder that exists must have this size. Defaults to the build service's.
+      --builder-cache=<size>
+          Size of the builder's cache volume. A builder that exists must have this size. Defaults to the build service's.
 
 Global flags:
   -h, --help

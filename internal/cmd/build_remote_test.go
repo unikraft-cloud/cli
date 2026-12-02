@@ -68,6 +68,7 @@ func TestRemoteRequest(t *testing.T) {
 				Secret:   []string{"id=npm,src=/home/me/.npmrc"},
 				SSH:      []string{"default"},
 				Metro:    []string{"fra"},
+				Builder:  "ci",
 			},
 			want: `{
 				"kraftfile": {"session": "context", "filename": "kraft.yaml"},
@@ -76,6 +77,7 @@ func TestRemoteRequest(t *testing.T) {
 				"build_args": {"VERSION": "1.2.3"},
 				"no_cache": true,
 				"hints": {"metros": ["fra"]},
+				"builder": {"name": "ci"},
 				"secrets": {"npm": {"session": "npm"}},
 				"ssh": {"default": {"session": "default"}},
 				"registries": {"*": {"session": true}},
@@ -88,6 +90,22 @@ func TestRemoteRequest(t *testing.T) {
 			want: `{
 				"contexts": {"context": {"session": "context"}},
 				"no_cache": false,
+				"registries": {"*": {"session": true}},
+				"output": [{"image": "ghcr.io/acme/app:1"}]
+			}`,
+		},
+		"builder sizes without a name leave the name to the service": {
+			files: []string{"Dockerfile"},
+			cmd: ImageBuildCmd{
+				Output:        "ghcr.io/acme/app:1",
+				BuilderVCPUs:  2,
+				BuilderMemory: 4096,
+				BuilderCache:  10240,
+			},
+			want: `{
+				"contexts": {"context": {"session": "context"}},
+				"no_cache": false,
+				"builder": {"vcpus": 2, "memory_mb": 4096, "cache_mb": 10240},
 				"registries": {"*": {"session": true}},
 				"output": [{"image": "ghcr.io/acme/app:1"}]
 			}`,

@@ -204,6 +204,22 @@ func (c *ImageBuildCmd) remoteRequest(secrets []*buildflags.Secret, ssh []*build
 	if len(c.Metro) > 0 {
 		req.Hints = &buildapi.BuildHints{Metros: c.Metro}
 	}
+	var b buildapi.Builder
+	if c.Builder != "" {
+		b.Name = &c.Builder
+	}
+	if c.BuilderVCPUs != 0 {
+		b.Vcpus = &c.BuilderVCPUs
+	}
+	if c.BuilderMemory != 0 {
+		b.MemoryMb = new(int64(c.BuilderMemory))
+	}
+	if c.BuilderCache != 0 {
+		b.CacheMb = new(int64(c.BuilderCache))
+	}
+	if b != (buildapi.Builder{}) {
+		req.Builder = &b
+	}
 	switch {
 	case name == "": // a directory without a Kraftfile builds its Dockerfile
 	case build.IsDockerfile(name):
