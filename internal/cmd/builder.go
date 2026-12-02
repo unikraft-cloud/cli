@@ -11,6 +11,8 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
+	"slices"
 
 	"github.com/MakeNowJust/heredoc"
 	"github.com/docker/go-units"
@@ -38,11 +40,21 @@ type BuilderCmd struct {
 	Prune  BuilderPruneCmd  `cmd:"" help:"Free a builder's cache, keeping the builder."`
 }
 
+func (BuilderCmd) Help() string {
+	return heredoc.Doc(`
+		Manage the builders that remote builds run on.
+
+		The URL of the build service is $UNIKRAFT_BUILD_URL, else the
+		build_url of the profile, else https://controlplane.unikraft.com.
+		The builder local builds on this machine, without the build service.
+	`)
+}
+
 // Builder is a builder of the build service, and the builds the service runs on it.
 type Builder struct {
 	Name      string         `mirror:"status.name" field:",short" help:"Name of the builder."`
 	Metro     string         `field:",short" help:"Metro the builder runs in."`
-	IsDefault bool           `mirror:"status.default" field:"default,short" help:"Whether builds that name no builder run on it."`
+	IsDefault bool           `mirror:"status.default" field:"default,short" help:"Whether the build service runs the builds that name no builder on it."`
 	Running   int            `mirror:"status.builds.#" field:",short" help:"Number of builds running on the builder."`
 	Waiting   int32          `mirror:"status.waiting_builds" field:",short" help:"Number of builds that have not started: waiting for a build slot or for their client's session."`
 	MaxBuilds int32          `mirror:"status.max_builds" field:",short" help:"Number of builds that each replica of the build service runs on the builder at once."`
@@ -51,6 +63,13 @@ type Builder struct {
 
 	Status buildapi.BuilderStatus `field:"-" json:"status"`
 }
+
+var localBuilder = Builder{
+	Name:   "local",
+	Status: buildapi.BuilderStatus{Name: "local", Builds: []buildapi.Build{}},
+}
+
+var errLocalBuilder = errors.New("local builds on this machine, so it is not a builder of the build service")
 
 func (Builder) Type() model.Type {
 	return model.Type{
@@ -79,6 +98,10 @@ func (Builder) Get(ctx context.Context, keys []string) ([]model.Model, error) {
 	metro, _ := ctx.Value(builderMetroKey{}).(string)
 	var results []model.Model
 	for _, name := range keys {
+		if name == "local" {
+			results = append(results, localBuilder)
+			continue
+		}
 		s, err := client.GetBuilder(ctx, name, buildapi.GetBuilderOptions{Metro: builderMetro(metro)})
 		if err != nil {
 			return results, builderError(err, name, metro)
@@ -109,7 +132,7 @@ func (Builder) List(ctx context.Context) ([]model.Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	results := make([]model.Model, 0, len(resp.Builders))
+	results := []model.Model{localBuilder}
 	for _, s := range resp.Builders {
 		b, err := builderOf(profile, s)
 		if err != nil {
@@ -121,6 +144,9 @@ func (Builder) List(ctx context.Context) ([]model.Model, error) {
 }
 
 func (Builder) Delete(ctx context.Context, keys []string) error {
+	if slices.Contains(keys, "local") {
+		return errLocalBuilder
+	}
 	client, _, err := builderClientOf(ctx)
 	if err != nil {
 		return err
@@ -139,19 +165,19 @@ func (Builder) Examples() map[cmd.CmdType][]kingkong.Example {
 		cmd.CmdTypeGet: {
 			{
 				Description: "Show the builds on the builder of remote builds, and its instance",
-				Commands:    []string{"unikraft builder get --remote https://build.example.com"},
+				Commands:    []string{"unikraft builder get"},
 			},
 		},
 		cmd.CmdTypeList: {
 			{
 				Description: "List the builders of the build service",
-				Commands:    []string{"unikraft builder list --remote https://build.example.com"},
+				Commands:    []string{"unikraft builder list"},
 			},
 		},
 		cmd.CmdTypeDelete: {
 			{
 				Description: "Delete a builder and its cache",
-				Commands:    []string{"unikraft builder delete ci --remote https://build.example.com"},
+				Commands:    []string{"unikraft builder delete ci"},
 			},
 		},
 	}
@@ -180,9 +206,6 @@ func builderOf(profile *config.Profile, s buildapi.BuilderStatus) (Builder, erro
 	return b, nil
 }
 
-// builderRemoteKey holds the URL of the build service for the methods of Builder.
-type builderRemoteKey struct{}
-
 type builderMetroKey struct{}
 
 func builderMetro(metro string) *string {
@@ -194,18 +217,15 @@ func builderMetro(metro string) *string {
 
 type BuilderGetCmd struct {
 	cmd.ModelGetCmd[Builder]
-	Remote string `env:"UNIKRAFT_BUILD_URL" placeholder:"url" help:"URL of the build service that manages the builder. Defaults to the build_url of the profile, or https://controlplane.unikraft.com."`
-	Metro  string `placeholder:"metro" help:"Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in."`
+	Metro string `placeholder:"metro" help:"Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in."`
 }
 
 func (c *BuilderGetCmd) Run(ctx context.Context, stdio xstdio.Stdio) error {
-	ctx = context.WithValue(ctx, builderRemoteKey{}, c.Remote)
 	return c.ModelGetCmd.Run(context.WithValue(ctx, builderMetroKey{}, c.Metro), stdio, nil)
 }
 
 type BuilderListCmd struct {
 	cmd.ModelListCmd[Builder]
-	Remote string `env:"UNIKRAFT_BUILD_URL" placeholder:"url" help:"URL of the build service that manages the builders. Defaults to the build_url of the profile, or https://controlplane.unikraft.com."`
 }
 
 func (BuilderListCmd) Help() string {
@@ -220,17 +240,15 @@ func (BuilderListCmd) Help() string {
 }
 
 func (c *BuilderListCmd) Run(ctx context.Context, stdio xstdio.Stdio) error {
-	return c.ModelListCmd.Run(context.WithValue(ctx, builderRemoteKey{}, c.Remote), stdio, nil)
+	return c.ModelListCmd.Run(ctx, stdio, nil)
 }
 
 type BuilderDeleteCmd struct {
 	cmd.ModelRemoveCmd[Builder]
-	Remote string `env:"UNIKRAFT_BUILD_URL" placeholder:"url" help:"URL of the build service that manages the builder. Defaults to the build_url of the profile, or https://controlplane.unikraft.com."`
-	Metro  string `placeholder:"metro" help:"Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in."`
+	Metro string `placeholder:"metro" help:"Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in."`
 }
 
 func (c *BuilderDeleteCmd) Run(ctx context.Context, stdio xstdio.Stdio) error {
-	ctx = context.WithValue(ctx, builderRemoteKey{}, c.Remote)
 	return c.ModelRemoveCmd.Run(context.WithValue(ctx, builderMetroKey{}, c.Metro), stdio, nil)
 }
 
@@ -239,7 +257,6 @@ type BuilderCreateCmd struct {
 	VCPUs  int32               `name:"vcpus" placeholder:"n" help:"Number of vCPUs of the builder, within the range the plan allows. Defaults to the build service's."`
 	Memory types.SizeMebibytes `placeholder:"size" help:"Memory of the builder, within the range the plan allows. Defaults to the build service's."`
 	Cache  types.SizeMebibytes `placeholder:"size" help:"Size of the builder's cache volume. Defaults to the build service's."`
-	Remote string              `env:"UNIKRAFT_BUILD_URL" placeholder:"url" help:"URL of the build service that manages the builder. Defaults to the build_url of the profile, or https://controlplane.unikraft.com."`
 	Metro  string              `placeholder:"metro" help:"Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in."`
 }
 
@@ -247,43 +264,44 @@ func (BuilderCreateCmd) Examples() []kingkong.Example {
 	return []kingkong.Example{
 		{
 			Description: "Create the builder of remote builds",
-			Commands:    []string{"unikraft builder create --remote https://build.example.com"},
+			Commands:    []string{"unikraft builder create"},
 		},
 	}
 }
 
 type BuilderDuCmd struct {
-	Name   string `arg:"" optional:"" default:"default" help:"Name of the builder."`
-	Remote string `env:"UNIKRAFT_BUILD_URL" placeholder:"url" help:"URL of the build service that manages the builder. Defaults to the build_url of the profile, or https://controlplane.unikraft.com."`
-	Metro  string `placeholder:"metro" help:"Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in."`
+	Name  string `arg:"" optional:"" default:"default" help:"Name of the builder."`
+	Metro string `placeholder:"metro" help:"Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in."`
 }
 
 func (BuilderDuCmd) Examples() []kingkong.Example {
 	return []kingkong.Example{
 		{
 			Description: "Show how much cache the builder of remote builds holds",
-			Commands:    []string{"unikraft builder du --remote https://build.example.com"},
+			Commands:    []string{"unikraft builder du"},
 		},
 	}
 }
 
 type BuilderPruneCmd struct {
-	Name   string `arg:"" optional:"" default:"default" help:"Name of the builder."`
-	Remote string `env:"UNIKRAFT_BUILD_URL" placeholder:"url" help:"URL of the build service that manages the builder. Defaults to the build_url of the profile, or https://controlplane.unikraft.com."`
-	Metro  string `placeholder:"metro" help:"Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in."`
+	Name  string `arg:"" optional:"" default:"default" help:"Name of the builder."`
+	Metro string `placeholder:"metro" help:"Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in."`
 }
 
 func (BuilderPruneCmd) Examples() []kingkong.Example {
 	return []kingkong.Example{
 		{
 			Description: "Free the cache of the builder of remote builds",
-			Commands:    []string{"unikraft builder prune --remote https://build.example.com"},
+			Commands:    []string{"unikraft builder prune"},
 		},
 	}
 }
 
 func (c *BuilderCreateCmd) Run(ctx context.Context, cfg *config.Config) error {
-	client, err := builderClient(cfg, c.Remote)
+	if c.Name == "local" {
+		return errLocalBuilder
+	}
+	client, err := builderClient(cfg)
 	if err != nil {
 		return err
 	}
@@ -305,7 +323,10 @@ func (c *BuilderCreateCmd) Run(ctx context.Context, cfg *config.Config) error {
 }
 
 func (c *BuilderDuCmd) Run(ctx context.Context, cfg *config.Config, stdio xstdio.Stdio) error {
-	client, err := builderClient(cfg, c.Remote)
+	if c.Name == "local" {
+		return errLocalBuilder
+	}
+	client, err := builderClient(cfg)
 	if err != nil {
 		return err
 	}
@@ -318,7 +339,10 @@ func (c *BuilderDuCmd) Run(ctx context.Context, cfg *config.Config, stdio xstdio
 }
 
 func (c *BuilderPruneCmd) Run(ctx context.Context, cfg *config.Config) error {
-	client, err := builderClient(cfg, c.Remote)
+	if c.Name == "local" {
+		return errLocalBuilder
+	}
+	client, err := builderClient(cfg)
 	if err != nil {
 		return err
 	}
@@ -330,13 +354,13 @@ func (c *BuilderPruneCmd) Run(ctx context.Context, cfg *config.Config) error {
 	return nil
 }
 
-// builderClient returns the client of the build service at url, as the current profile.
-func builderClient(cfg *config.Config, url string) (*buildapi.Client, error) {
+// builderClient returns the client of the build service, as the current profile.
+func builderClient(cfg *config.Config) (*buildapi.Client, error) {
 	profile, err := cfg.CurrentProfile()
 	if err != nil {
 		return nil, err
 	}
-	url = cmp.Or(url, profile.BuildURL, buildapi.DefaultServer)
+	url := cmp.Or(os.Getenv("UNIKRAFT_BUILD_URL"), profile.BuildURL, buildapi.DefaultServer)
 	if err := checkBuildURL(url); err != nil {
 		return nil, err
 	}
@@ -357,8 +381,7 @@ func checkBuildURL(remote string) error {
 // builderClientOf returns the client of the build service in ctx, and the current profile.
 func builderClientOf(ctx context.Context) (*buildapi.Client, *config.Profile, error) {
 	cfg := config.G(ctx)
-	url, _ := ctx.Value(builderRemoteKey{}).(string)
-	client, err := builderClient(cfg, url)
+	client, err := builderClient(cfg)
 	if err != nil {
 		return nil, nil, err
 	}
