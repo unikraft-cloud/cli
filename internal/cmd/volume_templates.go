@@ -81,8 +81,7 @@ func (v VolumeTemplate) Fields(ctx context.Context) ([]model.Field, error) {
 	if err != nil {
 		return nil, err
 	}
-	linkToConsole(ctx, result, v.Profile, "volumes", "templates", string(v.Metro), v.Name)
-	return result, nil
+	return linkToConsole(ctx, result, v.Profile, "volumes", "templates", string(v.Metro), v.Name), nil
 }
 
 func (VolumeTemplate) List(ctx context.Context) ([]model.Model, error) {

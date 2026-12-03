@@ -119,7 +119,7 @@ func (i InstanceCheckpoint) Fields(ctx context.Context) ([]model.Field, error) {
 		return nil, err
 	}
 	profile, _ := config.G(ctx).CurrentProfile()
-	linkToConsole(ctx, result, profile, "instances", "checkpoints", string(i.MetroName), i.Name)
+	result = linkToConsole(ctx, result, profile, "instances", "checkpoints", string(i.MetroName), i.Name)
 	return result, nil
 }
 
