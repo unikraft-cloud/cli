@@ -374,7 +374,7 @@ func (s ServiceGroup) Fields(ctx context.Context) ([]model.Field, error) {
 		return nil, err
 	}
 	profile, _ := config.G(ctx).CurrentProfile()
-	linkToConsole(ctx, result, profile, "services", string(s.Metro), s.Name)
+	result = linkToConsole(ctx, result, profile, "services", string(s.Metro), s.Name)
 	return result, nil
 }
 

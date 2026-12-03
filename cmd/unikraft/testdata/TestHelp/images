@@ -19,6 +19,7 @@ Resources:
 
 Fields:
   ref
+  link
   digest
   namespace
 
@@ -133,6 +134,7 @@ Examples:
 
 Fields:
   ref
+  link
   digest
   config, config.platform, config.cmd, config.env
   metadata, metadata.author, metadata.created
@@ -192,6 +194,7 @@ Examples:
 
 Fields:
   ref
+  link
   digest
   namespace
 

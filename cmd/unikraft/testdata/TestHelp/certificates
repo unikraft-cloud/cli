@@ -23,6 +23,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   common-name
   subject
@@ -72,6 +73,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   common-name
   subject
@@ -129,6 +131,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   common-name
   subject
@@ -190,6 +193,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   common-name
   subject
@@ -256,6 +260,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   common-name
   subject
@@ -339,6 +344,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   common-name
   subject
@@ -414,6 +420,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   common-name
   subject
