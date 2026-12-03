@@ -40,15 +40,12 @@ func NewClient(ctx context.Context) (*group.Group[MetroClient], error) {
 		return nil, err
 	}
 
-	metros := profile.Metros
-	if len(profile.Metros) == 0 {
-		if profile.ControlPlane == "" {
-			return nil, ErrNoMetros{Profile: profile.Name}
-		}
-		metros, err = GetMetros(ctx, profile)
-		if err != nil {
-			return nil, err
-		}
+	metros, err := Metros(ctx, profile)
+	if err != nil {
+		return nil, err
+	}
+	if len(metros) == 0 && profile.ControlPlane == "" {
+		return nil, ErrNoMetros{Profile: profile.Name}
 	}
 	g := group.New[MetroClient]().WithNotFound(NotFound)
 	for _, metro := range metros {
@@ -75,6 +72,15 @@ func NewClient(ctx context.Context) (*group.Group[MetroClient], error) {
 		Msg("initializing platform clients")
 
 	return g, nil
+}
+
+// Metros returns the metros of the profile, or the ones of its control plane
+// when it stores none.
+func Metros(ctx context.Context, profile *config.Profile) ([]config.Metro, error) {
+	if len(profile.Metros) > 0 || profile.ControlPlane == "" {
+		return profile.Metros, nil
+	}
+	return GetMetros(ctx, profile)
 }
 
 func GetMetros(ctx context.Context, profile *config.Profile) ([]config.Metro, error) {
