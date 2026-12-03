@@ -58,7 +58,7 @@ func resolverOptions(profile *config.Profile, insecureRegistries []string, allIn
 		if isInsecureRegistry(host) {
 			return true, nil
 		}
-		if profile != nil && profile.Registry.Insecure && isUnikraftRegistry(profile, host) {
+		if profile != nil && profile.Registry.Insecure && IsUnikraftRegistry(profile, host) {
 			return true, nil
 		}
 		for _, index := range indexes {
@@ -137,7 +137,7 @@ func mirrorHosts(hosts docker.RegistryHosts, profile *config.Profile) docker.Reg
 			return nil, err
 		}
 		for i, host := range hosts {
-			if isUnikraftRegistry(profile, host.Host) {
+			if IsUnikraftRegistry(profile, host.Host) {
 				host.Scheme = u.Scheme
 				host.Host = u.Host
 				host.Path = path.Join("/", u.Path, "v2")
@@ -148,9 +148,9 @@ func mirrorHosts(hosts docker.RegistryHosts, profile *config.Profile) docker.Reg
 	}
 }
 
-// isUnikraftRegistry returns true if host is a default Unikraft registry host
+// IsUnikraftRegistry returns true if host is a default Unikraft registry host
 // or the registry host of profile.
-func isUnikraftRegistry(profile *config.Profile, host string) bool {
+func IsUnikraftRegistry(profile *config.Profile, host string) bool {
 	if slices.Contains(defaultRegistries, host) {
 		return true
 	}
@@ -217,7 +217,7 @@ func hostCreds(profile *config.Profile, hostname string) (string, string, error)
 	}
 
 	// FIXME: why are there two different auth schemes?
-	if isUnikraftRegistry(profile, hostname) {
+	if IsUnikraftRegistry(profile, hostname) {
 		return decodeAuth(profile.Token)
 	}
 	for _, metro := range profile.Metros {
