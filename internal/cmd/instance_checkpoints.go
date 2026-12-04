@@ -112,7 +112,13 @@ func (i InstanceCheckpoint) Raw() any {
 }
 
 func (i InstanceCheckpoint) Fields(ctx context.Context) ([]model.Field, error) {
-	return model.FieldsFromStruct(i)
+	result, err := model.FieldsFromStruct(i)
+	if err != nil {
+		return nil, err
+	}
+	profile, _ := config.G(ctx).CurrentProfile()
+	linkToConsole(ctx, result, profile, "instances", "checkpoints", string(i.MetroName), i.Name)
+	return result, nil
 }
 
 func (InstanceCheckpoint) List(ctx context.Context) ([]model.Model, error) {

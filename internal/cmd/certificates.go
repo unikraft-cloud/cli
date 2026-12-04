@@ -80,7 +80,13 @@ func (c Certificate) Raw() any {
 
 func (c Certificate) Fields(ctx context.Context) ([]model.Field, error) {
 	c.Metro = LinkName[Metro](defaultMetro(ctx, string(c.Metro)))
-	return model.FieldsFromStruct(c)
+	result, err := model.FieldsFromStruct(c)
+	if err != nil {
+		return nil, err
+	}
+	profile, _ := config.G(ctx).CurrentProfile()
+	linkToConsole(ctx, result, profile, "certificates", string(c.Metro), c.Name)
+	return result, nil
 }
 
 func (Certificate) List(ctx context.Context) ([]model.Model, error) {
