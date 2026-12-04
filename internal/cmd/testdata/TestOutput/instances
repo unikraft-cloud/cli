@@ -77,6 +77,7 @@ stop:
 metro:               fra
 name:                my-instance
 uuid:                7b79b250-0658-4d10-8dc0-d854399d7e74
+link:
 node:
 tags:                ["env-prod", "team-core"]
 annotations:
@@ -213,6 +214,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
     "name": "uuid",
     "value": "7b79b250-0658-4d10-8dc0-d854399d7e74",
     "verbosity": "long"
+  },
+  {
+    "name": "link",
+    "value": "",
+    "verbosity": "hidden"
   },
   {
     "name": "node",

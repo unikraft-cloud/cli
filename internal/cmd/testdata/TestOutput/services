@@ -27,6 +27,7 @@ services:
 metro:         fra
 name:          my-service
 uuid:          b2c3d4e5-f6a7-8901-bcde-f12345678901
+link:
 node:
 persistent:    true
 autoscale:     true
@@ -93,6 +94,11 @@ fra    my-service  true       never    example.unikraft.app  443     8080       
     "name": "uuid",
     "value": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
     "verbosity": "long"
+  },
+  {
+    "name": "link",
+    "value": "",
+    "verbosity": "hidden"
   },
   {
     "name": "node",

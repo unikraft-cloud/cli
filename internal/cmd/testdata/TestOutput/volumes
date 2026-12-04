@@ -17,6 +17,7 @@ access-mode:  rwo
 metro:        fra
 name:         my-volume
 uuid:         a1b2c3d4-e5f6-7890-abcd-ef1234567890
+link:
 node:         node-1
 tags:         ["env-prod"]
 state:        available
@@ -67,6 +68,11 @@ fra    my-volume  available  80%  ⣿⣿⣿⣿⣿⣿⣿⣿⣀⣀  10MiB  50MiB  
     "name": "uuid",
     "value": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "verbosity": "long"
+  },
+  {
+    "name": "link",
+    "value": "",
+    "verbosity": "hidden"
   },
   {
     "name": "node",

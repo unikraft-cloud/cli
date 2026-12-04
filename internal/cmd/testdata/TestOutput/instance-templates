@@ -21,6 +21,7 @@ timing:
 metro:           fra
 name:            my-template
 uuid:            d4e5f6a7-b8c9-0123-def0-123456789abc
+link:
 node:
 tags:            ["env-staging"]
 annotations:
@@ -81,6 +82,11 @@ fra    my-template  template  nginx        128MiB  1      never
     "name": "uuid",
     "value": "d4e5f6a7-b8c9-0123-def0-123456789abc",
     "verbosity": "long"
+  },
+  {
+    "name": "link",
+    "value": "",
+    "verbosity": "hidden"
   },
   {
     "name": "node",
