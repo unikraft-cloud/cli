@@ -14,6 +14,7 @@ import (
 
 	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/httpclient"
+	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/internal/types"
 	wsync "unikraft.com/cli/internal/w/sync"
 	"unikraft.com/cli/pkg/model"
@@ -224,8 +225,13 @@ func (Metro) List(ctx context.Context) ([]model.Model, error) {
 		return nil, err
 	}
 
+	metros, err := multimetro.Metros(ctx, profile)
+	if err != nil {
+		return nil, err
+	}
+
 	var results []model.Model
-	for _, metro := range profile.Metros {
+	for _, metro := range metros {
 		result := Metro{
 			Name:     metro.Name,
 			Location: metro.Location,
