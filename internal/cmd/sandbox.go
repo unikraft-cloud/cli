@@ -156,28 +156,38 @@ func parseEnv(records []string) (map[string]string, error) {
 }
 
 func resolveSandboxTarget(ctx context.Context, stdio xstdio.Stdio, partition *model.Partition, target string, opts SandboxPluginOpts) (sandbox.Target, error) {
-	instance, err := lookupInstance(ctx, partition, target)
+	instance, err := resolvePluginInstance(ctx, stdio, partition, target, opts)
 	if err != nil {
 		return sandbox.Target{}, err
 	}
 
+	return sandboxTargetFor(ctx, instance, opts.PluginName)
+}
+
+// resolvePluginInstance is the running instance with the plugin of opts, which it offers to attach.
+func resolvePluginInstance(ctx context.Context, stdio xstdio.Stdio, partition *model.Partition, target string, opts SandboxPluginOpts) (Instance, error) {
+	instance, err := lookupInstance(ctx, partition, target)
+	if err != nil {
+		return Instance{}, err
+	}
+
 	if missingPlugin(instance, opts.PluginName) != nil {
 		if err := attachPlugin(ctx, stdio, partition, instance, opts); err != nil {
-			return sandbox.Target{}, err
+			return Instance{}, err
 		}
 		if instance, err = lookupInstance(ctx, partition, target); err != nil {
-			return sandbox.Target{}, err
+			return Instance{}, err
 		}
 		if err := missingPlugin(instance, opts.PluginName); err != nil {
-			return sandbox.Target{}, fmt.Errorf("after attaching the plugin: %w", err)
+			return Instance{}, fmt.Errorf("after attaching the plugin: %w", err)
 		}
 	}
 
 	if !instance.State.IsRunning() {
-		return sandbox.Target{}, fmt.Errorf("instance %q is not running (state: %s)", instance.Name, string(instance.State))
+		return Instance{}, fmt.Errorf("instance %q is not running (state: %s)", instance.Name, string(instance.State))
 	}
 
-	return sandboxTargetFor(ctx, instance, opts.PluginName)
+	return instance, nil
 }
 
 // lookupInstance is the one instance target names.
@@ -208,23 +218,33 @@ func lookupInstance(ctx context.Context, partition *model.Partition, target stri
 }
 
 func sandboxTargetFor(ctx context.Context, instance Instance, plugin string) (sandbox.Target, error) {
-	g, err := multimetro.NewClient(ctx)
+	c, err := metroClientFor(ctx, instance)
 	if err != nil {
 		return sandbox.Target{}, err
 	}
 
+	sb := c.Sandbox(plugin)
+	if sb.Client == nil {
+		return sandbox.Target{}, fmt.Errorf("metro %q has no plugin client for %q", c.Metro.Name, plugin)
+	}
+	return sandbox.Target{
+		Client:   sb.Client,
+		Instance: instance.Instance,
+		Plugin:   plugin,
+		Opts:     sb.Opts,
+	}, nil
+}
+
+// metroClientFor is the client of the metro of instance.
+func metroClientFor(ctx context.Context, instance Instance) (multimetro.MetroClient, error) {
+	g, err := multimetro.NewClient(ctx)
+	if err != nil {
+		return multimetro.MetroClient{}, err
+	}
+
 	metro := instance.Key().(multimetro.Key).Metro
-	return group.CollectMetro(ctx, g, metro, func(ctx context.Context, c multimetro.MetroClient) (sandbox.Target, error) {
-		sb := c.Sandbox(plugin)
-		if sb.Client == nil {
-			return sandbox.Target{}, fmt.Errorf("metro %q has no plugin client for %q", metro, plugin)
-		}
-		return sandbox.Target{
-			Client:   sb.Client,
-			Instance: instance.Instance,
-			Plugin:   plugin,
-			Opts:     sb.Opts,
-		}, nil
+	return group.CollectMetro(ctx, g, metro, func(_ context.Context, c multimetro.MetroClient) (multimetro.MetroClient, error) {
+		return c, nil
 	})
 }
 

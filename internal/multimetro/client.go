@@ -32,6 +32,7 @@ type MetroClient struct {
 	platform.Client
 	Metro   config.Metro
 	sandbox *SandboxClient
+	novnc   *NovncClient
 }
 
 func NewClient(ctx context.Context) (*group.Group[MetroClient], error) {
@@ -61,6 +62,7 @@ func NewClient(ctx context.Context) (*group.Group[MetroClient], error) {
 				Client:  platform.NewClient(copts...),
 				Metro:   metro,
 				sandbox: newSandboxClient(copts, httpClient),
+				novnc:   newNovncClient(copts, httpClient),
 			},
 		)
 	}

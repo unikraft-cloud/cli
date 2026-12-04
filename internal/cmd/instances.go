@@ -67,6 +67,8 @@ type InstancesCmd struct {
 	Copy  CopySandboxInstanceCmd  `cmd:"" aliases:"cp" help:"Copy a file to or from a sandbox instance."`
 	Write WriteSandboxInstanceCmd `cmd:"" help:"Write a file to a sandbox instance."`
 	Read  ReadSandboxInstanceCmd  `cmd:"" help:"Read a file from a sandbox instance."`
+
+	Desktop InstanceDesktopCmd `cmd:"" help:"Drive the desktop of an instance with the noVNC plugin."`
 }
 
 // InstanceCreateCmd extends the generic resource create command with flags

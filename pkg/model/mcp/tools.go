@@ -240,6 +240,34 @@ func fieldsOf[R model.GettableModel](ctx context.Context) (model.Type, []model.F
 }
 
 func (ts *Tools) addCommandTool[In any](tool *mcp.Tool, structured bool, run func(context.Context, In, xstdio.Stdio) error) error {
+	return ts.addTool(tool, func(ctx context.Context, in In) *mcp.CallToolResult {
+		return ts.capture(ctx, structured, func(ctx context.Context, stdio xstdio.Stdio) error {
+			return run(ctx, in, stdio)
+		})
+	})
+}
+
+// AddContentTool registers a tool whose run returns its content, such as an image.
+func (ts *Tools) AddContentTool[In any](typeName string, tool *mcp.Tool, run func(context.Context, In) ([]mcp.Content, error)) error {
+	if !ts.enabled(typeName, !tool.Annotations.ReadOnlyHint) {
+		return nil
+	}
+	return ts.addTool(tool, func(ctx context.Context, in In) *mcp.CallToolResult {
+		start := time.Now()
+		content, err := run(ctx, in)
+		log.G(ctx).Debug().Dur("took", time.Since(start)).Err(err).Msg("tool call done")
+
+		res := &mcp.CallToolResult{Content: append([]mcp.Content{}, content...)}
+		if err != nil {
+			res.Content = append(res.Content, &mcp.TextContent{Text: err.Error()})
+			res.IsError = true
+		}
+		return res
+	})
+}
+
+// addTool registers tool, and calls handle with the arguments that match its input schema.
+func (ts *Tools) addTool[In any](tool *mcp.Tool, handle func(context.Context, In) *mcp.CallToolResult) error {
 	var schema *jsonschema.Schema
 	if tool.InputSchema == nil {
 		var err error
@@ -288,9 +316,7 @@ func (ts *Tools) addCommandTool[In any](tool *mcp.Tool, structured bool, run fun
 			res.SetError(err)
 			return &res, nil
 		}
-		return ts.capture(ctx, structured, func(ctx context.Context, stdio xstdio.Stdio) error {
-			return run(ctx, in, stdio)
-		}), nil
+		return handle(ctx, in), nil
 	})
 	return nil
 }
