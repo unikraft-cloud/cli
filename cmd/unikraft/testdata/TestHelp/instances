@@ -44,6 +44,8 @@ Resources:
           Write a file to a sandbox instance.
   read
           Read a file from a sandbox instance.
+  desktop
+          Drive the desktop of an instance with the noVNC plugin.
 
 Templates:
   template, templates
