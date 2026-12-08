@@ -147,17 +147,17 @@ func (Image) Get(ctx context.Context, keys []string) ([]model.Model, error) {
 			if err != nil {
 				return fmt.Errorf("parsing image reference %q: %w", key, err)
 			}
-			var imgs []*imagespec.Image
 			res, err := access.Resolve(ctx, src)
-			if err == nil {
-				imgs, err = access.LoadAll(ctx, res, platforms.All)
+			if errdefs.IsNotFound(err) {
+				missing[i] = true
+				return nil
 			}
 			if err != nil {
-				if errdefs.IsNotFound(err) {
-					missing[i] = true
-					return nil
-				}
 				return fmt.Errorf("failed to resolve image %q: %w", key, err)
+			}
+			imgs, err := access.LoadAll(ctx, res, imagespec.Platforms())
+			if err != nil {
+				return fmt.Errorf("failed to load image %q: %w", key, err)
 			}
 			defer func() {
 				for _, img := range imgs {
