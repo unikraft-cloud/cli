@@ -47,6 +47,10 @@ type cachedPage struct {
 	fetched time.Time
 }
 
+type docsReadArgs struct {
+	Path string `json:"path,omitempty" jsonschema:"Path of the page, such as cli/fields, or a link from the table of contents. Omit it for the table of contents."`
+}
+
 func DocsURI(name string) string {
 	return name + "://docs"
 }
@@ -87,6 +91,22 @@ func (s *Server) addDocs(d *docs) {
 		Description: "A documentation page by path, such as " + d.uri + "/cli/fields, with the same content as " + site + "<path>.",
 		MIMEType:    docsMIMEType,
 	}, d.read)
+	mcp.AddTool(s.srv, &mcp.Tool{
+		Name:        "docs_read",
+		Title:       "Read the documentation",
+		Description: "Read a page of the " + d.title + " documentation as markdown. Without a path it returns the table of contents, which links every page. Read the page of a feature before the first use of that feature, and when a call fails and its error does not say how to fix it. Do not guess field names, values or limits.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, DestructiveHint: new(false), IdempotentHint: true},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in docsReadArgs) (*mcp.CallToolResult, any, error) {
+		uri := d.uri
+		if in.Path != "" {
+			uri += "/" + strings.TrimPrefix(strings.TrimPrefix(in.Path, d.uri), "/")
+		}
+		body, _, err := d.lookup(ctx, uri)
+		if err != nil {
+			return nil, nil, err
+		}
+		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: body}}}, nil, nil
+	})
 }
 
 func (d *docs) read(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
