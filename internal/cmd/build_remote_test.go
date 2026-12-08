@@ -10,6 +10,7 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -190,7 +191,10 @@ func TestFollowRemoteCancelsARefusedSession(t *testing.T) {
 	s, err := session.NewSession(t.Context(), "")
 	require.NoError(t, err)
 
-	err = followRemote(t.Context(), client, buildapi.CreateBuildRequest{}, s)
+	b, err := client.CreateBuild(t.Context(), buildapi.CreateBuildRequest{})
+	require.NoError(t, err)
+
+	err = followRemote(t.Context(), client, b, s, io.Discard)
 	var apiErr *buildapi.APIError
 	require.ErrorAs(t, err, &apiErr)
 	assert.Equal(t, buildapi.ErrorCodeInvalid, apiErr.Code)
@@ -223,7 +227,10 @@ func TestFollowRemoteCancelsALostProgressStream(t *testing.T) {
 	s, err := session.NewSession(t.Context(), "")
 	require.NoError(t, err)
 
-	err = followRemote(t.Context(), client, buildapi.CreateBuildRequest{}, s)
+	b, err := client.CreateBuild(t.Context(), buildapi.CreateBuildRequest{})
+	require.NoError(t, err)
+
+	err = followRemote(t.Context(), client, b, s, io.Discard)
 	var apiErr *buildapi.APIError
 	require.ErrorAs(t, err, &apiErr)
 	assert.Equal(t, http.StatusForbidden, apiErr.StatusCode)

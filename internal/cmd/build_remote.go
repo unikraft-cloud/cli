@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -43,42 +44,19 @@ const remoteContext = "context"
 
 // runRemote builds on the build service, which pushes the image.
 func (c *ImageBuildCmd) runRemote(ctx context.Context, cfg *config.Config, partition *model.Partition) error {
-	profile, err := cfg.CurrentProfile()
-	if err != nil {
-		return err
-	}
-	url := cmp.Or(os.Getenv("UNIKRAFT_BUILD_URL"), profile.BuildURL, buildapi.DefaultServer)
-	// The service gets the profile's token, the project and its secrets.
-	if err := checkBuildURL(url); err != nil {
-		return err
-	}
-
-	secrets, err := buildflags.ParseSecretSpecs(c.Secret)
-	if err != nil {
-		return err
-	}
-	ssh, err := buildflags.ParseSSHSpecs(c.SSH)
-	if err != nil {
-		return err
-	}
-	req, dir, err := c.remoteRequest(secrets, ssh)
-	if err != nil {
-		return err
-	}
-
-	client, err := builderClient(cfg, url)
-	if err != nil {
-		return err
-	}
-	log.G(ctx).Info().Str("url", url).Msg("building remotely")
-
-	s, err := remoteSession(ctx, dir, secrets, ssh)
+	client, req, s, err := c.prepareRemote(ctx, cfg)
 	if err != nil {
 		return err
 	}
 	defer s.Close()
 
-	if err := followRemote(ctx, client, req, s); err != nil {
+	b, err := client.CreateBuild(ctx, req)
+	if err != nil {
+		return err
+	}
+	log.G(ctx).Info().Str("id", b.ID).Msg("created build")
+
+	if err := followRemote(ctx, client, b, s, os.Stderr); err != nil {
 		return err
 	}
 
@@ -90,16 +68,44 @@ func (c *ImageBuildCmd) runRemote(ctx context.Context, cfg *config.Config, parti
 	return nil
 }
 
-// followRemote creates the build, attaches s to it and draws its progress until it ends.
-func followRemote(ctx context.Context, client *buildapi.Client, req buildapi.CreateBuildRequest, s *session.Session) (err error) {
-	b, err := client.CreateBuild(ctx, req)
+func (c *ImageBuildCmd) prepareRemote(ctx context.Context, cfg *config.Config) (*buildapi.Client, buildapi.CreateBuildRequest, *session.Session, error) {
+	profile, err := cfg.CurrentProfile()
 	if err != nil {
-		return err
+		return nil, buildapi.CreateBuildRequest{}, nil, err
 	}
-	log.G(ctx).Info().Str("id", b.ID).Msg("created build")
+	url := cmp.Or(os.Getenv("UNIKRAFT_BUILD_URL"), profile.BuildURL, buildapi.DefaultServer)
+	// The service gets the profile's token, the project and its secrets.
+	if err := checkBuildURL(url); err != nil {
+		return nil, buildapi.CreateBuildRequest{}, nil, err
+	}
 
+	secrets, err := buildflags.ParseSecretSpecs(c.Secret)
+	if err != nil {
+		return nil, buildapi.CreateBuildRequest{}, nil, err
+	}
+	ssh, err := buildflags.ParseSSHSpecs(c.SSH)
+	if err != nil {
+		return nil, buildapi.CreateBuildRequest{}, nil, err
+	}
+	req, dir, err := c.remoteRequest(secrets, ssh)
+	if err != nil {
+		return nil, buildapi.CreateBuildRequest{}, nil, err
+	}
+
+	client, err := builderClient(cfg, url)
+	if err != nil {
+		return nil, buildapi.CreateBuildRequest{}, nil, err
+	}
+	log.G(ctx).Info().Str("url", url).Msg("building remotely")
+
+	s, err := remoteSession(ctx, dir, secrets, ssh)
+	return client, req, s, err
+}
+
+// followRemote attaches s to the build b and draws its progress on w until it ends.
+func followRemote(ctx context.Context, client *buildapi.Client, b *buildapi.Build, s *session.Session, w io.Writer) (err error) {
 	// A live display draws over a line logged after it starts.
-	disp, err := progress.NewDisplay(ctx, os.Stderr, progressui.AutoMode)
+	disp, err := progress.NewDisplay(ctx, w, progressui.AutoMode)
 	if err != nil {
 		cancelRemote(ctx, client, b.ID)
 		return err
