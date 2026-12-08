@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/containerd/errdefs"
-	"github.com/containerd/platforms"
 	"github.com/opencontainers/go-digest"
 	"unikraft.com/cloud/sdk/controlplane"
 	"unikraft.com/cloud/sdk/platform"
@@ -831,19 +830,8 @@ func (cmd ImagesCopyCmd) Run(ctx context.Context, partition *model.Partition) er
 	if err != nil {
 		return fmt.Errorf("resolving source image: %w", err)
 	}
-	imgs, err := access.LoadAll(ctx, res, platforms.All)
-	if err != nil {
-		return fmt.Errorf("loading image from source: %w", err)
-	}
-	defer func() {
-		for _, img := range imgs {
-			img.Close()
-		}
-	}()
-
-	_, err = access.Save(ctx, dest, imgs...)
-	if err != nil {
-		return fmt.Errorf("saving image to destination: %w", err)
+	if _, err := access.Copy(ctx, res, dest, nil); err != nil {
+		return fmt.Errorf("copying image: %w", err)
 	}
 
 	if partition != nil && dest.Scheme == schemes.OCI {
