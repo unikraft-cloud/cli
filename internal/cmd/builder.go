@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 
 	"github.com/MakeNowJust/heredoc"
 	"github.com/docker/go-units"
@@ -336,7 +337,7 @@ func builderClient(cfg *config.Config, url string) (*buildapi.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	url = cmp.Or(url, profile.BuildURL, buildapi.DefaultServer)
+	url = cmp.Or(url, os.Getenv("UNIKRAFT_BUILD_URL"), profile.BuildURL, buildapi.DefaultServer)
 	if err := checkBuildURL(url); err != nil {
 		return nil, err
 	}

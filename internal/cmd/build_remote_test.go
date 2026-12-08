@@ -133,7 +133,7 @@ func TestRemoteRequest(t *testing.T) {
 			ssh, err := buildflags.ParseSSHSpecs(tc.cmd.SSH)
 			require.NoError(t, err)
 
-			req, served, err := tc.cmd.remoteRequest(secrets, ssh)
+			req, served, err := tc.cmd.remoteRequest(t.Context(), nil, secrets, ssh)
 			require.NoError(t, err)
 			assert.Equal(t, dir, served)
 
@@ -151,7 +151,7 @@ func TestRemoteRequest(t *testing.T) {
 			t.Parallel()
 
 			cmd.Input = project(t, "Dockerfile")
-			_, _, err := cmd.remoteRequest(nil, nil)
+			_, _, err := cmd.remoteRequest(t.Context(), nil, nil, nil)
 			require.Error(t, err)
 		})
 	}
@@ -160,8 +160,27 @@ func TestRemoteRequest(t *testing.T) {
 		t.Parallel()
 
 		cmd := ImageBuildCmd{Input: filepath.Join(t.TempDir(), "missing"), Output: "my-org/my-app:1"}
-		_, _, err := cmd.remoteRequest(nil, nil)
+		_, _, err := cmd.remoteRequest(t.Context(), nil, nil, nil)
 		require.EqualError(t, err, fmt.Sprintf("build input %q does not exist", cmd.Input))
+	})
+
+	t.Run("a source is fetched by the builder, without a session", func(t *testing.T) {
+		t.Parallel()
+
+		cmd := ImageBuildCmd{Input: filepath.Join(t.TempDir(), "missing"), Output: "my-org/my-app:1"}
+		src := buildapi.Git("https://github.com/acme/app.git", "main").WithSubdir("app")
+		req, served, err := cmd.remoteRequest(t.Context(), &src, nil, nil)
+		require.NoError(t, err)
+		assert.Empty(t, served)
+
+		b, err := json.Marshal(req)
+		require.NoError(t, err)
+		assert.JSONEq(t, `{
+			"kraftfile": {"git": "https://github.com/acme/app.git", "ref": "main", "subdir": "app"},
+			"contexts": {"context": {"git": "https://github.com/acme/app.git", "ref": "main", "subdir": "app"}},
+			"no_cache": false,
+			"output": [{"image": "index.unikraft.io/my-org/my-app:1"}]
+		}`, string(b))
 	})
 }
 

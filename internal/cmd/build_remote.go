@@ -29,7 +29,6 @@ import (
 	"unikraft.com/x/build"
 	"unikraft.com/x/build/buildflags"
 	"unikraft.com/x/build/progress"
-	imagespec "unikraft.com/x/image-spec"
 	"unikraft.com/x/image-spec/reference"
 	"unikraft.com/x/image-spec/schemes"
 	"unikraft.com/x/kraftfile"
@@ -44,7 +43,7 @@ const remoteContext = "context"
 
 // runRemote builds on the build service, which pushes the image.
 func (c *ImageBuildCmd) runRemote(ctx context.Context, cfg *config.Config, partition *model.Partition) error {
-	client, req, s, err := c.prepareRemote(ctx, cfg)
+	client, req, s, err := c.prepareRemote(ctx, cfg, nil)
 	if err != nil {
 		return err
 	}
@@ -68,7 +67,7 @@ func (c *ImageBuildCmd) runRemote(ctx context.Context, cfg *config.Config, parti
 	return nil
 }
 
-func (c *ImageBuildCmd) prepareRemote(ctx context.Context, cfg *config.Config) (*buildapi.Client, buildapi.CreateBuildRequest, *session.Session, error) {
+func (c *ImageBuildCmd) prepareRemote(ctx context.Context, cfg *config.Config, src *buildapi.Source) (*buildapi.Client, buildapi.CreateBuildRequest, *session.Session, error) {
 	profile, err := cfg.CurrentProfile()
 	if err != nil {
 		return nil, buildapi.CreateBuildRequest{}, nil, err
@@ -87,7 +86,7 @@ func (c *ImageBuildCmd) prepareRemote(ctx context.Context, cfg *config.Config) (
 	if err != nil {
 		return nil, buildapi.CreateBuildRequest{}, nil, err
 	}
-	req, dir, err := c.remoteRequest(secrets, ssh)
+	req, dir, err := c.remoteRequest(ctx, src, secrets, ssh)
 	if err != nil {
 		return nil, buildapi.CreateBuildRequest{}, nil, err
 	}
@@ -98,6 +97,9 @@ func (c *ImageBuildCmd) prepareRemote(ctx context.Context, cfg *config.Config) (
 	}
 	log.G(ctx).Info().Str("url", url).Msg("building remotely")
 
+	if src != nil {
+		return client, req, nil, nil
+	}
 	s, err := remoteSession(ctx, dir, secrets, ssh)
 	return client, req, s, err
 }
@@ -159,14 +161,14 @@ func cancelRemote(ctx context.Context, client *buildapi.Client, id string) {
 }
 
 // remoteRequest returns the request for a remote build of c, and the directory its session serves.
-func (c *ImageBuildCmd) remoteRequest(secrets []*buildflags.Secret, ssh []*buildflags.SSH) (buildapi.CreateBuildRequest, string, error) {
+func (c *ImageBuildCmd) remoteRequest(ctx context.Context, src *buildapi.Source, secrets []*buildflags.Secret, ssh []*buildflags.SSH) (buildapi.CreateBuildRequest, string, error) {
 	if c.Insecure != nil {
 		return buildapi.CreateBuildRequest{}, "", errors.New("--insecure does not apply to a remote build")
 	}
 	if c.Output == "" {
 		return buildapi.CreateBuildRequest{}, "", errors.New("a remote build needs --output, the image to push")
 	}
-	output, err := imagespec.GuessLocation(c.Output)
+	output, err := imageLocation(ctx, c.Output)
 	if err != nil {
 		return buildapi.CreateBuildRequest{}, "", err
 	}
@@ -178,32 +180,10 @@ func (c *ImageBuildCmd) remoteRequest(secrets []*buildflags.Secret, ssh []*build
 		return buildapi.CreateBuildRequest{}, "", err
 	}
 
-	fi, err := os.Stat(c.Input)
-	if errors.Is(err, fs.ErrNotExist) {
-		return buildapi.CreateBuildRequest{}, "", fmt.Errorf("build input %q does not exist", c.Input)
-	}
-	if err != nil {
-		return buildapi.CreateBuildRequest{}, "", err
-	}
-	dir, name := c.Input, ""
-	if fi.IsDir() {
-		for _, n := range kraftfile.DefaultFileNames {
-			if _, err := os.Stat(filepath.Join(dir, n)); err == nil {
-				name = n
-				break
-			}
-		}
-	} else {
-		dir, name = filepath.Dir(c.Input), filepath.Base(c.Input)
-	}
-
-	src := buildapi.SessionSource(remoteContext)
 	req := buildapi.CreateBuildRequest{
-		Contexts:   buildapi.BuildContexts{Context: src},
-		Platforms:  c.Arch,
-		NoCache:    new(c.NoCache),
-		Registries: map[string]buildapi.Registry{"*": buildapi.SessionRegistry()},
-		Output:     []buildapi.BuildOutput{buildapi.Image(ref.String())},
+		Platforms: c.Arch,
+		NoCache:   new(c.NoCache),
+		Output:    []buildapi.BuildOutput{buildapi.Image(ref.String())},
 	}
 	if len(c.Metro) > 0 {
 		req.Hints = &buildapi.BuildHints{Metros: c.Metro}
@@ -211,12 +191,42 @@ func (c *ImageBuildCmd) remoteRequest(secrets []*buildflags.Secret, ssh []*build
 	if c.Builder != "" && c.Builder != "remote" {
 		req.Builder = &buildapi.Builder{Name: &c.Builder}
 	}
-	switch {
-	case name == "": // a directory without a Kraftfile builds its Dockerfile
-	case build.IsDockerfile(name):
-		req.Contexts.Dockerfile = new(src.WithFilename(name))
-	default:
-		req.Kraftfile = buildapi.KraftfileFrom(src.WithFilename(name))
+
+	dir := ""
+	if src != nil {
+		req.Contexts.Context = *src
+		req.Kraftfile = buildapi.KraftfileFrom(*src)
+	} else {
+		fi, err := os.Stat(c.Input)
+		if errors.Is(err, fs.ErrNotExist) {
+			return buildapi.CreateBuildRequest{}, "", fmt.Errorf("build input %q does not exist", c.Input)
+		}
+		if err != nil {
+			return buildapi.CreateBuildRequest{}, "", err
+		}
+		name := ""
+		dir = c.Input
+		if fi.IsDir() {
+			for _, n := range kraftfile.DefaultFileNames {
+				if _, err := os.Stat(filepath.Join(dir, n)); err == nil {
+					name = n
+					break
+				}
+			}
+		} else {
+			dir, name = filepath.Dir(c.Input), filepath.Base(c.Input)
+		}
+
+		served := buildapi.SessionSource(remoteContext)
+		req.Contexts.Context = served
+		req.Registries = map[string]buildapi.Registry{"*": buildapi.SessionRegistry()}
+		switch {
+		case name == "": // a directory without a Kraftfile builds its Dockerfile
+		case build.IsDockerfile(name):
+			req.Contexts.Dockerfile = new(served.WithFilename(name))
+		default:
+			req.Kraftfile = buildapi.KraftfileFrom(served.WithFilename(name))
+		}
 	}
 
 	for _, arg := range c.BuildArg {

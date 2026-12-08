@@ -15,6 +15,7 @@ import (
 
 	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/pkg/model"
+	modelmcp "unikraft.com/cli/pkg/model/mcp"
 	xstdio "unikraft.com/x/stdio"
 )
 
@@ -24,6 +25,10 @@ func notAvailable(what string) error {
 		"%s is only available in the native unikraft CLI: https://unikraft.com/docs/cli",
 		what,
 	)
+}
+
+func addBuildTools(context.Context, *modelmcp.Tools, *model.Partition) error {
+	return nil
 }
 
 func (c *BuildCmd) Run(ctx context.Context, cfg *config.Config, partition *model.Partition) error {

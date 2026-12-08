@@ -41,6 +41,8 @@ func TestNewServerFiles(t *testing.T) {
 	for _, tc := range []struct{ tool, args, want string }{
 		{"instance_create", `{"set":{"image":"nginx:latest","metro":"fra","roms":[` + string(rom) + `]}}`, "does not send its own files"},
 		{"image_get", `{"keys":["http+oci://127.0.0.1:1/x:latest"]}`, "only registry references"},
+		{"build_create", `{"output":"me/app:1","dir":"/src/app"}`, "invalid arguments"},
+		{"build_create", `{"output":"oci-archive://app.tar","git":"https://git.example/app.git"}`, "only registry references"},
 	} {
 		out, isErr, err := s.Call(t.Context(), tc.tool, json.RawMessage(tc.args))
 		require.NoError(t, err, tc.tool)
