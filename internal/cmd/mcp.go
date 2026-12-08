@@ -81,7 +81,8 @@ func (MCPCmd) Help() string {
 
 		The documentation is served as resources: %[1]sunikraft://docs%[1]s is the table of
 		contents and %[1]sunikraft://docs/<path>%[1]s a page, such as %[1]sunikraft://docs/cli/fields%[1]s.
-		Pages are fetched from the documentation site when read, so they cost
+		The %[1]sdocs_read%[1]s tool returns the same pages, for the clients that do not
+		let an assistant read resources. Pages are fetched from the documentation site when read, so they cost
 		nothing until an assistant asks for one.
 
 		Diagnostics always go to stderr, because stdout carries the protocol in stdio
