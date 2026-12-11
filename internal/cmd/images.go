@@ -63,8 +63,10 @@ type Image struct {
 type ImageConfig struct {
 	Platform types.Platform `field:",short" help:"Platform the image is built for."`
 
-	Cmd []string          `field:",long" help:"Default command-line arguments of the image."`
-	Env map[string]string `field:",long" help:"Environment variables set by the image."`
+	Entrypoint []string          `field:",long" help:"Entrypoint of the image, which runs in front of the command-line arguments."`
+	Cmd        []string          `field:",long" help:"Default command-line arguments of the image."`
+	WorkingDir string            `field:"workdir,long" help:"Working directory of the image."`
+	Env        map[string]string `field:",long" help:"Environment variables set by the image."`
 }
 
 type imageNamespacesKey struct{}
@@ -178,9 +180,11 @@ func (Image) Get(ctx context.Context, keys []string) ([]model.Model, error) {
 					Ref:    types.NewImageRef(img.Reference),
 					Digest: img.Descriptor.Digest,
 					Config: ImageConfig{
-						Cmd:      config.Config.Cmd,
-						Env:      envs,
-						Platform: types.Platform(config.Platform),
+						Entrypoint: config.Config.Entrypoint,
+						Cmd:        config.Config.Cmd,
+						WorkingDir: config.Config.WorkingDir,
+						Env:        envs,
+						Platform:   types.Platform(config.Platform),
 					},
 					Metadata: ImageMetadata{
 						Author:  meta.Author,

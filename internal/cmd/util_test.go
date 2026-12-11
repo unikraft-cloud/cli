@@ -130,7 +130,15 @@ func TestResourcesWithoutAnOrganizationHaveNoLink(t *testing.T) {
 	assert.Empty(t, nameLink(fields))
 }
 
-func TestImagePatchWireFormat(t *testing.T) {
+func TestPatchWireFormat(t *testing.T) {
+	// spec gives the PATCH value that instancePatchSpec makes for v at path.
+	spec := func(path string, v any) func(t *testing.T) any {
+		return func(t *testing.T) any {
+			_, value, err := instancePatchSpec(t.Context(), path, patchOpSet, v)
+			require.NoError(t, err)
+			return value
+		}
+	}
 	tests := []struct {
 		name  string
 		value func(t *testing.T) any
@@ -175,12 +183,42 @@ func TestImagePatchWireFormat(t *testing.T) {
 			},
 			want: `[{"name":"p","image":{"url":"p:1","pull_policy":"if_not_present","headers":{"X-Foo":"1"}}}]`,
 		},
+		{
+			name:  "no entrypoint restores the entrypoint of the image",
+			value: spec("runtime.entrypoint", InstanceArgs(nil)),
+			want:  `null`,
+		},
+		{
+			name:  "empty entrypoint",
+			value: spec("runtime.entrypoint", InstanceArgs{}),
+			want:  `[]`,
+		},
+		{
+			name:  "entrypoint",
+			value: spec("runtime.entrypoint", InstanceArgs{"/bin/sh", "-c"}),
+			want:  `["/bin/sh","-c"]`,
+		},
+		{
+			name:  "no args restore the cmd of the image",
+			value: spec("runtime.args", InstanceArgs(nil)),
+			want:  `null`,
+		},
+		{
+			name:  "empty workdir restores the workdir of the image",
+			value: spec("runtime.workdir", ""),
+			want:  `""`,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := json.Marshal(tt.value(t))
+			// The SDK encodes the value inside a PATCH item, so the test does too.
+			body, err := json.Marshal(platform.UpdateInstancesRequestItem{Value: new(tt.value(t))})
 			require.NoError(t, err)
-			assert.JSONEq(t, tt.want, string(got))
+			var item struct {
+				Value json.RawMessage `json:"value"`
+			}
+			require.NoError(t, json.Unmarshal(body, &item))
+			assert.JSONEq(t, tt.want, string(item.Value))
 		})
 	}
 }

@@ -122,8 +122,10 @@ type Instance struct {
 	Type_        *platform.InstanceType `mirror:"instance.type" field:"type,long" create:"set" flag:"type" help:"Virtual machine type.\n  micro: Firecracker microVM (default)\n  full: QEMU virtual machine with GPU support, needs a plan with full VM support and has no branching, checkpoints, vertical scaling, annotations or virtiofs volumes" placeholder:"type" example:"micro,full"`
 
 	Runtime struct {
-		Args InstanceArgs      `mirror:"instance.args" field:",short" create:"set" edit:"set" flag:"args" help:"Command-line arguments passed to the instance at start." placeholder:"arg" example:"--port=8080"`
-		Env  map[string]string `mirror:"instance.env" field:",long" create:"set" edit:"set,add,del=keys" flag:"env" short:"e" type:"hostenv" help:"Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment." placeholder:"<key>[=<value>]" example:"DEBUG=true"`
+		Entrypoint InstanceArgs      `mirror:"instance.entrypoint" field:",long" create:"set" edit:"set" flag:"entrypoint" help:"Entrypoint of the instance. It replaces the Entrypoint of the image and drops its Cmd, so that only args follow it. Give all its strings in one value, for example '/bin/sh -c'. [] gives an empty entrypoint." placeholder:"arg" example:"/app/server,[]"`
+		Args       InstanceArgs      `mirror:"instance.args" field:",short" create:"set" edit:"set" flag:"args" help:"Command-line arguments passed to the instance at start. They replace the Cmd of the image. An empty value or [] uses the Cmd of the image." placeholder:"arg" example:"--port=8080"`
+		Workdir    string            `mirror:"instance.workdir" field:",long" create:"set" edit:"set" flag:"workdir" help:"Working directory of the instance, as an absolute path. It replaces the WorkingDir of the image." placeholder:"path" example:"/app"`
+		Env        map[string]string `mirror:"instance.env" field:",long" create:"set" edit:"set,add,del=keys" flag:"env" short:"e" type:"hostenv" help:"Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment." placeholder:"<key>[=<value>]" example:"DEBUG=true"`
 	} `help:"Runtime configuration passed to the instance."`
 
 	Resources struct {
@@ -172,9 +174,9 @@ type Instance struct {
 	Autostart     bool                    `field:"autostart,invisible,valueless" create:"set" flag:"autostart" help:"Start the instance right after creation. When false it stays stopped, except that scale-to-zero puts it in standby, where incoming traffic starts it."`
 	Replicas      int64                   `field:"replicas,invisible,valueless" create:"set" flag:"replicas" help:"Additional identical instances to create, so replicas=2 creates three in total." placeholder:"n" example:"1,3"`
 	Features      []string                `field:"features,invisible,valueless" create:"set" flag:"feature" sep:"none" help:"Instance feature to enable.\n  delete-on-stop: delete the instance when it stops, not with a restart policy or delete-lock\n  nested-virt: expose virtualization extensions to the guest, needs the nested_virt permission" placeholder:"feature" example:"delete-on-stop"`
-	Template      string                  `field:"template,invisible,valueless" create:"set" flag:"template" help:"Create from an instance template, by name or UUID. The clone inherits its configuration and, when the template has a snapshot, its memory state. Cannot be combined with image, branch, checkpoint, type or gpus." placeholder:"name"`
-	Branch        multimetro.Key          `field:"branch,invisible,valueless" create:"set" flag:"branch" help:"Clone an existing instance, by name or UUID. A running source is snapshotted asynchronously and keeps running. Cannot be combined with image, args, env, memory, vcpus, type or gpus." placeholder:"instance"`
-	Checkpoint    multimetro.Key          `field:"checkpoint,invisible,valueless" create:"set" flag:"checkpoint" help:"Create from a checkpoint, by name or UUID, restoring its memory and disk. Cannot be combined with image, args, env, memory, vcpus, type or gpus." placeholder:"checkpoint"`
+	Template      string                  `field:"template,invisible,valueless" create:"set" flag:"template" help:"Create from an instance template, by name or UUID. The clone inherits its configuration and, when the template has a snapshot, its memory state. Cannot be combined with image, branch, checkpoint, type, gpus, or, when the template has a snapshot, entrypoint, args, workdir, env, memory or vcpus." placeholder:"name"`
+	Branch        multimetro.Key          `field:"branch,invisible,valueless" create:"set" flag:"branch" help:"Clone an existing instance, by name or UUID. A running source is snapshotted asynchronously and keeps running. Cannot be combined with image, entrypoint, args, workdir, env, memory, vcpus, type or gpus." placeholder:"instance"`
+	Checkpoint    multimetro.Key          `field:"checkpoint,invisible,valueless" create:"set" flag:"checkpoint" help:"Create from a checkpoint, by name or UUID, restoring its memory and disk. Cannot be combined with image, entrypoint, args, workdir, env, memory, vcpus, type or gpus." placeholder:"checkpoint"`
 
 	// NOTE: not supported on prod-staging/prod-stable
 	// this needs a custom platform build
@@ -784,6 +786,23 @@ func (a *InstanceArgs) UnmarshalText(data []byte) error {
 	return nil
 }
 
+// Render shows an empty list as [], so that it differs from no list.
+func (a InstanceArgs) Render(opt value.RenderOpts) (string, error) {
+	if a != nil && len(a) == 0 {
+		return "[]", nil
+	}
+	return value.Render([]string(a), opt)
+}
+
+// patchArgs gives the PATCH value of a list: null for no list, so that the
+// value of the image applies again, and else the list, also when it is empty.
+func patchArgs(a InstanceArgs) any {
+	if a == nil {
+		return json.RawMessage("null")
+	}
+	return []string(a)
+}
+
 func (a *InstanceArgs) UnmarshalJSON(data []byte) error {
 	// Try as JSON array first.
 	var arr []string
@@ -1169,8 +1188,12 @@ func instancePatchSpec(ctx context.Context, path string, op patchOp, value any) 
 			return zero, nil, fmt.Errorf("image cannot be empty")
 		}
 		return platform.MutableInstancePropertyImage, ref.String(), nil
+	case "runtime.entrypoint":
+		return platform.MutableInstancePropertyEntrypoint, patchArgs(value.(InstanceArgs)), nil
 	case "runtime.args":
-		return platform.MutableInstancePropertyArgs, []string(value.(InstanceArgs)), nil
+		return platform.MutableInstancePropertyArgs, patchArgs(value.(InstanceArgs)), nil
+	case "runtime.workdir":
+		return platform.MutableInstancePropertyWorkdir, value.(string), nil
 	case "runtime.env":
 		if op == patchOpDel {
 			return platform.MutableInstancePropertyEnv, value.([]string), nil
@@ -1304,8 +1327,14 @@ func (Instance) Create(ctx context.Context, fields []model.Field) ([]model.Model
 			headers = field.Create.Set.(map[string]string)
 		case "type":
 			req.Type = field.Create.Set.(*platform.InstanceType)
+		case "runtime.entrypoint":
+			req.Entrypoint = []string(field.Create.Set.(InstanceArgs))
 		case "runtime.args":
 			req.Args = []string(field.Create.Set.(InstanceArgs))
+		case "runtime.workdir":
+			if workdir := field.Create.Set.(string); workdir != "" {
+				req.Workdir = &workdir
+			}
 		case "runtime.env":
 			req.Env = field.Create.Set.(map[string]string)
 		case "resources.memory":
