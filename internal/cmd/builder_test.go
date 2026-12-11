@@ -20,7 +20,7 @@ import (
 )
 
 func TestBuilderBuildURL(t *testing.T) {
-	t.Parallel()
+	t.Setenv("UNIKRAFT_BUILD_URL", "")
 
 	list := func(buildURL, remote string) error {
 		path := filepath.Join(t.TempDir(), "config.yaml")
@@ -33,6 +33,10 @@ func TestBuilderBuildURL(t *testing.T) {
 	}
 
 	require.ErrorContains(t, list("http://profile.invalid", ""), "the build service http://profile.invalid must be https")
+	require.ErrorContains(t, list("http://profile.invalid", "http://flag.invalid"), "the build service http://flag.invalid must be https")
+
+	t.Setenv("UNIKRAFT_BUILD_URL", "http://env.invalid")
+	require.ErrorContains(t, list("http://profile.invalid", ""), "the build service http://env.invalid must be https")
 	require.ErrorContains(t, list("http://profile.invalid", "http://flag.invalid"), "the build service http://flag.invalid must be https")
 }
 

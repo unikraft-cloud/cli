@@ -10,6 +10,10 @@ Every resource type gets list, create, edit and delete tools, named like
 when given keys. Instances additionally get `instance_control` for start,
 stop, restart and suspend, and `instance_logs`. Sandboxes get `sandbox_exec`,
 `sandbox_read` and `sandbox_write` for the commands and files inside them.
+`build_create` starts the build of an image on the build service, from a
+directory of this machine, a git repository or a tarball, and returns before
+the build ends. `build_list` then gives its status and `build_logs` its log.
+A build of a directory lasts only as long as the server runs.
 The tools use the current profile and fan out across its metros exactly like
 the matching CLI commands do. Every tool call reads the configuration file
 again, so `unikraft login` and `unikraft profile use` take effect without
@@ -76,7 +80,7 @@ Examples:
 
 Flags:
       --read-only
-          Expose only the tools that cannot change anything: list, image_get, instance_logs and sandbox_read.
+          Expose only the tools that cannot change anything: list, image_get, instance_logs, sandbox_read and build_logs.
       --resources=<type,...> ...
           Serve only the tools of these resource types. The names are the prefixes of the tool names. Defaults to every type.
       --listen=<host:port>

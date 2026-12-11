@@ -37,7 +37,7 @@ func New(ctx context.Context, flags mcpserver.Flags) (*mcpserver.Server, error) 
 	if config.G(ctx).CurrentProfileName() == config.EnvProfile {
 		return nil, errors.New("UNIKRAFT_PROFILE_ENV is set, so every tool call would use UKC_TOKEN and not its own token")
 	}
-	srv, err := cmd.NewMCPServer(ctx, os.Stderr, nil, cmd.MCPCmd{DocsURL: branding.DocsURL, Flags: flags})
+	srv, err := cmd.NewMCPServer(cmd.WithHosted(ctx), os.Stderr, nil, cmd.MCPCmd{DocsURL: branding.DocsURL, Flags: flags})
 	if err != nil {
 		return nil, err
 	}
