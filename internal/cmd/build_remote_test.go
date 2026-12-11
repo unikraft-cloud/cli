@@ -41,6 +41,30 @@ func TestRunRemoteBuildURL(t *testing.T) {
 	require.ErrorContains(t, run("http://flag.invalid"), "http://flag.invalid")
 }
 
+func TestRunRemoteInsecure(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		fmt.Fprint(w, `{"error": {"code": "forbidden", "message": "no builds"}}`)
+	}))
+	t.Cleanup(srv.Close)
+
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	require.NoError(t, os.WriteFile(path, []byte("profile: a\nprofiles:\n  a: {type: cloud, token: a}\n"), 0o600))
+	cfg, err := loadConfig(path, "")
+	require.NoError(t, err)
+
+	run := func(insecure []string) error {
+		cmd := ImageBuildCmd{Input: t.TempDir(), Remote: &srv.URL, Output: "my-org/my-app:1", Insecure: insecure}
+		return cmd.runRemote(t.Context(), cfg, nil)
+	}
+
+	require.ErrorContains(t, run([]string{}), "no builds")
+	require.ErrorContains(t, run(nil), "failed to verify certificate")
+}
+
 func TestRemoteRequest(t *testing.T) {
 	t.Parallel()
 
@@ -143,7 +167,7 @@ func TestRemoteRequest(t *testing.T) {
 
 	for name, cmd := range map[string]ImageBuildCmd{
 		"an output on disk":    {Output: "oci-archive://app.tar"},
-		"insecure registries":  {Output: "my-org/my-app", Insecure: []string{}},
+		"insecure registries":  {Output: "my-org/my-app", Insecure: []string{"registry.invalid"}},
 		"a plain http service": {Remote: new("http://localhost:8080"), Output: "my-org/my-app"},
 	} {
 		t.Run("refuses "+name, func(t *testing.T) {

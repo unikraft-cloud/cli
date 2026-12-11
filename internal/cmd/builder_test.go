@@ -36,7 +36,7 @@ func TestBuilderBuildURL(t *testing.T) {
 	require.ErrorContains(t, list("http://profile.invalid", "http://flag.invalid"), "the build service http://flag.invalid must be https")
 }
 
-func TestBuilderInsecureProfile(t *testing.T) {
+func TestBuilderInsecure(t *testing.T) {
 	t.Parallel()
 
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -45,15 +45,17 @@ func TestBuilderInsecureProfile(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	list := func(insecure bool) error {
+	list := func(profile, flag bool) error {
 		path := filepath.Join(t.TempDir(), "config.yaml")
-		require.NoError(t, os.WriteFile(path, fmt.Appendf(nil, "profile: a\nprofiles:\n  a: {type: cloud, token: a, build_url: %s, controlplane_insecure: %t}\n", srv.URL, insecure), 0o600))
+		require.NoError(t, os.WriteFile(path, fmt.Appendf(nil, "profile: a\nprofiles:\n  a: {type: cloud, token: a, build_url: %s, controlplane_insecure: %t}\n", srv.URL, profile), 0o600))
 		cfg, err := loadConfig(path, "")
 		require.NoError(t, err)
-		_, err = Builder{}.List(config.WithConfig(t.Context(), cfg))
+		ctx := context.WithValue(config.WithConfig(t.Context(), cfg), builderInsecureKey{}, flag)
+		_, err = Builder{}.List(ctx)
 		return err
 	}
 
-	require.NoError(t, list(true))
-	require.ErrorContains(t, list(false), "failed to verify certificate")
+	require.NoError(t, list(true, false))
+	require.NoError(t, list(false, true))
+	require.ErrorContains(t, list(false, false), "failed to verify certificate")
 }
