@@ -134,7 +134,8 @@ Examples:
 Fields:
   ref
   digest
-  config, config.platform, config.cmd, config.env
+  config, config.platform, config.entrypoint, config.cmd, config.workdir,
+  config.env
   metadata, metadata.author, metadata.created
   kernel, kernel.digest, kernel.media-type, kernel.annotations, kernel.size
   kernel-dbg, kernel-dbg.digest, kernel-dbg.media-type, kernel-dbg.annotations,

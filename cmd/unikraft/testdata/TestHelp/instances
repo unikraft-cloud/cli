@@ -65,7 +65,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
@@ -149,7 +149,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
@@ -241,7 +241,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
@@ -337,7 +337,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
@@ -483,7 +483,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
@@ -584,9 +584,15 @@ Create flags:
             micro: Firecracker microVM (default)
             full: QEMU virtual machine with GPU support, needs a plan with full VM support and has no branching, checkpoints, vertical scaling, annotations or virtiofs volumes.
           [examples: micro, full]
+      --entrypoint=<arg>
+          Entrypoint of the instance. It replaces the Entrypoint of the image and drops its Cmd, so that only args follow it. Give all its strings in one value, for example '/bin/sh -c'. [] gives an empty entrypoint.
+          [examples: /app/server, []]
       --args=<arg>
-          Command-line arguments passed to the instance at start.
+          Command-line arguments passed to the instance at start. They replace the Cmd of the image. An empty value or [] uses the Cmd of the image.
           [example: --port=8080]
+      --workdir=<path>
+          Working directory of the instance, as an absolute path. It replaces the WorkingDir of the image.
+          [example: /app]
   -e, --env=<key>[=<value>] ...
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
@@ -667,11 +673,11 @@ Create flags:
             nested-virt: expose virtualization extensions to the guest, needs the nested_virt permission.
           [example: delete-on-stop]
       --template=<name>
-          Create from an instance template, by name or UUID. The clone inherits its configuration and, when the template has a snapshot, its memory state. Cannot be combined with image, branch, checkpoint, type or gpus.
+          Create from an instance template, by name or UUID. The clone inherits its configuration and, when the template has a snapshot, its memory state. Cannot be combined with image, branch, checkpoint, type, gpus, or, when the template has a snapshot, entrypoint, args, workdir, env, memory or vcpus.
       --branch=<instance>
-          Clone an existing instance, by name or UUID. A running source is snapshotted asynchronously and keeps running. Cannot be combined with image, args, env, memory, vcpus, type or gpus.
+          Clone an existing instance, by name or UUID. A running source is snapshotted asynchronously and keeps running. Cannot be combined with image, entrypoint, args, workdir, env, memory, vcpus, type or gpus.
       --checkpoint=<checkpoint>
-          Create from a checkpoint, by name or UUID, restoring its memory and disk. Cannot be combined with image, args, env, memory, vcpus, type or gpus.
+          Create from a checkpoint, by name or UUID, restoring its memory and disk. Cannot be combined with image, entrypoint, args, workdir, env, memory, vcpus, type or gpus.
       --rm
           Automatically delete the instance when it stops.
       --rollout=<key>=<value>
@@ -761,7 +767,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
@@ -862,9 +868,15 @@ Create flags:
             micro: Firecracker microVM (default)
             full: QEMU virtual machine with GPU support, needs a plan with full VM support and has no branching, checkpoints, vertical scaling, annotations or virtiofs volumes.
           [examples: micro, full]
+      --entrypoint=<arg>
+          Entrypoint of the instance. It replaces the Entrypoint of the image and drops its Cmd, so that only args follow it. Give all its strings in one value, for example '/bin/sh -c'. [] gives an empty entrypoint.
+          [examples: /app/server, []]
       --args=<arg>
-          Command-line arguments passed to the instance at start.
+          Command-line arguments passed to the instance at start. They replace the Cmd of the image. An empty value or [] uses the Cmd of the image.
           [example: --port=8080]
+      --workdir=<path>
+          Working directory of the instance, as an absolute path. It replaces the WorkingDir of the image.
+          [example: /app]
   -e, --env=<key>[=<value>] ...
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
@@ -945,11 +957,11 @@ Create flags:
             nested-virt: expose virtualization extensions to the guest, needs the nested_virt permission.
           [example: delete-on-stop]
       --template=<name>
-          Create from an instance template, by name or UUID. The clone inherits its configuration and, when the template has a snapshot, its memory state. Cannot be combined with image, branch, checkpoint, type or gpus.
+          Create from an instance template, by name or UUID. The clone inherits its configuration and, when the template has a snapshot, its memory state. Cannot be combined with image, branch, checkpoint, type, gpus, or, when the template has a snapshot, entrypoint, args, workdir, env, memory or vcpus.
       --branch=<instance>
-          Clone an existing instance, by name or UUID. A running source is snapshotted asynchronously and keeps running. Cannot be combined with image, args, env, memory, vcpus, type or gpus.
+          Clone an existing instance, by name or UUID. A running source is snapshotted asynchronously and keeps running. Cannot be combined with image, entrypoint, args, workdir, env, memory, vcpus, type or gpus.
       --checkpoint=<checkpoint>
-          Create from a checkpoint, by name or UUID, restoring its memory and disk. Cannot be combined with image, args, env, memory, vcpus, type or gpus.
+          Create from a checkpoint, by name or UUID, restoring its memory and disk. Cannot be combined with image, entrypoint, args, workdir, env, memory, vcpus, type or gpus.
       --rm
           Automatically delete the instance when it stops.
       --rollout=<key>=<value>
@@ -1023,7 +1035,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
@@ -1126,9 +1138,15 @@ Create flags:
             micro: Firecracker microVM (default)
             full: QEMU virtual machine with GPU support, needs a plan with full VM support and has no branching, checkpoints, vertical scaling, annotations or virtiofs volumes.
           [examples: micro, full]
+      --entrypoint=<arg>
+          Entrypoint of the instance. It replaces the Entrypoint of the image and drops its Cmd, so that only args follow it. Give all its strings in one value, for example '/bin/sh -c'. [] gives an empty entrypoint.
+          [examples: /app/server, []]
       --args=<arg>
-          Command-line arguments passed to the instance at start.
+          Command-line arguments passed to the instance at start. They replace the Cmd of the image. An empty value or [] uses the Cmd of the image.
           [example: --port=8080]
+      --workdir=<path>
+          Working directory of the instance, as an absolute path. It replaces the WorkingDir of the image.
+          [example: /app]
   -e, --env=<key>[=<value>] ...
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
@@ -1209,11 +1227,11 @@ Create flags:
             nested-virt: expose virtualization extensions to the guest, needs the nested_virt permission.
           [example: delete-on-stop]
       --template=<name>
-          Create from an instance template, by name or UUID. The clone inherits its configuration and, when the template has a snapshot, its memory state. Cannot be combined with image, branch, checkpoint, type or gpus.
+          Create from an instance template, by name or UUID. The clone inherits its configuration and, when the template has a snapshot, its memory state. Cannot be combined with image, branch, checkpoint, type, gpus, or, when the template has a snapshot, entrypoint, args, workdir, env, memory or vcpus.
       --branch=<instance>
-          Clone an existing instance, by name or UUID. A running source is snapshotted asynchronously and keeps running. Cannot be combined with image, args, env, memory, vcpus, type or gpus.
+          Clone an existing instance, by name or UUID. A running source is snapshotted asynchronously and keeps running. Cannot be combined with image, entrypoint, args, workdir, env, memory, vcpus, type or gpus.
       --checkpoint=<checkpoint>
-          Create from a checkpoint, by name or UUID, restoring its memory and disk. Cannot be combined with image, args, env, memory, vcpus, type or gpus.
+          Create from a checkpoint, by name or UUID, restoring its memory and disk. Cannot be combined with image, entrypoint, args, workdir, env, memory, vcpus, type or gpus.
       --rm
           Automatically delete the instance when it stops.
       --rollout=<key>=<value>
@@ -1273,7 +1291,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
@@ -1366,9 +1384,15 @@ Edit flags:
       --image-header=<key>=<value> ...
           HTTP header sent when fetching the image, as KEY=value, up to 16. Needs image in the same create or edit. Each image edit replaces the pull policy and headers, so set both again.
           [example: Authorization=Bearer <token>]
+      --entrypoint=<arg>
+          Entrypoint of the instance. It replaces the Entrypoint of the image and drops its Cmd, so that only args follow it. Give all its strings in one value, for example '/bin/sh -c'. [] gives an empty entrypoint.
+          [examples: /app/server, []]
       --args=<arg>
-          Command-line arguments passed to the instance at start.
+          Command-line arguments passed to the instance at start. They replace the Cmd of the image. An empty value or [] uses the Cmd of the image.
           [example: --port=8080]
+      --workdir=<path>
+          Working directory of the instance, as an absolute path. It replaces the WorkingDir of the image.
+          [example: /app]
   -e, --env=<key>[=<value>] ...
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
@@ -1429,7 +1453,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
@@ -1534,7 +1558,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -1594,7 +1618,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -1662,7 +1686,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -1738,7 +1762,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -1824,7 +1848,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -1924,7 +1948,7 @@ Fields:
   pull-policy
   image-headers
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -2062,7 +2086,7 @@ Fields:
   state
   image
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -2120,7 +2144,7 @@ Fields:
   state
   image
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -2186,7 +2210,7 @@ Fields:
   state
   image
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -2256,7 +2280,7 @@ Fields:
   state
   image
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -2326,7 +2350,7 @@ Fields:
   state
   image
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -2406,7 +2430,7 @@ Fields:
   state
   image
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly
@@ -2495,7 +2519,7 @@ Fields:
   state
   image
   type
-  runtime, runtime.args, runtime.env
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
   volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
   volumes.*.readonly

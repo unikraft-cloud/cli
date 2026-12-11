@@ -220,6 +220,15 @@ func TestJSONRoundTrip(t *testing.T) {
 			wantObject: &cmd.InstanceArgs{"--verbose", "--port=80"},
 			wantText:   &cmd.InstanceArgs{"--verbose", "--port=80"},
 		},
+		{
+			// An empty list, not a missing one, sets an empty entrypoint.
+			name:       "InstanceArgsEmpty",
+			object:     `[]`,
+			text:       `"[]"`,
+			into:       func() any { return &cmd.InstanceArgs{} },
+			wantObject: &cmd.InstanceArgs{},
+			wantText:   &cmd.InstanceArgs{},
+		},
 	}
 
 	for _, tt := range tests {
