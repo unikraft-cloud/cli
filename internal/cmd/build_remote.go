@@ -62,7 +62,7 @@ func (c *ImageBuildCmd) runRemote(ctx context.Context, cfg *config.Config, parti
 		return err
 	}
 
-	client, err := buildapi.New(*c.Remote, buildapi.WithToken(profile.Token))
+	client, err := builderClient(cfg, *c.Remote)
 	if err != nil {
 		return err
 	}
