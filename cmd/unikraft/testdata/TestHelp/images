@@ -86,6 +86,8 @@ Flags:
           Set build-time variables.
       --no-cache
           Do not use cache when building the image.
+      --compress
+          Compress the image layers that the build makes.
       --secret
           Secret to expose to the build (format: "id=mysecret[,src=/local/secret]").
       --ssh
