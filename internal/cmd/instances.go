@@ -1047,7 +1047,7 @@ func (Instance) Edit(ctx context.Context, key string, fields []model.Field) erro
 			for _, ref := range refs {
 				for _, patch := range patches {
 					req := platform.UpdateInstancesRequestItem{
-						Op:    platform.MutableInstanceOperation(patch.Op),
+						Op:    new(platform.MutableInstanceOperation(patch.Op)),
 						Prop:  patch.Prop,
 						Value: new(patch.Value),
 					}
@@ -2173,8 +2173,7 @@ func (args *StopOpts) toReq(nameOrUUID platform.NameOrUUID) platform.StopInstanc
 		req.Force = &args.Force
 	}
 	if args.DrainTimeout >= 0 {
-		timeout := uint64(args.DrainTimeout)
-		req.DrainTimeoutMs = &timeout
+		req.DrainTimeoutMs = new(int64(args.DrainTimeout))
 	}
 	return req
 }
@@ -2323,8 +2322,7 @@ func suspendInstances(ctx context.Context, g *group.Group[multimetro.MetroClient
 				Name: ref.NameOrUUID().Name,
 			}
 			if drainTimeout >= 0 {
-				timeout := uint64(drainTimeout)
-				req.DrainTimeoutMs = &timeout
+				req.DrainTimeoutMs = new(int64(drainTimeout))
 			}
 			reqs = append(reqs, req)
 		}

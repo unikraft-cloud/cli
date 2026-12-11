@@ -55,7 +55,7 @@ require (
 	mvdan.cc/sh/v3 v3.14.1
 	sigs.k8s.io/yaml v1.6.0
 	unikraft.com/cloud/plugins/sandbox v0.0.0-20261125131623-d66f7dd900a2
-	unikraft.com/cloud/sdk v0.4.6-staging.9
+	unikraft.com/cloud/sdk v0.4.7-staging.1.0.20261211113114-035b5567efc8
 	unikraft.com/cloud/sdk/build v0.4.6-staging.6
 	unikraft.com/cloud/sdk/plugins/sandbox v0.4.6-staging.7
 	unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2

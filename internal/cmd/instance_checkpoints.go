@@ -260,7 +260,7 @@ func (InstanceCheckpoint) Edit(ctx context.Context, key string, fields []model.F
 		for _, ref := range refs {
 			for _, patch := range patches {
 				req := platform.UpdateCheckpointInstancesRequestItem{
-					Op:    platform.MutableCheckpointInstanceOperation(patch.Op),
+					Op:    new(platform.MutableCheckpointInstanceOperation(patch.Op)),
 					Prop:  patch.Prop,
 					Value: new(patch.Value),
 				}

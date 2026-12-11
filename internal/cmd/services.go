@@ -583,7 +583,7 @@ func (ServiceGroup) Edit(ctx context.Context, key string, fields []model.Field) 
 		for _, ref := range refs {
 			for _, patch := range patches {
 				req := platform.UpdateServiceGroupsRequestItem{
-					Op:    platform.MutableServiceGroupOperation(patch.Op),
+					Op:    new(platform.MutableServiceGroupOperation(patch.Op)),
 					Prop:  patch.Prop,
 					Value: new(patch.Value),
 				}
