@@ -58,7 +58,7 @@ require (
 	unikraft.com/cloud/sdk v0.4.6-staging.9
 	unikraft.com/cloud/sdk/build v0.4.6-staging.6
 	unikraft.com/cloud/sdk/plugins/sandbox v0.4.6-staging.7
-	unikraft.com/x/build v0.0.0-20261203171700-d95355207820
+	unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2
 	unikraft.com/x/buildkit v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/colors v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/filters v0.0.0-20261111120215-5177d0f4c7b6
