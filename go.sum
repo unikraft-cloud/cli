@@ -597,8 +597,8 @@ unikraft.com/cloud/sdk/build v0.4.6-staging.6 h1:sl5lpnu8FASorQASlE+tXOf6AddsUlg
 unikraft.com/cloud/sdk/build v0.4.6-staging.6/go.mod h1:Hc6vOMp7HnJmUAazNXwiz3ym3AYVMqyjkU/r9TexGRM=
 unikraft.com/cloud/sdk/plugins/sandbox v0.4.6-staging.7 h1:0emZQzXuijIXCYirW2w06voptUCozXNbVd0MS6JM8+Y=
 unikraft.com/cloud/sdk/plugins/sandbox v0.4.6-staging.7/go.mod h1:6VzCR9HrTVD1gNzKWMv1UMLyFqcHUS6caXq0vGDMqiQ=
-unikraft.com/x/build v0.0.0-20261203171700-d95355207820 h1:AzLVtEJKSgD7z1wuif3gYe65oZXZgyPbCG+i5syceN4=
-unikraft.com/x/build v0.0.0-20261203171700-d95355207820/go.mod h1:CcQlxOMpRQ+l518roGxHV9hxl3m6uw+3CBKVDNzKy8A=
+unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2 h1:1WeYmz9ALb+7L6LsCzvFY6unRr8GAZikDcPu2HhzaXw=
+unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2/go.mod h1:CcQlxOMpRQ+l518roGxHV9hxl3m6uw+3CBKVDNzKy8A=
 unikraft.com/x/buildkit v0.0.0-20261111120215-5177d0f4c7b6 h1:/7BTbMIFXN81vbpO3oB2Vh/97BBCpYIAJXP/z3d4qao=
 unikraft.com/x/buildkit v0.0.0-20261111120215-5177d0f4c7b6/go.mod h1:wOWsRBT0lyV3uWHiQX3Tbr3bzwtfQmZN9SUnyKQNi38=
 unikraft.com/x/colors v0.0.0-20261111120215-5177d0f4c7b6 h1:HnCSAluQGFRfZ01FK6pjoK3sYWUjDYA9Rs9ZjTw7juM=
