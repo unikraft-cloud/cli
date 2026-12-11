@@ -225,7 +225,7 @@ func (VolumeTemplate) Edit(ctx context.Context, key string, fields []model.Field
 		for _, ref := range refs {
 			for _, patch := range patches {
 				req := platform.UpdateTemplateVolumesRequestItem{
-					Op:    platform.MutableTemplateVolumeOperation(patch.Op),
+					Op:    new(platform.MutableTemplateVolumeOperation(patch.Op)),
 					Prop:  patch.Prop,
 					Value: new(patch.Value),
 				}

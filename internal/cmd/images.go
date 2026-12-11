@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/containerd/errdefs"
-	"github.com/containerd/platforms"
 	"github.com/opencontainers/go-digest"
 	"unikraft.com/cloud/sdk/controlplane"
 	"unikraft.com/cloud/sdk/platform"
@@ -64,8 +63,10 @@ type Image struct {
 type ImageConfig struct {
 	Platform types.Platform `field:",short" help:"Platform the image is built for."`
 
-	Cmd []string          `field:",long" help:"Default command-line arguments of the image."`
-	Env map[string]string `field:",long" help:"Environment variables set by the image."`
+	Entrypoint []string          `field:",long" help:"Entrypoint of the image, which runs in front of the command-line arguments."`
+	Cmd        []string          `field:",long" help:"Default command-line arguments of the image."`
+	WorkingDir string            `field:"workdir,long" help:"Working directory of the image."`
+	Env        map[string]string `field:",long" help:"Environment variables set by the image."`
 }
 
 type imageNamespacesKey struct{}
@@ -147,17 +148,17 @@ func (Image) Get(ctx context.Context, keys []string) ([]model.Model, error) {
 			if err != nil {
 				return fmt.Errorf("parsing image reference %q: %w", key, err)
 			}
-			var imgs []*imagespec.Image
 			res, err := access.Resolve(ctx, src)
-			if err == nil {
-				imgs, err = access.LoadAll(ctx, res, platforms.All)
+			if errdefs.IsNotFound(err) {
+				missing[i] = true
+				return nil
 			}
 			if err != nil {
-				if errdefs.IsNotFound(err) {
-					missing[i] = true
-					return nil
-				}
 				return fmt.Errorf("failed to resolve image %q: %w", key, err)
+			}
+			imgs, err := access.LoadAll(ctx, res, imagespec.Platforms())
+			if err != nil {
+				return fmt.Errorf("failed to load image %q: %w", key, err)
 			}
 			defer func() {
 				for _, img := range imgs {
@@ -179,9 +180,11 @@ func (Image) Get(ctx context.Context, keys []string) ([]model.Model, error) {
 					Ref:    types.NewImageRef(img.Reference),
 					Digest: img.Descriptor.Digest,
 					Config: ImageConfig{
-						Cmd:      config.Config.Cmd,
-						Env:      envs,
-						Platform: types.Platform(config.Platform),
+						Entrypoint: config.Config.Entrypoint,
+						Cmd:        config.Config.Cmd,
+						WorkingDir: config.Config.WorkingDir,
+						Env:        envs,
+						Platform:   types.Platform(config.Platform),
 					},
 					Metadata: ImageMetadata{
 						Author:  meta.Author,
@@ -831,19 +834,8 @@ func (cmd ImagesCopyCmd) Run(ctx context.Context, partition *model.Partition) er
 	if err != nil {
 		return fmt.Errorf("resolving source image: %w", err)
 	}
-	imgs, err := access.LoadAll(ctx, res, platforms.All)
-	if err != nil {
-		return fmt.Errorf("loading image from source: %w", err)
-	}
-	defer func() {
-		for _, img := range imgs {
-			img.Close()
-		}
-	}()
-
-	_, err = access.Save(ctx, dest, imgs...)
-	if err != nil {
-		return fmt.Errorf("saving image to destination: %w", err)
+	if _, err := access.Copy(ctx, res, dest, nil); err != nil {
+		return fmt.Errorf("copying image: %w", err)
 	}
 
 	if partition != nil && dest.Scheme == schemes.OCI {

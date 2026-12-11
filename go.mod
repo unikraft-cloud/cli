@@ -55,17 +55,17 @@ require (
 	mvdan.cc/sh/v3 v3.14.1
 	sigs.k8s.io/yaml v1.6.0
 	unikraft.com/cloud/plugins/sandbox v0.0.0-20261125131623-d66f7dd900a2
-	unikraft.com/cloud/sdk v0.4.6-staging.9
+	unikraft.com/cloud/sdk v0.5.1-staging.2
 	unikraft.com/cloud/sdk/build v0.4.6-staging.6
 	unikraft.com/cloud/sdk/plugins/sandbox v0.4.6-staging.7
-	unikraft.com/x/build v0.0.0-20261126162113-a81b5204c19b
+	unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2
 	unikraft.com/x/buildkit v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/colors v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/filters v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/fingerprint v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/guesstermwidth v0.0.0-20261111120215-5177d0f4c7b6
-	unikraft.com/x/image-spec v0.0.0-20261126162113-a81b5204c19b
-	unikraft.com/x/io v0.0.0-20261111120215-5177d0f4c7b6
+	unikraft.com/x/image-spec v0.0.0-20261203171700-d95355207820
+	unikraft.com/x/io v0.0.0-20261126143640-3a5ba07339c1
 	unikraft.com/x/joinerrgroup v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/kingkong v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/kraftfile v0.0.0-20261120151658-ea11ec33af9a
@@ -210,7 +210,9 @@ require (
 	google.golang.org/grpc v1.85.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	tailscale.com v1.104.5 // indirect
+	unikraft.com/x/compress v0.0.0-20261203140600-7a0ed6347860 // indirect
 	unikraft.com/x/dockerfile v0.0.0-20261118100745-28172ae5f28c // indirect
+	unikraft.com/x/mergefs v0.0.0-20261203153008-4de844191334 // indirect
 )
 
 // Use master with mvdan/sh#1433 until a release has it.

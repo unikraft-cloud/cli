@@ -56,8 +56,10 @@ type InstanceCheckpoint struct {
 	Type_ *platform.InstanceType `mirror:"instance.type" field:"type,long" help:"Virtual machine type.\n  micro: Firecracker microVM (default)\n  full: QEMU virtual machine with GPU support, needs a plan with full VM support and has no branching, checkpoints, vertical scaling, annotations or virtiofs volumes"`
 
 	Runtime struct {
-		Args InstanceArgs      `mirror:"instance.args" field:",short" help:"Command-line arguments passed to the instance at start."`
-		Env  map[string]string `mirror:"instance.env" field:",long" help:"Environment variable as KEY=value."`
+		Entrypoint InstanceArgs      `mirror:"instance.entrypoint" field:",long" help:"Entrypoint of the instance, which replaces the Entrypoint of the image."`
+		Args       InstanceArgs      `mirror:"instance.args" field:",short" help:"Command-line arguments passed to the instance at start. They replace the Cmd of the image."`
+		Workdir    string            `mirror:"instance.workdir" field:",long" help:"Working directory of the instance, which replaces the WorkingDir of the image."`
+		Env        map[string]string `mirror:"instance.env" field:",long" help:"Environment variable as KEY=value."`
 	} `help:"Runtime configuration passed to the instance."`
 
 	Resources struct {
@@ -260,7 +262,7 @@ func (InstanceCheckpoint) Edit(ctx context.Context, key string, fields []model.F
 		for _, ref := range refs {
 			for _, patch := range patches {
 				req := platform.UpdateCheckpointInstancesRequestItem{
-					Op:    platform.MutableCheckpointInstanceOperation(patch.Op),
+					Op:    new(platform.MutableCheckpointInstanceOperation(patch.Op)),
 					Prop:  patch.Prop,
 					Value: new(patch.Value),
 				}

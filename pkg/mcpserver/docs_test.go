@@ -126,6 +126,19 @@ func TestDocsResources(t *testing.T) {
 
 	_, err = session.ReadResource(ctx, &mcp.ReadResourceParams{URI: "unikraft://docs/../etc/passwd"})
 	require.ErrorContains(t, err, "not found")
+
+	for path, want := range map[string]string{
+		"":                                "[Fields](unikraft://docs/cli/fields.md): Display",
+		"cli/fields":                      "# Fields\n\nBody.\n",
+		"unikraft://docs/guides/nginx.md": "# NGINX\n",
+	} {
+		res := mcptest.CallTool(t, ctx, session, "docs_read", map[string]any{"path": path})
+		assert.False(t, res.IsError, path)
+		assert.Contains(t, mcptest.Text(res), want, path)
+	}
+	res := mcptest.CallTool(t, ctx, session, "docs_read", map[string]any{"path": "../etc/passwd"})
+	assert.True(t, res.IsError)
+	assert.Contains(t, mcptest.Text(res), "not found")
 }
 
 func TestDocsIndexUnavailable(t *testing.T) {
@@ -147,6 +160,7 @@ func TestDocsDisabledAndInvalid(t *testing.T) {
 	res, err := session.ListResources(ctx, nil)
 	require.NoError(t, err)
 	assert.Empty(t, res.Resources)
+	assert.Empty(t, session.ToolNames())
 
 	_, err = New(Options{DocsURL: "unikraft.com/docs"})
 	require.ErrorContains(t, err, "invalid documentation URL")

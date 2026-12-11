@@ -19,6 +19,7 @@ import (
 	"unikraft.com/x/log"
 
 	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/internal/httpclient"
 	"unikraft.com/cli/internal/mirror"
 	"unikraft.com/cli/internal/types"
 	"unikraft.com/cli/pkg/model"
@@ -339,7 +340,7 @@ func builderClient(cfg *config.Config, url string) (*buildapi.Client, error) {
 	if err := checkBuildURL(url); err != nil {
 		return nil, err
 	}
-	return buildapi.New(url, buildapi.WithToken(profile.Token))
+	return buildapi.New(url, buildapi.WithToken(profile.Token), buildapi.WithHTTPClient(httpclient.GetClient(profile.Insecure)))
 }
 
 func checkBuildURL(remote string) error {

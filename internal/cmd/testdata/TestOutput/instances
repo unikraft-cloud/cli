@@ -86,7 +86,9 @@ state:               running
 image:               nginx
 type:                full
 runtime:
+  entrypoint:
   args:              ["arg1", "arg2"]
+  workdir:
   env:
     KEY1:            val1
     KEY2:            val2
@@ -323,6 +325,17 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
     "name": "runtime",
     "subfields": [
       {
+        "name": "entrypoint",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
+        },
+        "edit": {
+          "set": null
+        }
+      },
+      {
         "name": "args",
         "value": [
           "arg1",
@@ -340,6 +353,17 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
             "arg1",
             "arg2"
           ]
+        }
+      },
+      {
+        "name": "workdir",
+        "value": "",
+        "verbosity": "long",
+        "create": {
+          "set": ""
+        },
+        "edit": {
+          "set": ""
         }
       },
       {

@@ -30,7 +30,9 @@ ref:           nginx
 digest:        sha256:a3ed95caeb02ffe68cdd9fd84406680ae93d633cb16422d00e8a7c22955b46d4
 config:
   platform:    linux/amd64
+  entrypoint:
   cmd:         ["/usr/sbin/nginx", "-g", "daemon off;"]
+  workdir:
   env:
     PATH:      /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 metadata:
@@ -88,12 +90,22 @@ nginx  linux/amd64
         "verbosity": "short"
       },
       {
+        "name": "entrypoint",
+        "value": null,
+        "verbosity": "long"
+      },
+      {
         "name": "cmd",
         "value": [
           "/usr/sbin/nginx",
           "-g",
           "daemon off;"
         ],
+        "verbosity": "long"
+      },
+      {
+        "name": "workdir",
+        "value": "",
         "verbosity": "long"
       },
       {
