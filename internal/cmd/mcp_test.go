@@ -27,6 +27,7 @@ func TestMCPServerTools(t *testing.T) {
 		"instance_list", "instance_template_list", "instance_checkpoint_list",
 		"volume_list", "volume_template_list", "service_list", "certificate_list",
 		"image_list", "image_get", "metro_list", "instance_logs", "sandbox_read",
+		"desktop_screenshot",
 	}
 	mutatingTools := []string{
 		"instance_create", "instance_edit", "instance_delete", "instance_control",
@@ -37,6 +38,7 @@ func TestMCPServerTools(t *testing.T) {
 		"service_create", "service_edit", "service_delete",
 		"certificate_create", "certificate_edit", "certificate_delete", "image_delete",
 		"sandbox_exec", "sandbox_write", "profile_use",
+		"desktop_click", "desktop_move", "desktop_type", "desktop_key", "desktop_resize",
 	}
 
 	srv, err := NewMCPServer(ctx, io.Discard, nil, MCPCmd{})
@@ -60,7 +62,7 @@ func TestMCPServerResources(t *testing.T) {
 	assert.Contains(t, session.Instructions, "Only the tools of these resource types are served: instance, metro.")
 
 	_, err = NewMCPServer(ctx, io.Discard, nil, MCPCmd{Resources: []string{"instance", "nope"}})
-	assert.EqualError(t, err, "--resources: unknown resource types: nope; known: certificate, image, instance, instance_checkpoint, instance_template, metro, profile, sandbox, service, volume, volume_template")
+	assert.EqualError(t, err, "--resources: unknown resource types: nope; known: certificate, desktop, image, instance, instance_checkpoint, instance_template, metro, profile, sandbox, service, volume, volume_template")
 }
 
 func TestMCPResourceTypes(t *testing.T) {

@@ -54,6 +54,7 @@ require (
 	gotest.tools/v3 v3.5.2
 	mvdan.cc/sh/v3 v3.14.1
 	sigs.k8s.io/yaml v1.6.0
+	unikraft.com/cloud/plugins/novnc v0.0.0-20261203174500-3f5d50c52c99
 	unikraft.com/cloud/plugins/sandbox v0.0.0-20261125131623-d66f7dd900a2
 	unikraft.com/cloud/sdk v0.4.6-staging.9
 	unikraft.com/cloud/sdk/build v0.4.6-staging.6

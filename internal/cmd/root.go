@@ -324,6 +324,7 @@ func NewParser(cli *UnikraftCLI) (*kong.Kong, error) {
 			"  (| |)_/     Issues: "+branding.IssuesURL+"\n"+
 			"              "),
 		sandboxKongVars,
+		desktopKongVars,
 		volumeImportKongVars,
 	)
 }

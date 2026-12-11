@@ -34,6 +34,7 @@ const instanceEditNote = "Edits to tags, delete-lock, autokill, scale-to-zero an
 
 var mcpResourceTypes = []string{
 	"certificate",
+	"desktop",
 	"image",
 	"instance",
 	"instance_checkpoint",
@@ -49,7 +50,7 @@ var mcpResourceTypes = []string{
 const imageGetDescription = "Inspect images by reference, resolving each one from its registry, so public images such as nginx:latest work as well as your own. image_list only covers the images already in your account. Returns one JSON object per image."
 
 type MCPCmd struct {
-	ReadOnly  bool     `help:"Expose only the tools that cannot change anything: list, image_get, instance_logs and sandbox_read."`
+	ReadOnly  bool     `help:"Expose only the tools that cannot change anything: list, image_get, instance_logs, sandbox_read and desktop_screenshot."`
 	Resources []string `name:"resources" placeholder:"type,..." help:"Serve only the tools of these resource types. The names are the prefixes of the tool names. Defaults to every type."`
 	DocsURL   string   `name:"docs-url" env:"UNIKRAFT_DOCS_URL" default:"${docs_url}" placeholder:"url" hidden:"" help:"Documentation site served as resources. Pass an empty value to serve none."`
 
@@ -68,6 +69,8 @@ func (MCPCmd) Help() string {
 		when given keys. Instances additionally get %[1]sinstance_control%[1]s for start,
 		stop, restart and suspend, and %[1]sinstance_logs%[1]s. Sandboxes get %[1]ssandbox_exec%[1]s,
 		%[1]ssandbox_read%[1]s and %[1]ssandbox_write%[1]s for the commands and files inside them.
+		Instances with the noVNC plugin get %[1]sdesktop_screenshot%[1]s, %[1]sdesktop_click%[1]s and
+		the other %[1]sdesktop_%[1]s tools, to drive their desktop.
 		The tools use the current profile and fan out across its metros exactly like
 		the matching CLI commands do. Every tool call reads the configuration file
 		again, so %[1]sunikraft login%[1]s and %[1]sunikraft profile use%[1]s take effect without
@@ -232,6 +235,7 @@ func NewMCPServer(ctx context.Context, stderr io.Writer, partition *model.Partit
 		addProfileUseTool(ctx, tools, partition),
 		mcp.AddInstanceTools(tools, mcpInstanceCommands{}),
 		mcp.AddSandboxTools(tools, mcpSandboxCommands{partition: partition}),
+		mcp.AddDesktopTools(tools, mcpDesktopCommands{partition: partition}),
 	); err != nil {
 		return nil, err
 	}

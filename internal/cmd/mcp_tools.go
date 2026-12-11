@@ -6,13 +6,16 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"image/png"
 	"path"
 	"strings"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"unikraft.com/cloud/plugins/novnc"
 	"unikraft.com/cloud/sdk/plugins/sandbox"
 	"unikraft.com/x/shell"
 
@@ -131,19 +134,115 @@ func (c mcpSandboxCommands) WriteFile(ctx context.Context, instance, remote stri
 }
 
 func (c mcpSandboxCommands) target(ctx context.Context, instance string) (sandbox.Target, error) {
-	inst, err := lookupInstance(ctx, c.partition, instance)
+	inst, err := mcpPluginInstance(ctx, c.partition, instance, sandbox.PluginName, defaultPluginImage)
 	if err != nil {
 		return sandbox.Target{}, err
 	}
-	plugin := sandbox.PluginName
+	return sandboxTargetFor(ctx, inst, sandbox.PluginName)
+}
+
+// mcpPluginInstance is the running instance with plugin loaded, else an error that tells the agent what to do.
+func mcpPluginInstance(ctx context.Context, partition *model.Partition, instance, plugin, image string) (Instance, error) {
+	inst, err := lookupInstance(ctx, partition, instance)
+	if err != nil {
+		return Instance{}, err
+	}
 	if cause := missingPlugin(inst, plugin); cause != nil {
 		if _, ok := pendingPlugin(inst, plugin); ok {
-			return sandbox.Target{}, fmt.Errorf("instance %q has plugin %q attached but not loaded yet; restart it with instance_control", inst.Name, plugin)
+			return Instance{}, fmt.Errorf("instance %q has plugin %q attached but not loaded yet; restart it with instance_control", inst.Name, plugin)
 		}
-		return sandbox.Target{}, fmt.Errorf("%w; attach it with instance_edit by adding plugins name=%s,image=%s, then restart the instance with instance_control", cause, plugin, defaultPluginImage)
+		return Instance{}, fmt.Errorf("%w; attach it with instance_edit by adding plugins name=%s,image=%s, then restart the instance with instance_control", cause, plugin, image)
 	}
 	if !inst.State.IsRunning() {
-		return sandbox.Target{}, fmt.Errorf("instance %q is not running (state: %s); start it with instance_control", inst.Name, string(inst.State))
+		return Instance{}, fmt.Errorf("instance %q is not running (state: %s); start it with instance_control", inst.Name, string(inst.State))
 	}
-	return sandboxTargetFor(ctx, inst, plugin)
+	return inst, nil
+}
+
+type mcpDesktopCommands struct {
+	partition *model.Partition
+}
+
+func (c mcpDesktopCommands) Screenshot(ctx context.Context, instance string, maxWidth, maxHeight uint32) (mcp.DesktopScreenshot, error) {
+	target, err := c.target(ctx, instance)
+	if err != nil {
+		return mcp.DesktopScreenshot{}, err
+	}
+
+	width, height, err := target.screen(ctx)
+	if err != nil {
+		return mcp.DesktopScreenshot{}, err
+	}
+
+	opts := &novnc.GetScreenshotPngOpts{}
+	if maxWidth != 0 {
+		opts.MaxWidth = new(maxWidth)
+	}
+	if maxHeight != 0 {
+		opts.MaxHeight = new(maxHeight)
+	}
+	resp, err := target.client.GetScreenshotPng(ctx, target.instance, opts, target.opts...)
+	if err != nil {
+		return mcp.DesktopScreenshot{}, err
+	}
+	config, err := png.DecodeConfig(bytes.NewReader(resp.RawBody()))
+	if err != nil {
+		return mcp.DesktopScreenshot{}, fmt.Errorf("reading the screenshot: %w", err)
+	}
+
+	return mcp.DesktopScreenshot{
+		PNG:          resp.RawBody(),
+		Width:        uint32(config.Width),
+		Height:       uint32(config.Height),
+		ScreenWidth:  width,
+		ScreenHeight: height,
+	}, nil
+}
+
+func (c mcpDesktopCommands) Click(ctx context.Context, instance string, opts mcp.DesktopClickOptions) (uint32, uint32, error) {
+	target, err := c.target(ctx, instance)
+	if err != nil {
+		return 0, 0, err
+	}
+	return target.click(ctx, opts.X, opts.Y, opts.Button, opts.Count)
+}
+
+func (c mcpDesktopCommands) Move(ctx context.Context, instance string, x, y uint32) error {
+	target, err := c.target(ctx, instance)
+	if err != nil {
+		return err
+	}
+	return target.move(ctx, x, y)
+}
+
+func (c mcpDesktopCommands) Type(ctx context.Context, instance, text string) error {
+	target, err := c.target(ctx, instance)
+	if err != nil {
+		return err
+	}
+	return target.typeText(ctx, text)
+}
+
+func (c mcpDesktopCommands) Key(ctx context.Context, instance string, keys []string) error {
+	target, err := c.target(ctx, instance)
+	if err != nil {
+		return err
+	}
+	return target.pressKeys(ctx, keys)
+}
+
+func (c mcpDesktopCommands) Resize(ctx context.Context, instance string, width, height uint32) error {
+	target, err := c.target(ctx, instance)
+	if err != nil {
+		return err
+	}
+	return target.resize(ctx, width, height)
+}
+
+func (c mcpDesktopCommands) target(ctx context.Context, instance string) (desktopTarget, error) {
+	inst, err := mcpPluginInstance(ctx, c.partition, instance, novnc.PluginName, defaultDesktopPluginImage)
+	if err != nil {
+		return desktopTarget{}, err
+	}
+	return desktopTargetFor(ctx, inst, novnc.PluginName)
 }
