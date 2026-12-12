@@ -16,7 +16,9 @@ import (
 	"unikraft.com/cloud/sdk/platform/group"
 
 	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/internal/images"
 	"unikraft.com/cli/internal/multimetro"
+	"unikraft.com/cli/internal/types"
 	"unikraft.com/cli/pkg/model"
 )
 
@@ -79,12 +81,23 @@ func TestRecoverCreatedWithoutProfileReportsAllMissing(t *testing.T) {
 
 // nameLink returns the hyperlink of the name field.
 func nameLink(fields []model.Field) string {
+	return fieldLink(fields, "name")
+}
+
+func fieldLink(fields []model.Field, name string) string {
 	for key, field := range model.IterFields(fields) {
-		if key.String() == "name" {
+		if key.String() == name {
 			return field.Hyperlink
 		}
 	}
 	return ""
+}
+
+func imageRef(t *testing.T, s string) types.ImageRef {
+	t.Helper()
+	ref, err := images.ParseRef(s)
+	require.NoError(t, err)
+	return types.NewImageRef(ref)
 }
 
 func TestResourcesLinkToTheConsole(t *testing.T) {
@@ -110,10 +123,37 @@ func TestResourcesLinkToTheConsole(t *testing.T) {
 		{Volume{Metro: "fra", Name: "data"}, "https://console.unikraft.cloud/org/acme/volumes/fra/data"},
 		{ServiceGroup{Metro: "fra", Name: "api"}, "https://console.unikraft.cloud/org/acme/services/fra/api"},
 		{Metro{Name: "fra"}, "https://console.unikraft.cloud/org/acme/metros/fra"},
+		{Certificate{Metro: "fra", Name: "web-cert"}, "https://console.unikraft.cloud/org/acme/certificates/fra/web-cert"},
+		{InstanceCheckpoint{MetroName: "fra", Name: "web-1"}, "https://console.unikraft.cloud/org/acme/instances/checkpoints/fra/web-1"},
 	} {
 		fields, err := tc.resource.Fields(ctx)
 		require.NoError(t, err)
 		assert.Equal(t, tc.link, nameLink(fields), "%T", tc.resource)
+	}
+}
+
+func TestImagesLinkToTheConsole(t *testing.T) {
+	ctx := config.WithConfig(t.Context(), &config.Config{
+		DefaultProfile: "default",
+		Profiles: map[string]config.Profile{
+			"default": {Type: config.ProfileTypeCloud, Name: "default", Token: "token", Organization: "acme", ControlPlane: "https://api.unikraft.cloud"},
+		},
+	})
+	const hex = "0123456789012345678901234567890123456789012345678901234567890123"
+
+	for _, tc := range []struct {
+		resource model.Model
+		link     string
+	}{
+		{ImageEntry{Ref: imageRef(t, "acme/app:v1")}, "https://console.unikraft.cloud/org/acme/images/app/tag/v1"},
+		{ImageEntry{Ref: imageRef(t, "index.unikraft.io/acme/team/app:v1")}, "https://console.unikraft.cloud/org/acme/images/team/app/tag/v1"},
+		{Image{Ref: imageRef(t, "acme/app@sha256:"+hex)}, "https://console.unikraft.cloud/org/acme/images/app/sha256/" + hex},
+		{ImageEntry{Ref: imageRef(t, "official/nginx:latest")}, ""},
+		{ImageEntry{Ref: imageRef(t, "ghcr.io/acme/app:v1")}, ""},
+	} {
+		fields, err := tc.resource.Fields(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, tc.link, fieldLink(fields, "ref"), "%v", tc.resource)
 	}
 }
 
