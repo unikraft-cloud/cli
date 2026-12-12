@@ -12,6 +12,7 @@ resources:
 metro:               fra
 name:                my-instance
 uuid:                a1b2c3d4-e5f6-7890-abcd-ef1234567890
+link:
 node:
 tags:
 annotations:
@@ -104,6 +105,11 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
     "name": "uuid",
     "value": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "verbosity": "long"
+  },
+  {
+    "name": "link",
+    "value": "",
+    "verbosity": "hidden"
   },
   {
     "name": "node",

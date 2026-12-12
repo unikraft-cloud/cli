@@ -251,7 +251,7 @@ func (i Volume) Fields(ctx context.Context) ([]model.Field, error) {
 		return nil, err
 	}
 	profile, _ := config.G(ctx).CurrentProfile()
-	linkToConsole(ctx, result, profile, "volumes", string(i.Metro), i.Name)
+	result = linkToConsole(ctx, result, profile, "volumes", string(i.Metro), i.Name)
 	return result, nil
 }
 

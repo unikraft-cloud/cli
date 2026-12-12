@@ -129,6 +129,11 @@ func TestResourcesLinkToTheConsole(t *testing.T) {
 		fields, err := tc.resource.Fields(ctx)
 		require.NoError(t, err)
 		assert.Equal(t, tc.link, nameLink(fields), "%T", tc.resource)
+
+		link := model.GetFieldByPathString(fields, "link")
+		require.Len(t, link, 1, "%T", tc.resource)
+		assert.Equal(t, tc.link, link[0].Value, "%T", tc.resource)
+		assert.Equal(t, model.FieldVerbosityHidden, link[0].Verbosity, "%T", tc.resource)
 	}
 }
 
@@ -154,6 +159,10 @@ func TestImagesLinkToTheConsole(t *testing.T) {
 		fields, err := tc.resource.Fields(ctx)
 		require.NoError(t, err)
 		assert.Equal(t, tc.link, fieldLink(fields, "ref"), "%v", tc.resource)
+
+		link := model.GetFieldByPathString(fields, "link")
+		require.Len(t, link, 1, "%v", tc.resource)
+		assert.Equal(t, tc.link, link[0].Value, "%v", tc.resource)
 	}
 }
 
@@ -168,6 +177,9 @@ func TestResourcesWithoutAnOrganizationHaveNoLink(t *testing.T) {
 	fields, err := Volume{Metro: "fra", Name: "data"}.Fields(ctx)
 	require.NoError(t, err)
 	assert.Empty(t, nameLink(fields))
+	link := model.GetFieldByPathString(fields, "link")
+	require.Len(t, link, 1)
+	assert.True(t, link[0].IsEmpty())
 }
 
 func TestPatchWireFormat(t *testing.T) {

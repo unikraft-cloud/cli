@@ -19,6 +19,7 @@ Resources:
 
 Fields:
   ref
+  link
   digest
   namespace
 
@@ -133,6 +134,7 @@ Examples:
 
 Fields:
   ref
+  link
   digest
   config, config.platform, config.entrypoint, config.cmd, config.workdir,
   config.env
@@ -193,6 +195,7 @@ Examples:
 
 Fields:
   ref
+  link
   digest
   namespace
 

@@ -57,6 +57,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -141,6 +142,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -233,6 +235,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -329,6 +332,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -475,6 +479,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -759,6 +764,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1027,6 +1033,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1283,6 +1290,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1445,6 +1453,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1548,6 +1557,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1608,6 +1618,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1676,6 +1687,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1752,6 +1764,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1838,6 +1851,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1938,6 +1952,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2078,6 +2093,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2136,6 +2152,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2202,6 +2219,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2272,6 +2290,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2342,6 +2361,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2422,6 +2442,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2511,6 +2532,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
