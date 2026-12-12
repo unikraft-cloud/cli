@@ -62,7 +62,7 @@ func (c *ImageBuildCmd) runRemote(ctx context.Context, cfg *config.Config, parti
 		return err
 	}
 
-	client, err := builderClient(cfg, *c.Remote)
+	client, err := builderClient(cfg, *c.Remote, c.Insecure != nil)
 	if err != nil {
 		return err
 	}
@@ -150,8 +150,8 @@ func cancelRemote(ctx context.Context, client *buildapi.Client, id string) {
 
 // remoteRequest returns the request for a remote build of c, and the directory its session serves.
 func (c *ImageBuildCmd) remoteRequest(secrets []*buildflags.Secret, ssh []*buildflags.SSH) (buildapi.CreateBuildRequest, string, error) {
-	if c.Insecure != nil {
-		return buildapi.CreateBuildRequest{}, "", errors.New("--insecure does not apply to a remote build")
+	if len(c.Insecure) > 0 {
+		return buildapi.CreateBuildRequest{}, "", errors.New("a remote build takes --insecure without hostnames, for the build service")
 	}
 	// The service gets the profile's token, the project and its secrets.
 	if c.Remote != nil {
