@@ -8,8 +8,8 @@ package multimetro
 import (
 	"context"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/httpclient"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cloud/sdk/controlplane"
 )
 

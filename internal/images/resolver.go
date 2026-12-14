@@ -19,8 +19,8 @@ import (
 	"github.com/containerd/containerd/v2/core/remotes/docker"
 	dockerconfig "github.com/docker/cli/cli/config"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/httpclient"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/x/version"
 )
 

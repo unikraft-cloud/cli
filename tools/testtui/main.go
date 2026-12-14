@@ -23,8 +23,8 @@ import (
 	"unikraft.com/x/kingkong"
 
 	"unikraft.com/cli/internal/cmd"
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/tui/testkit"
+	"unikraft.com/cli/pkg/config"
 )
 
 type CLI struct {

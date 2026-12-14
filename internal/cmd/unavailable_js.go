@@ -13,7 +13,7 @@ import (
 
 	"github.com/alecthomas/kong"
 
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 	xstdio "unikraft.com/x/stdio"
 )

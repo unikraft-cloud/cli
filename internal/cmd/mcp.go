@@ -22,8 +22,8 @@ import (
 	"unikraft.com/x/version"
 
 	"unikraft.com/cli/internal/branding"
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/mcp"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/mcpserver"
 	"unikraft.com/cli/pkg/model"
 	modelmcp "unikraft.com/cli/pkg/model/mcp"

@@ -30,11 +30,11 @@ import (
 	"unikraft.com/x/log"
 	"unikraft.com/x/ptr"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/mirror"
 	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/internal/types"
 	wshell "unikraft.com/cli/internal/w/shell"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
 	"unikraft.com/cli/pkg/model/value"

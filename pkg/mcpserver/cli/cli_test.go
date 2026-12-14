@@ -14,7 +14,7 @@ import (
 
 	"unikraft.com/cloud/sdk/controlplane"
 
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/mcpserver"
 	"unikraft.com/cli/pkg/mcpserver/mcptest"
 )

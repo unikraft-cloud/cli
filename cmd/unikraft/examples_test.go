@@ -20,7 +20,7 @@ import (
 	"mvdan.cc/sh/v3/syntax"
 
 	"unikraft.com/cli/internal/cmd"
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/x/kingkong"
 )
 

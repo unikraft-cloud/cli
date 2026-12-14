@@ -1,0 +1,16 @@
+name: sync-go-work
+
+on:
+  push:
+    branches: ['dependabot/go_modules/**']
+
+permissions:
+  contents: read
+
+jobs:
+  sync-go-work:
+    uses: unikraft-cloud/x/.github/workflows/sync-go-work.yaml@prod-staging
+    with:
+      goprivate: unikraft.com/cli,github.com/unikraft-cloud/cli
+    secrets:
+      gh_pat: ${{ secrets.GH_PAT }}

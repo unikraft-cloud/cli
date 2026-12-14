@@ -26,8 +26,8 @@ import (
 	"unikraft.com/x/image-spec/schemes"
 	"unikraft.com/x/log"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/images"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 )
 

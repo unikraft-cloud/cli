@@ -10,7 +10,7 @@ import (
 	"errors"
 	"fmt"
 
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
 	"unikraft.com/x/kingkong"

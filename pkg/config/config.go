@@ -17,7 +17,7 @@ import (
 	jujuerrors "github.com/juju/errors"
 	"sigs.k8s.io/yaml"
 
-	"unikraft.com/cli/internal/yamlmerge"
+	"unikraft.com/cli/pkg/config/internal/yamlmerge"
 )
 
 // Config represents the global configuration for the Unikraft CLI.

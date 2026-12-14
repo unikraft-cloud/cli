@@ -2,8 +2,13 @@ version: 2
 
 updates:
 
+# Dependabot does not support Go workspaces, so it visits each module on its
+# own.  See [0].
+# [0]: https://github.com/dependabot/dependabot-core/issues/6012
 - package-ecosystem: gomod
-  directory: /
+  directories:
+  - /
+  - /pkg/config
   target-branch: prod-staging
   schedule:
     interval: weekly
