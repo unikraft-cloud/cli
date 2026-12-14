@@ -21,8 +21,8 @@ import (
 
 	imagespec "unikraft.com/x/image-spec"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/images"
+	"unikraft.com/cli/pkg/config"
 )
 
 // Busybox is a busybox rootfs with no application. Tests give their own

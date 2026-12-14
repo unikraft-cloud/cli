@@ -30,8 +30,8 @@ import (
 
 	"unikraft.com/cli/internal/branding"
 	"unikraft.com/cli/internal/cmd/login"
-	"unikraft.com/cli/internal/config"
 	wmaps "unikraft.com/cli/internal/w/maps"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/logfmt"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"

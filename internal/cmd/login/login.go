@@ -21,8 +21,8 @@ import (
 	"unikraft.com/x/log"
 	"unikraft.com/x/ptr"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/multimetro"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/logfmt"
 )
 

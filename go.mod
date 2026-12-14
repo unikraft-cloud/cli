@@ -50,10 +50,10 @@ require (
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/text v0.44.0
-	gopkg.in/yaml.v3 v3.0.1
 	gotest.tools/v3 v3.5.2
 	mvdan.cc/sh/v3 v3.14.1
 	sigs.k8s.io/yaml v1.6.0
+	unikraft.com/cli/pkg/config v0.0.0-20261214140022-92b57f62cddf
 	unikraft.com/cloud/plugins/sandbox v0.0.0-20261125131623-d66f7dd900a2
 	unikraft.com/cloud/sdk v0.5.1-staging.2
 	unikraft.com/cloud/sdk/build v0.4.6-staging.6
@@ -209,6 +209,7 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261012220534-4341edf3f941 // indirect
 	google.golang.org/grpc v1.85.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
+	gopkg.in/yaml.v3 v3.0.1 // indirect
 	tailscale.com v1.104.5 // indirect
 	unikraft.com/x/compress v0.0.0-20261203140600-7a0ed6347860 // indirect
 	unikraft.com/x/dockerfile v0.0.0-20261118100745-28172ae5f28c // indirect

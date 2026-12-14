@@ -15,8 +15,8 @@ import (
 	"unikraft.com/x/log"
 	"unikraft.com/x/ptr"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/httpclient"
+	"unikraft.com/cli/pkg/config"
 )
 
 // ErrNoMetros is returned when the profile has no metros to connect to.

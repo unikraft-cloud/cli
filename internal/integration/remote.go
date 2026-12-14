@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/mitchellh/copystructure"
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/x/ptr"
 )
 

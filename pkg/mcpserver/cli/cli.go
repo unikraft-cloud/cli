@@ -17,7 +17,7 @@ import (
 
 	"unikraft.com/cli/internal/branding"
 	"unikraft.com/cli/internal/cmd"
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/mcpserver"
 )
 

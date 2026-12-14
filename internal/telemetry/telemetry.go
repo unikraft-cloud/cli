@@ -23,7 +23,7 @@ import (
 	"unikraft.com/x/fingerprint"
 	"unikraft.com/x/version"
 
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 )
 
 var (

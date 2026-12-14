@@ -16,9 +16,9 @@ import (
 	"unikraft.com/cloud/sdk/plugins/sandbox"
 	"unikraft.com/x/shell"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/mcp"
 	"unikraft.com/cli/internal/types"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
 	modelmcp "unikraft.com/cli/pkg/model/mcp"
