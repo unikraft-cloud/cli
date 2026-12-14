@@ -45,7 +45,7 @@ func (BuilderCmd) Help() string {
 		Manage the builders that remote builds run on.
 
 		The URL of the build service is $UNIKRAFT_BUILD_URL, else the
-		build_url of the profile, else https://controlplane.unikraft.com.
+		build.endpoint of the profile, else https://controlplane.unikraft.com.
 		The builder local builds on this machine, without the build service.
 	`)
 }
@@ -360,11 +360,11 @@ func builderClient(cfg *config.Config) (*buildapi.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	url := cmp.Or(os.Getenv("UNIKRAFT_BUILD_URL"), profile.BuildURL, buildapi.DefaultServer)
+	url := cmp.Or(os.Getenv("UNIKRAFT_BUILD_URL"), profile.Build.Endpoint, buildapi.DefaultServer)
 	if err := checkBuildURL(url); err != nil {
 		return nil, err
 	}
-	return buildapi.New(url, buildapi.WithToken(profile.Token), buildapi.WithHTTPClient(httpclient.GetClient(profile.Insecure)))
+	return buildapi.New(url, buildapi.WithToken(profile.Token), buildapi.WithHTTPClient(httpclient.GetClient(profile.Build.Insecure)))
 }
 
 func checkBuildURL(remote string) error {

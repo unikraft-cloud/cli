@@ -93,7 +93,7 @@ func TestResourcesLinkToTheConsole(t *testing.T) {
 		Name:         "default",
 		Token:        "token",
 		Organization: "acme",
-		ControlPlane: "https://api.unikraft.cloud",
+		ControlPlane: config.ControlPlane{Endpoint: "https://api.unikraft.cloud"},
 		Metros:       []config.Metro{{Name: "fra", Endpoint: "https://api.fra.unikraft.cloud"}},
 	}
 	ctx := config.WithConfig(t.Context(), &config.Config{
@@ -121,7 +121,7 @@ func TestResourcesWithoutAnOrganizationHaveNoLink(t *testing.T) {
 	ctx := config.WithConfig(t.Context(), &config.Config{
 		DefaultProfile: "default",
 		Profiles: map[string]config.Profile{
-			"default": {Type: config.ProfileTypeCloud, Name: "default", Token: "token", ControlPlane: "https://api.unikraft.cloud"},
+			"default": {Type: config.ProfileTypeCloud, Name: "default", Token: "token", ControlPlane: config.ControlPlane{Endpoint: "https://api.unikraft.cloud"}},
 		},
 	})
 

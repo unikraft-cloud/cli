@@ -34,7 +34,7 @@ func TestMetroListControlPlane(t *testing.T) {
 	defer srv.Close()
 
 	cfg := &config.Config{Profiles: map[string]config.Profile{
-		config.DefaultProfile: {Name: config.DefaultProfile, ControlPlane: srv.URL},
+		config.DefaultProfile: {Name: config.DefaultProfile, ControlPlane: config.ControlPlane{Endpoint: srv.URL}},
 	}}
 	cfg.OverrideCurrentProfile(config.DefaultProfile)
 

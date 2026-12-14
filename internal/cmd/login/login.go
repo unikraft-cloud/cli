@@ -43,9 +43,11 @@ func (cmd *LoginCmd) Run(ctx context.Context, cfg *config.Config) error {
 
 	// Create a temporary profile for authentication
 	tempProfile := &config.Profile{
-		Type:         config.ProfileTypeCloud,
-		ControlPlane: cmp.Or(cmd.ControlPlane, controlplane.DefaultEndpoint),
-		Insecure:     cmd.AllowInsecure,
+		Type: config.ProfileTypeCloud,
+		ControlPlane: config.ControlPlane{
+			Endpoint: cmp.Or(cmd.ControlPlane, controlplane.DefaultEndpoint),
+			Insecure: cmd.AllowInsecure,
+		},
 	}
 
 	// Get the token either from file or via browser authentication
@@ -128,11 +130,10 @@ func (cmd *LoginCmd) Run(ctx context.Context, cfg *config.Config) error {
 	if orgUUID != "" {
 		profile.OrganizationUUID = orgUUID
 	}
-	if registry != "" || profile.ControlPlane != loginControlPlane {
+	if registry != "" || profile.ControlPlane.Endpoint != loginControlPlane {
 		profile.Registry.Host = registry
 	}
-	profile.ControlPlane = loginControlPlane
-	profile.Insecure = cmd.AllowInsecure
+	profile.ControlPlane = config.ControlPlane{Endpoint: loginControlPlane, Insecure: cmd.AllowInsecure}
 
 	// Fetch and merge metros
 	newMetros, err := multimetro.GetMetros(ctx, profile)
@@ -189,7 +190,7 @@ func (cmd *LoginCmd) findOrCreateProfile(cfg *config.Config, organization, login
 
 	// Search existing profiles for one with matching organization and controlplane
 	for name, profile := range cfg.Profiles {
-		if profile.Organization == organization && profile.ControlPlane == loginControlPlane {
+		if profile.Organization == organization && profile.ControlPlane.Endpoint == loginControlPlane {
 			p := profile // copy to avoid returning pointer to loop variable
 			p.Name = name
 			return &p, nil
@@ -247,7 +248,7 @@ func (cmd *LoginCmd) getAuth(ctx context.Context, profile *config.Profile) (*con
 	}
 
 	log.G(ctx).Trace().
-		Str("controlplane", profile.ControlPlane).
+		Str("controlplane", profile.ControlPlane.Endpoint).
 		Msg("fetching authentication")
 
 	req, err := getFingerprint()
@@ -309,7 +310,7 @@ func (cmd *LoginCmd) getAuth(ctx context.Context, profile *config.Profile) (*con
 
 func (cmd *LoginCmd) getAuthorization(ctx context.Context, profile *config.Profile) (*controlplane.GetAuthorizationResponseData, error) {
 	log.G(ctx).Trace().
-		Str("controlplane", profile.ControlPlane).
+		Str("controlplane", profile.ControlPlane.Endpoint).
 		Msg("fetching organization")
 
 	client, err := multimetro.NewControlClientFromProfile(profile)

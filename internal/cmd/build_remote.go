@@ -72,7 +72,7 @@ func (c *ImageBuildCmd) prepareRemote(ctx context.Context, cfg *config.Config, s
 	if err != nil {
 		return nil, buildapi.CreateBuildRequest{}, nil, err
 	}
-	url := cmp.Or(os.Getenv("UNIKRAFT_BUILD_URL"), profile.BuildURL, buildapi.DefaultServer)
+	url := cmp.Or(os.Getenv("UNIKRAFT_BUILD_URL"), profile.Build.Endpoint, buildapi.DefaultServer)
 	// The service gets the profile's token, the project and its secrets.
 	if err := checkBuildURL(url); err != nil {
 		return nil, buildapi.CreateBuildRequest{}, nil, err

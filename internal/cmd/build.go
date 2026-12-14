@@ -24,7 +24,7 @@ type ImageBuildCmd struct {
 
 	Insecure []string `help:"Allow insecure (HTTP/unverified TLS) connections to registries. Specify hostnames to restrict, or omit to apply to all." type:"optional"`
 
-	Builder string   `default:"local" placeholder:"name" help:"Builder that runs the build. 'local' builds on this machine. Any other name builds on that builder of the build service, which pushes the image from there. 'default' is the default builder of the build service. The build service creates a builder that does not exist yet with the default sizes. To set the sizes, use 'unikraft builder create'. The URL of the build service is $UNIKRAFT_BUILD_URL, else the build_url of the profile, else https://controlplane.unikraft.com."`
+	Builder string   `default:"local" placeholder:"name" help:"Builder that runs the build. 'local' builds on this machine. Any other name builds on that builder of the build service, which pushes the image from there. 'default' is the default builder of the build service. The build service creates a builder that does not exist yet with the default sizes. To set the sizes, use 'unikraft builder create'. The URL of the build service is $UNIKRAFT_BUILD_URL, else the build.endpoint of the profile, else https://controlplane.unikraft.com."`
 	Metro   []string `placeholder:"metro" help:"Metros that a remote build may run in, by name or API URL. Defaults to the build service's choice."`
 }
 

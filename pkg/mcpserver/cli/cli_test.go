@@ -56,5 +56,5 @@ func TestWithToken(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, config.ProfileTypeCloud, profile.Type)
 	assert.Equal(t, "secret", profile.Token)
-	assert.Equal(t, controlplane.DefaultEndpoint, profile.ControlPlane)
+	assert.Equal(t, controlplane.DefaultEndpoint, profile.ControlPlane.Endpoint)
 }

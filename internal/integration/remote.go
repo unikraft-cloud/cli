@@ -61,7 +61,7 @@ func populate() (*Remote, error) {
 			return
 		}
 		profile.Type = config.ProfileTypeCloud
-		profile.ControlPlane = ""
+		profile.ControlPlane.Endpoint = ""
 		profile.MetroDefault = ""
 		profile.Metros = profile.Metros[:1]
 		profile.Metros[0].Name = "test"

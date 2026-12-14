@@ -25,9 +25,9 @@ func NewControlClientFromProfile(profile *config.Profile, opts ...controlplane.C
 	var copts []controlplane.ClientOption
 	if profile != nil {
 		copts = append(copts,
-			controlplane.WithDefaultEndpoint(profile.ControlPlane),
+			controlplane.WithDefaultEndpoint(profile.ControlPlane.Endpoint),
 			controlplane.WithToken(profile.Token),
-			controlplane.WithHTTPClient(httpclient.GetClient(profile.Insecure)),
+			controlplane.WithHTTPClient(httpclient.GetClient(profile.ControlPlane.Insecure)),
 		)
 	}
 	copts = append(copts, opts...)
