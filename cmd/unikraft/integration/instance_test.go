@@ -1752,6 +1752,7 @@ cmd: ["cat", "/marker.txt"]
 		// A rolling rollout replaces one instance at a time and keeps each new one up for healthy-after first.
 		// A stopped old instance gets a stopped new one.
 		r.Run(t, []string{"unikraft", "instance", "stop", before[0]})
+		r.Run(t, []string{"unikraft", "--timeout", "30s", "instance", "wait", "--until", "state==stopped", before[0]})
 		rolled := strings.Fields(r.Run(t, append([]string{
 			"unikraft", "--log-level=error", "instance", "run",
 			"--output", "template={{ .name }}",
