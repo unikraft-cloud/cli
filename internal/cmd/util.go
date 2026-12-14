@@ -37,7 +37,7 @@ func defaultMetro(ctx context.Context, metro string) string {
 // linkToConsole links the name field to the console page at path.
 // It does nothing when profile is not an organization on Unikraft Cloud.
 func linkToConsole(ctx context.Context, fields []model.Field, profile *config.Profile, path ...string) {
-	if profile == nil || profile.ControlPlane == "" {
+	if profile == nil || profile.ControlPlane.Endpoint == "" {
 		log.G(ctx).Trace().
 			Strs("path", path).
 			Msg("skipping console link: profile is not on Unikraft Cloud")

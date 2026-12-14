@@ -36,7 +36,7 @@ func TestLoginRegistry(t *testing.T) {
 			profiles: map[string]config.Profile{
 				"acme": {
 					Type:         config.ProfileTypeCloud,
-					ControlPlane: "https://old.example",
+					ControlPlane: config.ControlPlane{Endpoint: "https://old.example"},
 					Registry:     config.Registry{Host: "old.host"},
 				},
 			},

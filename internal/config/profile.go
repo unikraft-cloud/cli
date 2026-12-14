@@ -7,6 +7,7 @@ package config
 
 import (
 	"cmp"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -78,13 +79,11 @@ type Profile struct {
 	UserUUID string `json:"user_uuid,omitempty" field:",long" help:"UUID of the user who approved the login, if known."`
 	// OrganizationUUID is the UUID of the organization of the token.
 	OrganizationUUID string `json:"organization_uuid,omitempty" field:",long" help:"UUID of the organization of the token."`
-	// ControlPlane is the endpoint for the control plane associated with the profile.
-	ControlPlane string `json:"controlplane,omitempty" field:",long" help:"Control plane endpoint."`
-	// Insecure indicates whether to allow insecure connections to the control plane, skipping TLS verification.
-	Insecure bool `json:"controlplane_insecure,omitempty" field:",long" help:"Skip TLS verification when connecting to the control plane."`
+	// ControlPlane is the control plane associated with the profile.
+	ControlPlane ControlPlane `json:"controlplane,omitzero" field:",long,embed" help:"Control plane settings."`
 	// Registry is the configuration of the Unikraft image registry.
 	Registry Registry `json:"registry,omitzero" field:",long,embed" help:"Unikraft image registry settings."`
-	BuildURL string   `json:"build_url,omitempty" field:",long" help:"URL of the build service that remote builds and the builder commands use."`
+	Build    Build    `json:"build,omitzero" field:",long,embed" help:"Build service settings."`
 	// Metros is a static list of metros.
 	Metros []Metro `json:"metros,omitempty" field:",long,embed" help:"Metros of the profile."`
 	// MetroDefault is the default metro to use when creating resources.
@@ -99,6 +98,44 @@ type Registry struct {
 	Mirror string `json:"mirror,omitempty" field:",long" help:"Endpoint that serves requests for the Unikraft image registry."`
 	// Insecure skips TLS verification when connecting to the Unikraft image registry.
 	Insecure bool `json:"insecure,omitempty" field:",long" help:"Skip TLS verification when connecting to the Unikraft image registry."`
+}
+
+// ControlPlane is the control plane configuration of a profile. It also
+// decodes from a plain endpoint string, as older configuration files have it.
+type ControlPlane struct {
+	Endpoint string `json:"endpoint,omitempty" field:",long" help:"Control plane endpoint."`
+	Insecure bool   `json:"insecure,omitempty" field:",long" help:"Skip TLS verification when connecting to the control plane."`
+}
+
+func (c *ControlPlane) UnmarshalJSON(data []byte) error {
+	if json.Unmarshal(data, &c.Endpoint) == nil {
+		return nil
+	}
+	type plain ControlPlane
+	return json.Unmarshal(data, (*plain)(c))
+}
+
+type Build struct {
+	Endpoint string `json:"endpoint,omitempty" field:",long" help:"URL of the build service that remote builds and the builder commands use."`
+	Insecure bool   `json:"insecure,omitempty" field:",long" help:"Skip TLS verification when connecting to the build service."`
+}
+
+func (p *Profile) UnmarshalJSON(data []byte) error {
+	type plain Profile
+	legacy := struct {
+		*plain
+		ControlPlaneInsecure bool   `json:"controlplane_insecure"`
+		BuildURL             string `json:"build_url"`
+	}{plain: (*plain)(p)}
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		return err
+	}
+	if legacy.ControlPlaneInsecure {
+		p.ControlPlane.Insecure = true
+		p.Build.Insecure = true
+	}
+	p.Build.Endpoint = cmp.Or(p.Build.Endpoint, legacy.BuildURL)
+	return nil
 }
 
 func (p Profile) GetDefaultMetro() string {

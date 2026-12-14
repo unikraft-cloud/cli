@@ -24,7 +24,7 @@ func TestBuilderBuildURL(t *testing.T) {
 	list := func(buildURL, env string) error {
 		t.Setenv("UNIKRAFT_BUILD_URL", env)
 		path := filepath.Join(t.TempDir(), "config.yaml")
-		require.NoError(t, os.WriteFile(path, []byte("profile: a\nprofiles:\n  a: {type: cloud, token: a, build_url: "+buildURL+"}\n"), 0o600))
+		require.NoError(t, os.WriteFile(path, []byte("profile: a\nprofiles:\n  a: {type: cloud, token: a, build: {endpoint: "+buildURL+"}}\n"), 0o600))
 		cfg, err := loadConfig(path, "")
 		require.NoError(t, err)
 		_, err = Builder{}.List(config.WithConfig(t.Context(), cfg))
@@ -46,7 +46,7 @@ func TestBuilderInsecureProfile(t *testing.T) {
 
 	list := func(insecure bool) error {
 		path := filepath.Join(t.TempDir(), "config.yaml")
-		require.NoError(t, os.WriteFile(path, fmt.Appendf(nil, "profile: a\nprofiles:\n  a: {type: cloud, token: a, build_url: %s, controlplane_insecure: %t}\n", srv.URL, insecure), 0o600))
+		require.NoError(t, os.WriteFile(path, fmt.Appendf(nil, "profile: a\nprofiles:\n  a: {type: cloud, token: a, build: {endpoint: %s, insecure: %t}}\n", srv.URL, insecure), 0o600))
 		cfg, err := loadConfig(path, "")
 		require.NoError(t, err)
 		_, err = Builder{}.List(config.WithConfig(t.Context(), cfg))
@@ -66,7 +66,7 @@ func TestBuilderLocal(t *testing.T) {
 	t.Setenv("UNIKRAFT_BUILD_URL", srv.URL)
 
 	path := filepath.Join(t.TempDir(), "config.yaml")
-	require.NoError(t, os.WriteFile(path, []byte("profile: a\nprofiles:\n  a: {type: cloud, token: a, controlplane_insecure: true}\n"), 0o600))
+	require.NoError(t, os.WriteFile(path, []byte("profile: a\nprofiles:\n  a: {type: cloud, token: a, build: {insecure: true}}\n"), 0o600))
 	cfg, err := loadConfig(path, "")
 	require.NoError(t, err)
 	ctx := config.WithConfig(t.Context(), cfg)

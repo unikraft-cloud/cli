@@ -26,7 +26,7 @@ import (
 
 func TestRunRemoteBuildURL(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
-	require.NoError(t, os.WriteFile(path, []byte("profile: a\nprofiles:\n  a: {type: cloud, token: a, build_url: http://profile.invalid}\n"), 0o600))
+	require.NoError(t, os.WriteFile(path, []byte("profile: a\nprofiles:\n  a: {type: cloud, token: a, build: {endpoint: http://profile.invalid}}\n"), 0o600))
 	cfg, err := loadConfig(path, "")
 	require.NoError(t, err)
 

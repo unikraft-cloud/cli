@@ -57,7 +57,7 @@ func WithToken(ctx context.Context, token string) context.Context {
 			Name:         config.DefaultProfile,
 			Type:         config.ProfileTypeCloud,
 			Token:        token,
-			ControlPlane: controlplane.DefaultEndpoint,
+			ControlPlane: config.ControlPlane{Endpoint: controlplane.DefaultEndpoint},
 		},
 	}}
 	cfg.OverrideCurrentProfile(config.DefaultProfile)

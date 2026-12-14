@@ -509,6 +509,56 @@ profiles:
 	assert.Equal(t, 1, strings.Count(string(saved), "registry:"))
 }
 
+func TestCloudProfileControlPlaneAndBuild(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "config.yaml")
+
+	input := strings.TrimSpace(`
+profile: default
+profiles:
+  default:
+    type: cloud
+    token: test-token
+    controlplane:
+      endpoint: https://controlplane.example.com
+      insecure: true
+    build:
+      endpoint: https://build.example.com
+      insecure: true
+  split:
+    type: cloud
+    token: test-token
+    controlplane:
+      endpoint: https://controlplane.example.com
+    build:
+      insecure: true
+  old:
+    type: cloud
+    token: test-token
+    controlplane: https://controlplane.example.com
+    controlplane_insecure: true
+    build_url: https://build.example.com
+`) + "\n"
+
+	err := os.WriteFile(path, []byte(input), 0o600)
+	require.NoError(t, err)
+
+	config, err := Load(path)
+	require.NoError(t, err)
+
+	controlPlane := ControlPlane{Endpoint: "https://controlplane.example.com", Insecure: true}
+	build := Build{Endpoint: "https://build.example.com", Insecure: true}
+	assert.Equal(t, controlPlane, config.Profiles["default"].ControlPlane)
+	assert.Equal(t, ControlPlane{Endpoint: "https://controlplane.example.com"}, config.Profiles["split"].ControlPlane)
+	assert.Equal(t, controlPlane, config.Profiles["old"].ControlPlane)
+	assert.Equal(t, build, config.Profiles["old"].Build)
+
+	require.NoError(t, config.Save())
+	reloaded, err := Load(path)
+	require.NoError(t, err)
+	assert.Equal(t, config.Profiles, reloaded.Profiles)
+}
+
 func TestDefaultConfigFilePath(t *testing.T) {
 	tests := []struct {
 		name     string
