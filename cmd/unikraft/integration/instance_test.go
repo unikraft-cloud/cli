@@ -1988,6 +1988,48 @@ cmd: ["cat", "/marker.txt"]
 		r.Run(t, []string{"unikraft", "service", "delete", svcName})
 	})
 
+	t.Run("rollout-app-exit", func(t *testing.T) {
+		r := runner(t, true, []string{staging, stable})
+		svcName := "test-" + uniq()
+		common := []string{
+			"--metro", r.MetroName,
+			"--memory", "128",
+			"--vcpus", "1",
+		}
+
+		r.Run(t, []string{
+			"unikraft", "service", "create",
+			"--output", "quiet",
+			"--name", svcName,
+			"--metro", r.MetroName,
+			"--service", "443:8080/http+tls",
+		})
+		before := strings.TrimSpace(r.Run(t, append([]string{
+			"unikraft", "instance", "create",
+			"--output", "template={{ .name }}",
+			"--name", "test-" + uniq(),
+			"--image", "nginx:latest",
+			"--args", "/usr/bin/nginx -v",
+			"--service", svcName,
+			"--autostart",
+		}, common...)))
+		r.Run(t, []string{"unikraft", "--timeout", "30s", "instance", "wait", "--until", "state==stopped", before})
+
+		// An old instance that stops without a user request gets a new one that runs.
+		rolled := strings.TrimSpace(r.Run(t, append([]string{
+			"unikraft", "--log-level=error", "instance", "create",
+			"--output", "template={{ .name }}",
+			"--image", "nginx:latest",
+			"--service", svcName,
+			"--autostart",
+			"--rollout",
+		}, common...)))
+		assert.Regexp(t, `state:\s+running`, r.Run(t, []string{"unikraft", "instance", "inspect", rolled}))
+
+		r.Run(t, []string{"unikraft", "instance", "delete", rolled})
+		r.Run(t, []string{"unikraft", "service", "delete", svcName})
+	})
+
 	t.Run("watch-timeout", func(t *testing.T) {
 		r := runner(t, true, []string{staging, stable})
 		r.Run(t, []string{"unikraft", "--timeout=1s", "instance", "ls", "-w"}, integ.AllowFail())

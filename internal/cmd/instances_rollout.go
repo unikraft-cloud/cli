@@ -207,7 +207,9 @@ func (c *InstanceCreateCmd) runRollout(ctx context.Context, stdio xstdio.Stdio, 
 	var running, stopped multimetro.Keys
 	for _, inst := range old {
 		state := platform.InstanceState(inst.State)
-		if inst.State.IsRunning() || state == platform.InstanceStateDraining || state == platform.InstanceStateStopping {
+		transient := state == platform.InstanceStateDraining || state == platform.InstanceStateStopping
+		notByUser := state == platform.InstanceStateStopped && inst.Stop.Origin != "" && inst.Stop.Origin != "user"
+		if inst.State.IsRunning() || transient || notByUser {
 			running = append(running, inst.key)
 		} else {
 			stopped = append(stopped, inst.key)
