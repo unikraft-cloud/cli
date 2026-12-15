@@ -370,12 +370,7 @@ func rolloutTargetTags(ctx context.Context, metro string, svc *InstanceService, 
 			if err != nil {
 				return nil, err
 			}
-			missing := slices.ContainsFunc(tags, func(tag string) bool {
-				return !slices.Contains(inst.Tags, tag)
-			})
-			if !missing {
-				found = append(found, inst)
-			}
+			found = append(found, inst)
 		}
 		return found, nil
 	})
