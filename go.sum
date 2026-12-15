@@ -599,8 +599,8 @@ unikraft.com/cli/pkg/config v0.0.0-20261214140022-92b57f62cddf h1:nWpJC2MPRswcLf
 unikraft.com/cli/pkg/config v0.0.0-20261214140022-92b57f62cddf/go.mod h1:LjCZNrXRrc/SdDNMqZ8ktrpksla83kWVgkeUqrTlW20=
 unikraft.com/cloud/plugins/sandbox v0.0.0-20261125131623-d66f7dd900a2 h1:6+KBOBG2QnqxBvi6ArHn+Lo7pTQW1GbozRiNN2un9to=
 unikraft.com/cloud/plugins/sandbox v0.0.0-20261125131623-d66f7dd900a2/go.mod h1:FEt8GD8sVIPGfh4taRsjIg0Qi6FctdsAtC2Nmf55Wjg=
-unikraft.com/cloud/sdk v0.5.1-staging.2 h1:Kob1CgimlEl2y4bQ8WTb6sEzxLIT2Shm8cnPpRkjLCg=
-unikraft.com/cloud/sdk v0.5.1-staging.2/go.mod h1:TGgPvZueyiNCuuyuP7WBmyRdXNbxqq8Y5V4BTLqX7MI=
+unikraft.com/cloud/sdk v0.5.1-staging.5 h1:OUdAarYFcjIYxfB2zgZw9uDviQ8GPZ5w3xAMKmXqIsc=
+unikraft.com/cloud/sdk v0.5.1-staging.5/go.mod h1:z/KomwKbuhiVJQ7ZLlVXvsH1SykT8YTreS9j3cluFxI=
 unikraft.com/cloud/sdk/build v0.5.1-staging.2 h1:I5iqkSSb26H4nBRmVR0cWWIi5at872n6KwTvYQNWBFY=
 unikraft.com/cloud/sdk/build v0.5.1-staging.2/go.mod h1:Hc6vOMp7HnJmUAazNXwiz3ym3AYVMqyjkU/r9TexGRM=
 unikraft.com/cloud/sdk/plugins/sandbox v0.5.1-staging.2 h1:29INvQlzz3DP2P4V8x+IY8AgfJHj4jjNnzrUp/wjeJE=
