@@ -13,6 +13,7 @@ import (
 
 	"unikraft.com/cloud/sdk/platform"
 	"unikraft.com/cloud/sdk/platform/group"
+	"unikraft.com/x/filters"
 	"unikraft.com/x/kingkong"
 	"unikraft.com/x/log"
 	"unikraft.com/x/ptr"
@@ -91,7 +92,10 @@ func (VolumeTemplate) List(ctx context.Context) ([]model.Model, error) {
 	}
 	return group.CollectAllSlices(ctx, g, func(ctx context.Context, c multimetro.MetroClient) ([]model.Model, error) {
 		log.G(ctx).Trace().Msg("listing volume templates")
-		resp, err := c.GetTemplateVolumes(ctx, nil, platform.GetTemplateVolumesOpts{Details: new(true)})
+		resp, err := c.GetTemplateVolumes(ctx, nil, platform.GetTemplateVolumesOpts{
+			Details: new(true),
+			Tags:    filters.Required(model.FilterFromContext(ctx), "tags"),
+		})
 		if err != nil {
 			return nil, err
 		}
