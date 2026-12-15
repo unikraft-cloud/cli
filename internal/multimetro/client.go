@@ -76,13 +76,14 @@ func G(ctx context.Context) (*group.Group[MetroClient], error) {
 			return nil, ErrNoMetros{Profile: profile.Name}
 		}
 		g := group.New[MetroClient]().WithNotFound(NotFound)
+		warn := NewWarningHandler()
 		for _, metro := range metros {
 			httpClient := httpclient.GetClient(ptr.ZeroIfNil(metro.Insecure))
 			copts := []platform.ClientOption{
 				platform.WithHTTPClient(httpClient),
 				platform.WithToken(profile.Token),
 				platform.WithDefaultMetro(metro.URL()),
-				platform.WithWarningHandler(LogWarningOnce),
+				platform.WithWarningHandler(warn),
 			}
 			g = g.WithClient(
 				metro.Name,
