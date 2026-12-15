@@ -7,32 +7,18 @@ package cmd
 
 import (
 	"context"
-	"errors"
-	"fmt"
-	"io"
-	"log/slog"
-	"slices"
-	"strings"
 
 	"github.com/MakeNowJust/heredoc"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"unikraft.com/x/kingkong"
-	"unikraft.com/x/log"
-	"unikraft.com/x/version"
 
-	"unikraft.com/cli/internal/branding"
-	"unikraft.com/cli/internal/mcp"
-	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/mcpserver"
-	"unikraft.com/cli/pkg/model"
-	modelmcp "unikraft.com/cli/pkg/model/mcp"
-	xstdio "unikraft.com/x/stdio"
 )
 
 const instanceEditNote = "Edits to tags, delete-lock, autokill, scale-to-zero and sched-priority apply at once, even while the instance runs. Other edits to a running instance are queued until it next stops. Adding plugins, roms or volumes takes effect after instance_control suspend followed by start. Changing image, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env, resources.memory, resources.vcpus or annotations, replacing or removing plugins or roms, and removing volumes take effect only after instance_control restart, or stop followed by start. An instance in standby keeps a snapshot of its memory, so those changes stay queued until a stop, which discards the snapshot."
 
 var mcpResourceTypes = []string{
+	"build",
 	"certificate",
 	"image",
 	"instance",
@@ -49,7 +35,7 @@ var mcpResourceTypes = []string{
 const imageGetDescription = "Inspect images by reference, resolving each one from its registry, so public images such as nginx:latest work as well as your own. image_list only covers the images already in your account. Returns one JSON object per image."
 
 type MCPCmd struct {
-	ReadOnly  bool     `help:"Expose only the tools that cannot change anything: list, image_get, instance_logs and sandbox_read."`
+	ReadOnly  bool     `help:"Expose only the tools that cannot change anything: list, image_get, instance_logs, sandbox_read and build_logs."`
 	Resources []string `name:"resources" placeholder:"type,..." help:"Serve only the tools of these resource types. The names are the prefixes of the tool names. Defaults to every type."`
 	DocsURL   string   `name:"docs-url" env:"UNIKRAFT_DOCS_URL" default:"${docs_url}" placeholder:"url" hidden:"" help:"Documentation site served as resources. Pass an empty value to serve none."`
 
@@ -68,6 +54,10 @@ func (MCPCmd) Help() string {
 		when given keys. Instances additionally get %[1]sinstance_control%[1]s for start,
 		stop, restart and suspend, and %[1]sinstance_logs%[1]s. Sandboxes get %[1]ssandbox_exec%[1]s,
 		%[1]ssandbox_read%[1]s and %[1]ssandbox_write%[1]s for the commands and files inside them.
+		%[1]sbuild_create%[1]s starts the build of an image on the build service, from a
+		directory of this machine, a git repository or a tarball, and returns before
+		the build ends. %[1]sbuild_list%[1]s then gives its status and %[1]sbuild_logs%[1]s its log.
+		A build of a directory lasts only as long as the server runs.
 		The tools use the current profile and fan out across its metros exactly like
 		the matching CLI commands do. Every tool call reads the configuration file
 		again, so %[1]sunikraft login%[1]s and %[1]sunikraft profile use%[1]s take effect without
@@ -152,92 +142,6 @@ func (MCPCmd) Examples() []kingkong.Example {
 	}
 }
 
-func (c *MCPCmd) Run(ctx context.Context, stdio xstdio.Stdio, partition *model.Partition) error {
-	if err := c.Check(); err != nil {
-		return err
-	}
-	srv, err := NewMCPServer(ctx, stdio.Stderr, partition, *c)
-	if err != nil {
-		return err
-	}
-	log.G(ctx).Debug().Bool("read-only", c.ReadOnly).Msg("starting MCP server")
-	return c.Serve(ctx, srv)
-}
-
-// NewMCPServer returns the server of unikraft mcp. pkg/mcpserver/cli serves
-// it to other programs.
-func NewMCPServer(ctx context.Context, stderr io.Writer, partition *model.Partition, c MCPCmd) (*mcpserver.Server, error) {
-	if err := checkResources(c.Resources); err != nil {
-		return nil, err
-	}
-	var logger *slog.Logger
-	if log.G(ctx).GetLevel() <= log.DebugLevel {
-		logger = slog.New(slog.NewTextHandler(stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	}
-	srv, err := c.Server(mcpserver.Options{
-		Name:         branding.Name,
-		Title:        branding.Product,
-		WebsiteURL:   branding.WebsiteURL,
-		Version:      version.Version,
-		Instructions: mcp.Instructions(c.ReadOnly, c.Resources, c.DocsURL, mcpserver.DocsURI(branding.Name)),
-		Logger:       logger,
-		DocsURL:      c.DocsURL,
-	})
-	if err != nil {
-		return nil, err
-	}
-	srv.MCP().AddReceivingMiddleware(reloadConfig)
-	tools := modelmcp.New(srv.MCP(), modelmcp.Options{
-		Partition: partition,
-		ReadOnly:  c.ReadOnly,
-		Resources: c.Resources,
-		Stderr:    stderr,
-	})
-	if err := errors.Join(
-		tools.AddListTool[Instance](ctx),
-		tools.AddCreateTool[Instance](ctx,
-			modelmcp.WithCreateDefault("autostart", true),
-			modelmcp.WithCreateExample("image", "metro", "service.services", "resources.memory"),
-		),
-		tools.AddEditTool[Instance](ctx, modelmcp.WithEditNote(instanceEditNote)),
-		tools.AddDeleteTool[Instance](ctx),
-		tools.AddListTool[InstanceTemplate](ctx),
-		tools.AddCreateTool[InstanceTemplate](ctx),
-		tools.AddEditTool[InstanceTemplate](ctx),
-		tools.AddDeleteTool[InstanceTemplate](ctx),
-		tools.AddListTool[InstanceCheckpoint](ctx),
-		tools.AddCreateTool[InstanceCheckpoint](ctx),
-		tools.AddEditTool[InstanceCheckpoint](ctx),
-		tools.AddDeleteTool[InstanceCheckpoint](ctx),
-		tools.AddListTool[Volume](ctx),
-		tools.AddCreateTool[Volume](ctx, modelmcp.WithCreateExample("metro", "size", "access-mode", "filesystem")),
-		tools.AddEditTool[Volume](ctx),
-		tools.AddDeleteTool[Volume](ctx),
-		tools.AddListTool[VolumeTemplate](ctx),
-		tools.AddCreateTool[VolumeTemplate](ctx),
-		tools.AddEditTool[VolumeTemplate](ctx),
-		tools.AddDeleteTool[VolumeTemplate](ctx),
-		tools.AddListTool[ServiceGroup](ctx),
-		tools.AddCreateTool[ServiceGroup](ctx, modelmcp.WithCreateExample("metro", "domains", "autokill")),
-		tools.AddEditTool[ServiceGroup](ctx),
-		tools.AddDeleteTool[ServiceGroup](ctx),
-		tools.AddListTool[Certificate](ctx),
-		tools.AddCreateTool[Certificate](ctx),
-		tools.AddEditTool[Certificate](ctx),
-		tools.AddDeleteTool[Certificate](ctx),
-		tools.AddListTool[ImageEntry](ctx),
-		tools.AddGetTool[Image](ctx, imageGetDescription),
-		tools.AddDeleteTool[Image](ctx),
-		tools.AddListTool[Metro](ctx),
-		addProfileUseTool(ctx, tools, partition),
-		mcp.AddInstanceTools(tools, mcpInstanceCommands{}),
-		mcp.AddSandboxTools(tools, mcpSandboxCommands{partition: partition}),
-	); err != nil {
-		return nil, err
-	}
-	return srv, nil
-}
-
 // hostedKey marks the context of a tool call of a hosted server.
 type hostedKey struct{}
 
@@ -251,35 +155,4 @@ func WithHosted(ctx context.Context) context.Context {
 func hosted(ctx context.Context) bool {
 	h, _ := ctx.Value(hostedKey{}).(bool)
 	return h
-}
-
-func reloadConfig(next sdk.MethodHandler) sdk.MethodHandler {
-	return func(ctx context.Context, method string, req sdk.Request) (sdk.Result, error) {
-		if _, ok := req.(*sdk.CallToolRequest); ok && config.G(ctx).Path != "" {
-			started := config.G(ctx)
-			profile, _ := started.OverriddenCurrentProfile()
-			cfg, err := loadConfig(started.Path, profile)
-			if err != nil {
-				var res sdk.CallToolResult
-				res.SetError(err)
-				return &res, nil
-			}
-			ctx = config.WithConfig(ctx, cfg)
-		}
-		return next(ctx, method, req)
-	}
-}
-
-func checkResources(names []string) error {
-	var unknown []string
-	for _, name := range names {
-		if !slices.Contains(mcpResourceTypes, modelmcp.NormalizeName(name)) {
-			unknown = append(unknown, name)
-		}
-	}
-	if len(unknown) == 0 {
-		return nil
-	}
-	return fmt.Errorf("--resources: unknown resource types: %s; known: %s",
-		strings.Join(unknown, ", "), strings.Join(mcpResourceTypes, ", "))
 }

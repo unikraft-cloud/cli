@@ -42,6 +42,10 @@ func (cmd *InstancesTunnelCmd) Run(ctx context.Context, stdio xstdio.Stdio) erro
 	return notAvailable("instance tunnel")
 }
 
+func (c *MCPCmd) Run(ctx context.Context, stdio xstdio.Stdio, partition *model.Partition) error {
+	return notAvailable("mcp")
+}
+
 func (cmd *TUICmd) Run(ctx context.Context, stdio xstdio.Stdio) error {
 	return notAvailable("the TUI")
 }
