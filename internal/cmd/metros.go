@@ -314,6 +314,7 @@ func (q *metroQuotas) Lazy(ctx context.Context) (any, error) {
 		platform.WithHTTPClient(q.httpClient),
 		platform.WithToken(profile.Token),
 		platform.WithDefaultMetro(q.endpoint),
+		platform.WithWarningHandler(multimetro.LogWarningOnce),
 	)
 
 	log.G(ctx).Trace().Str("metro", q.name).Msg("fetching metro quotas")
