@@ -31,6 +31,14 @@ func TestNew(t *testing.T) {
 	assert.ErrorContains(t, err, "UNIKRAFT_PROFILE_ENV")
 }
 
+func TestWithReadOnly(t *testing.T) {
+	srv, err := New(t.Context(), mcpserver.Flags{}, WithReadOnly())
+	require.NoError(t, err)
+	names := mcptest.ConnectServer(t, t.Context(), srv.MCP()).ToolNames()
+	assert.Contains(t, names, "instance_list")
+	assert.NotContains(t, names, "instance_create")
+}
+
 func TestNewServerFiles(t *testing.T) {
 	srv, err := New(t.Context(), mcpserver.Flags{})
 	require.NoError(t, err)
