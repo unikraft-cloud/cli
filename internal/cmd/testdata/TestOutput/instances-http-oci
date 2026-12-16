@@ -25,6 +25,8 @@ runtime:
   env:
 resources:
   memory:            256MiB
+  min-memory:
+  max-memory:
   vcpus:             1
   gpus:              0
 service:
@@ -256,6 +258,22 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
         },
         "edit": {
           "set": "256MiB"
+        }
+      },
+      {
+        "name": "min-memory",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
+        }
+      },
+      {
+        "name": "max-memory",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
         }
       },
       {
