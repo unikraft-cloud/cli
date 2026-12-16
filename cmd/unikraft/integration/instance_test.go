@@ -330,6 +330,60 @@ func TestInstances(t *testing.T) {
 		}, 2*time.Minute, 5*time.Second, "relay target never became deletable")
 	})
 
+	t.Run("graph", func(t *testing.T) {
+		// A live value can be zero after a start, so only the rows are checked.
+		r := runner(t, true, []string{staging, stable})
+		instName := uniq()
+		otherName := uniq()
+		image := integ.Busybox.Build(t, r)
+
+		for _, name := range []string{instName, otherName} {
+			r.Run(t, []string{
+				"unikraft", "run",
+				"--name", "test-" + name,
+				"--metro", r.MetroName,
+				"--output", "quiet",
+				"--image", image,
+				"--args", "sleep 120",
+			})
+		}
+		for _, name := range []string{instName, otherName} {
+			r.Run(t, []string{"unikraft", "--timeout", "30s", "instance", "wait", "--until", "state==running", "test-" + name})
+		}
+
+		// Several instances and presets give one series for each pair, and a
+		// rate has no value at the first sample.
+		names := []string{"test-" + instName, "test-" + otherName}
+		out := r.Run(t, append([]string{"unikraft", "instance", "graph", "--preset", "memory,cpu", "--interval", "1s", "--samples", "2", "--output", "json"}, names...))
+		var rows []struct {
+			Target string   `json:"target"`
+			Field  string   `json:"field"`
+			Value  *float64 `json:"value"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(out), &rows))
+		require.Len(t, rows, len(names)*2*2)
+		series := map[[2]string][]*float64{}
+		for _, row := range rows {
+			key := [2]string{row.Target, row.Field}
+			series[key] = append(series[key], row.Value)
+		}
+		for _, name := range names {
+			memory, cpu := series[[2]string{name, "memory"}], series[[2]string{name, "cpu"}]
+			require.Len(t, memory, 2, name)
+			require.Len(t, cpu, 2, name)
+			assert.NotContains(t, memory, (*float64)(nil), name)
+			assert.Nil(t, cpu[0], name)
+		}
+
+		out = r.Run(t, []string{"unikraft", "instance", "graph", "test-" + instName, "--interval", "1s", "--samples", "2"})
+		assert.Contains(t, out, "■ memory ", "the default preset")
+
+		// An unknown instance fails.
+		r.Run(t, []string{"unikraft", "instance", "graph", "test-" + instName + "-missing", "--samples", "2", "--interval", "1s", "--output", "json"}, integ.ExpectFail())
+
+		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName, "test-" + otherName})
+	})
+
 	t.Run("create-oom", func(t *testing.T) {
 		// TODO: Add 'stable' back when it runs platform version 13. Older
 		// versions send a duplicate "status" member that breaks every wait.
