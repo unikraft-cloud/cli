@@ -402,7 +402,7 @@ func (ImageEntry) List(ctx context.Context) ([]model.Model, error) {
 }
 
 func listPlatformImages(ctx context.Context) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if _, ok := errors.AsType[multimetro.ErrNoMetros](err); ok {
 		log.G(ctx).Trace().Err(err).Msg("skipping image-store listing")
 		return nil, nil

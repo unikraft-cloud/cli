@@ -81,7 +81,7 @@ func (v VolumeTemplate) Fields(ctx context.Context) ([]model.Field, error) {
 }
 
 func (VolumeTemplate) List(ctx context.Context) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +113,7 @@ func (VolumeTemplate) List(ctx context.Context) ([]model.Model, error) {
 }
 
 func (VolumeTemplate) Get(ctx context.Context, keys []string) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +183,7 @@ func (VolumeTemplate) load(ref *group.Ref, volume platform.Volume, metro *config
 func (VolumeTemplate) Delete(ctx context.Context, keys []string) error {
 	parsedKeys := multimetro.ParseKeys(keys)
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -216,7 +216,7 @@ func (VolumeTemplate) Edit(ctx context.Context, key string, fields []model.Field
 		return err
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -300,7 +300,7 @@ func (VolumeTemplate) Create(ctx context.Context, fields []model.Field) ([]model
 	ref := vol.key.Ref()
 	refStr := cmp.Or(ref.Name, ref.UUID)
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}

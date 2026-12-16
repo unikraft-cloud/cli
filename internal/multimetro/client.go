@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 
 	"unikraft.com/cloud/sdk/platform"
 	"unikraft.com/cloud/sdk/platform/group"
@@ -34,45 +35,72 @@ type MetroClient struct {
 	sandbox *SandboxClient
 }
 
-func NewClient(ctx context.Context) (*group.Group[MetroClient], error) {
-	profile, err := config.G(ctx).CurrentProfile()
-	if err != nil {
-		return nil, err
-	}
+// clientKey is how G finds the scope in a context.Context.
+type clientKey struct{}
 
-	metros, err := Metros(ctx, profile)
-	if err != nil {
-		return nil, err
+// scope holds the client that all calls to G in one scope share.
+type scope struct {
+	mu     sync.Mutex
+	config *config.Config
+	group  *group.Group[MetroClient]
+}
+
+// WithClient returns ctx with a new scope, in which all calls to G share one
+// client.
+func WithClient(ctx context.Context) context.Context {
+	return context.WithValue(ctx, clientKey{}, &scope{})
+}
+
+// G returns the client of the scope of ctx, for the metros that ctx selects.
+// It makes a new client when ctx has no scope or a different configuration.
+func G(ctx context.Context) (*group.Group[MetroClient], error) {
+	s, ok := ctx.Value(clientKey{}).(*scope)
+	if !ok {
+		s = &scope{}
 	}
-	if len(metros) == 0 && profile.ControlPlane == "" {
-		return nil, ErrNoMetros{Profile: profile.Name}
-	}
-	g := group.New[MetroClient]().WithNotFound(NotFound)
-	for _, metro := range metros {
-		httpClient := httpclient.GetClient(ptr.ZeroIfNil(metro.Insecure))
-		copts := []platform.ClientOption{
-			platform.WithHTTPClient(httpClient),
-			platform.WithToken(profile.Token),
-			platform.WithDefaultMetro(metro.URL()),
-			platform.WithWarningHandler(LogWarningOnce),
+	cfg := config.G(ctx)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.group == nil || s.config != cfg {
+		profile, err := cfg.CurrentProfile()
+		if err != nil {
+			return nil, err
 		}
-		g = g.WithClient(
-			metro.Name,
-			MetroClient{
-				Client:  platform.NewClient(copts...),
-				Metro:   metro,
-				sandbox: newSandboxClient(copts, httpClient),
-			},
-		)
+
+		metros, err := Metros(ctx, profile)
+		if err != nil {
+			return nil, err
+		}
+		if len(metros) == 0 && profile.ControlPlane == "" {
+			return nil, ErrNoMetros{Profile: profile.Name}
+		}
+		g := group.New[MetroClient]().WithNotFound(NotFound)
+		for _, metro := range metros {
+			httpClient := httpclient.GetClient(ptr.ZeroIfNil(metro.Insecure))
+			copts := []platform.ClientOption{
+				platform.WithHTTPClient(httpClient),
+				platform.WithToken(profile.Token),
+				platform.WithDefaultMetro(metro.URL()),
+				platform.WithWarningHandler(LogWarningOnce),
+			}
+			g = g.WithClient(
+				metro.Name,
+				MetroClient{
+					Client:  platform.NewClient(copts...),
+					Metro:   metro,
+					sandbox: newSandboxClient(copts, httpClient),
+				},
+			)
+		}
+		log.G(ctx).
+			Trace().
+			Strs("metros", g.Names()).
+			Msg("initializing platform clients")
+		s.config, s.group = cfg, g
 	}
 
-	g = g.Filter(filterMetrosFromCtx(ctx, g.Names()))
-	log.G(ctx).
-		Trace().
-		Strs("metros", g.Names()).
-		Msg("initializing platform clients")
-
-	return g, nil
+	return s.group.Filter(filterMetrosFromCtx(ctx, s.group.Names())), nil
 }
 
 // Metros returns the metros of the profile, or the ones of its control plane

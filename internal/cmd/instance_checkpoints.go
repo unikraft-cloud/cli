@@ -118,7 +118,7 @@ func (i InstanceCheckpoint) Fields(ctx context.Context) ([]model.Field, error) {
 }
 
 func (InstanceCheckpoint) List(ctx context.Context) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +150,7 @@ func (InstanceCheckpoint) List(ctx context.Context) ([]model.Model, error) {
 }
 
 func (InstanceCheckpoint) Get(ctx context.Context, keys []string) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -220,7 +220,7 @@ func (InstanceCheckpoint) load(ref *group.Ref, instance platform.Instance, metro
 func (InstanceCheckpoint) Delete(ctx context.Context, keys []string) error {
 	parsedKeys := multimetro.ParseKeys(keys)
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -253,7 +253,7 @@ func (InstanceCheckpoint) Edit(ctx context.Context, key string, fields []model.F
 		return err
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -348,7 +348,7 @@ func (InstanceCheckpoint) Create(ctx context.Context, fields []model.Field) ([]m
 	ref := inst.key.Ref()
 	refStr := cmp.Or(ref.Name, ref.UUID)
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}

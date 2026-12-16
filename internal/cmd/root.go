@@ -30,6 +30,7 @@ import (
 
 	"unikraft.com/cli/internal/branding"
 	"unikraft.com/cli/internal/cmd/login"
+	"unikraft.com/cli/internal/multimetro"
 	wmaps "unikraft.com/cli/internal/w/maps"
 	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/logfmt"
@@ -207,7 +208,7 @@ func NewRootCmd(ctx context.Context, args []string, stdio xstdio.Stdio, signals 
 	if err != nil {
 		return ctx, nil, nil, nil, err
 	}
-	ctx = config.WithConfig(ctx, cfg)
+	ctx = multimetro.WithClient(config.WithConfig(ctx, cfg))
 	kctx.Bind(cfg)
 
 	cancelTimeout := func() {}

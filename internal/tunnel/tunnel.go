@@ -87,7 +87,7 @@ func resolveTargets(ctx context.Context, targets []Target) ([]resolvedTarget, er
 		keys[i] = multimetro.ParseKey(tgt.host)
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}

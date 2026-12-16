@@ -138,7 +138,7 @@ func (c *VolumesCloneCmd) Run(ctx context.Context, stdio xstdio.Stdio, partition
 		return fmt.Errorf("volume %q has no metro information", volume.Name)
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -256,7 +256,7 @@ func (i Volume) Fields(ctx context.Context) ([]model.Field, error) {
 }
 
 func (Volume) List(ctx context.Context) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -283,7 +283,7 @@ func (Volume) List(ctx context.Context) ([]model.Model, error) {
 }
 
 func (Volume) Get(ctx context.Context, keys []string) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -358,7 +358,7 @@ func (Volume) load(ref *group.Ref, volume platform.Volume, metro *config.Metro) 
 func (Volume) Delete(ctx context.Context, keys []string) error {
 	parsedKeys := multimetro.ParseKeys(keys)
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -431,7 +431,7 @@ func (Volume) Create(ctx context.Context, fields []model.Field) ([]model.Model, 
 		return nil, fmt.Errorf("either --size or --template must be specified")
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -472,7 +472,7 @@ func (Volume) Edit(ctx context.Context, key string, fields []model.Field) error 
 		return err
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}

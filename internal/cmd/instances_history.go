@@ -121,7 +121,7 @@ func readInstanceLineages(ctx context.Context, targets []lineageTarget, limit ui
 		byMetro[t.key.Metro] = append(byMetro[t.key.Metro], t)
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}

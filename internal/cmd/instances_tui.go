@@ -74,7 +74,7 @@ func (Instance) Subpanels(ctx context.Context, key string) []tea.Model {
 }
 
 func instanceClient(ctx context.Context, ref group.Ref) (platform.Client, error) {
-	clients, err := multimetro.NewClient(ctx)
+	clients, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}

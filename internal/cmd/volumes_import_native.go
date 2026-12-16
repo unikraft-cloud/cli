@@ -124,7 +124,7 @@ func (c *VolumeImportCmd) Run(ctx context.Context, stdio xstdio.Stdio, partition
 	}
 
 	// Spawn a temporary volimport instance in the volume's metro.
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
