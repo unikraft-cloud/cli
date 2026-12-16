@@ -60,7 +60,7 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.min-memory, resources.max-memory,
-  resources.vcpus, resources.gpus
+  resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
   service.domains.*.certificate.name, service.domains.*.certificate.uuid,
@@ -186,6 +186,12 @@ Create flags:
       --vcpus=<n>
           Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create.
           [examples: 1, 2, 4]
+      --min-vcpus=<n>
+          Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus, and vcpus sets the start count, which defaults to min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot.
+          [example: 1]
+      --max-vcpus=<n>
+          Upper bound of vCPU vertical scaling. Setting it or min-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. Must be above min-vcpus, and defaults to the maximum the plan allows (see quotas.limits.vcpus on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot.
+          [example: 4]
       --gpus=<n>
           Number of GPUs to attach, 0 or 1. Requires type full and a plan with GPU support. The instance holds a GPU only while it runs, and gets one of the same model on each start. Cannot be combined with template, branch or checkpoint.
           [examples: 0, 1]

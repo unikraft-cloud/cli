@@ -97,6 +97,8 @@ resources:
   min-memory:
   max-memory:
   vcpus:             2
+  min-vcpus:
+  max-vcpus:
   gpus:              1
 service:
   name:              my-service
@@ -432,6 +434,22 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
         },
         "edit": {
           "set": 2
+        }
+      },
+      {
+        "name": "min-vcpus",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
+        }
+      },
+      {
+        "name": "max-vcpus",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
         }
       },
       {
