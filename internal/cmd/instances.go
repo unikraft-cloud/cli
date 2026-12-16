@@ -112,7 +112,7 @@ type Instance struct {
 	Node  string          `mirror:"instance.node" field:",long" create:"set" flag:"node" help:"Node to place the instance on." placeholder:"node"`
 
 	Tags        []string          `mirror:"instance.tags" field:",long" create:"set" edit:"set,add,del" flag:"tag" sep:"none" help:"Tags for grouping and filtering: up to 16, each 1 to 256 characters of letters, digits and -+_.:=. Not visible to the guest." placeholder:"tag" example:"env-prod"`
-	Annotations map[string]string `mirror:"instance.annotations" field:",long" create:"set" edit:"set,add,del=keys" flag:"annotation" sep:"none" mapsep:"none" help:"Key-value metadata: up to 256 entries with Kubernetes-style [prefix/]name keys. Unlike tags, annotations reach the guest in its start data." placeholder:"<key>=<value>" example:"env=production,example.com/team=platform"`
+	Annotations map[string]string `mirror:"instance.annotations" field:",long" create:"set" edit:"set,add,del=keys" flag:"annotation" type:"jason" sep:"none" mapsep:"none" help:"Key-value metadata: up to 256 entries with Kubernetes-style [prefix/]name keys. Unlike tags, annotations reach the guest in its start data." placeholder:"<key>=<value>" example:"env=production,example.com/team=platform"`
 
 	State types.InstanceState `mirror:"instance.state" field:",short" edit:"set" help:"Lifecycle state: stopped, starting, running, draining (finishing requests before a stop), stopping, standby (scaled to zero, woken by traffic), template, checkpoint or deleted. Setting stopped on edit stops a running instance." example:"stopped"`
 
@@ -138,10 +138,10 @@ type Instance struct {
 		GPUs      int                  `field:"gpus,long" create:"set" flag:"gpus" help:"Number of GPUs to attach, 0 or 1. Requires type full and a plan with GPU support. The instance holds a GPU only while it runs, and gets one of the same model on each start. Cannot be combined with template, branch or checkpoint." placeholder:"n" example:"0,1"`
 	} `help:"Compute resources of the instance."`
 
-	Service *InstanceService  `mirror:"instance.service_group" field:",embed" create:"set" flag:"service" help:"Service group to join, by name or UUID. Leave unset and give service.services or service.domains to create a group owned by the instance. Without any service the instance is reachable only privately." placeholder:"name"`
-	Volumes []*InstanceVolume `mirror:"instance.volumes" field:",embed" create:"set" edit:"add,del=strings" flag:"volume" short:"v" sep:"none" help:"Volume to attach as NAME:/MOUNT[:ro], where the mount path is absolute and outside /uk. On create, leave NAME empty and add :size=SIZE, as in :/data:size=1GiB, to make a new volume with a generated name." placeholder:"[<name>]:<path>[:<options>]" example:"my-vol:/data,cache:/tmp:ro,:/data:size=1GiB"`
-	Roms    []*InstanceRom    `mirror:"instance.roms" field:",embed" create:"set" edit:"set,add,del=strings" flag:"rom" sep:"none" help:"Read-only ROM device from an image or a local directory. The name uses letters, digits, - and _, and appears as /dev/ukp_rom_NAME in the guest. Add pull-policy=always|if_not_present|never to control when the image is pulled. Add headers.KEY=value for each HTTP header sent when fetching the image; for a value with a comma, use headers={\"KEY\":\"a,b\"}." placeholder:"name=<name>,image=<ref>[,pull-policy=<policy>][,headers.<key>=<value>],at=<path>" example:"name=my-rom\\,image=myuser/my-rom:latest\\,at=/rom0,name=mydata\\,dir=./mydata\\,at=/rom"`
-	Plugins []*InstancePlugin `mirror:"instance.plugins" field:",embed" create:"set" edit:"set,add,del=strings" flag:"plugin" sep:"none" help:"Plugin loaded from an image, with an optional JSON config passed to it on start. Up to 8 per instance. Add pull-policy=always|if_not_present|never to control when the image is pulled. Add headers.KEY=value for each HTTP header sent when fetching the image; for a value with a comma, use headers={\"KEY\":\"a,b\"}." placeholder:"name=<name>,image=<ref>[,pull-policy=<policy>][,headers.<key>=<value>][,config=<json>]" example:"name=sandbox\\,image=plugins/sandbox:latest,name=sandbox\\,image=plugins/sandbox:latest\\,config={\"persist_path\":\"/data\"}"`
+	Service *InstanceService  `mirror:"instance.service_group" field:",embed" create:"set" flag:"service" type:"jason" help:"Service group to join, by name or UUID. Leave unset and give service.services or service.domains to create a group owned by the instance. Without any service the instance is reachable only privately." placeholder:"name"`
+	Volumes []*InstanceVolume `mirror:"instance.volumes" field:",embed" create:"set" edit:"add,del=strings" flag:"volume" type:"jason" short:"v" sep:"none" help:"Volume to attach as NAME:/MOUNT[:ro], where the mount path is absolute and outside /uk. On create, leave NAME empty and add :size=SIZE, as in :/data:size=1GiB, to make a new volume with a generated name." placeholder:"[<name>]:<path>[:<options>]" example:"my-vol:/data,cache:/tmp:ro,:/data:size=1GiB"`
+	Roms    []*InstanceRom    `mirror:"instance.roms" field:",embed" create:"set" edit:"set,add,del=strings" flag:"rom" type:"jason" sep:"none" help:"Read-only ROM device from an image or a local directory. The name uses letters, digits, - and _, and appears as /dev/ukp_rom_NAME in the guest. Add pull-policy=always|if_not_present|never to control when the image is pulled. Add headers.KEY=value for each HTTP header sent when fetching the image; for a value with a comma, use headers={\"KEY\":\"a,b\"}." placeholder:"name=<name>,image=<ref>[,pull-policy=<policy>][,headers.<key>=<value>],at=<path>" example:"name=my-rom\\,image=myuser/my-rom:latest\\,at=/rom0,name=mydata\\,dir=./mydata\\,at=/rom"`
+	Plugins []*InstancePlugin `mirror:"instance.plugins" field:",embed" create:"set" edit:"set,add,del=strings" flag:"plugin" type:"jason" sep:"none" help:"Plugin loaded from an image, with an optional JSON config passed to it on start. Up to 8 per instance. Add pull-policy=always|if_not_present|never to control when the image is pulled. Add headers.KEY=value for each HTTP header sent when fetching the image; for a value with a comma, use headers={\"KEY\":\"a,b\"}." placeholder:"name=<name>,image=<ref>[,pull-policy=<policy>][,headers.<key>=<value>][,config=<json>]" example:"name=sandbox\\,image=plugins/sandbox:latest,name=sandbox\\,image=plugins/sandbox:latest\\,config={\"persist_path\":\"/data\"}"`
 
 	PrivateFQDN string             `mirror:"instance.private_fqdn" field:"private-fqdn,long" help:"Private hostname, reachable only from your other instances in the metro."`
 	Networks    []*InstanceNetwork `mirror:"instance.network_interfaces" field:",embed" create:"set" flag:"network" sep:"none" help:"Network interface to attach, one per flag and up to 4. The first one is the primary interface. Needs the net_manager permission.\n  name: interface name, unique in the account. Set it on a relay, so that other instances can refer to it. While its clients run, the relay instance stops only with --force and cannot be deleted\n  relay.name: name of the interface, not of the instance, that gets all the traffic of this one. It must be a platform interface of another instance, with no relay of its own\n  relay.uuid: the same, by UUID\n  relay.dns: false sends DNS requests to the platform's DNS server instead of the relay (default true)\n  tap-name: host TAP device, to bring your own interface\n  ip: address in CIDR notation, needs tap-name\n  mac: unicast MAC address, needs tap-name\n  autoconfig: whether the platform configures the interface inside the guest" placeholder:"<key>=<value>" example:"name=my-relay,relay.name=my-relay,relay.name=my-relay\\,relay.dns=false,name=my-vpc\\,tap-name=tap0\\,ip=10.0.0.5/24"`
@@ -153,8 +153,8 @@ type Instance struct {
 		Stopped types.RelativeTime `mirror:"instance.stopped_at" help:"When the instance last stopped. Empty while it is running."`
 	} `help:"Lifecycle timestamps."`
 
-	ScaleToZero InstanceScaleToZero `field:",embed" mirror:"instance.scale_to_zero" create:"set" edit:"set" flag:"scale-to-zero" help:"Scale-to-zero options. Traffic through a service or to the private IP wakes the instance.\n  policy: on | idle (also while open TCP connections are idle, needs stateful=true) | off\n  cooldown-time: ms of inactivity before scaling to zero\n  notify-time: ms the instance is warned beforehand, 0 disables and the value must be below cooldown-time\n  stateful: true keeps RAM in a snapshot and resumes from it, false restarts from scratch" placeholder:"<key>=<value>" example:"on,policy=on\\,cooldown-time=300,policy=on\\,stateful=true\\,cooldown-time=500\\,notify-time=100"`
-	Autokill    InstanceAutokill    `field:",embed" mirror:"instance.autokill" create:"set" edit:"set" flag:"autokill" help:"Autokill options.\n  time: time after the instance stops before it is deleted, such as 5s or 24h, 0 disables\n  num-requests: delete the instance after it has served this many requests or connections" placeholder:"<key>=<value>" example:"time=5s,num-requests=100,time=5s\\,num-requests=100"`
+	ScaleToZero InstanceScaleToZero `field:",embed" mirror:"instance.scale_to_zero" create:"set" edit:"set" flag:"scale-to-zero" type:"jason" help:"Scale-to-zero options. Traffic through a service or to the private IP wakes the instance.\n  policy: on | idle (also while open TCP connections are idle, needs stateful=true) | off\n  cooldown-time: ms of inactivity before scaling to zero\n  notify-time: ms the instance is warned beforehand, 0 disables and the value must be below cooldown-time\n  stateful: true keeps RAM in a snapshot and resumes from it, false restarts from scratch" placeholder:"<key>=<value>" example:"on,policy=on\\,cooldown-time=300,policy=on\\,stateful=true\\,cooldown-time=500\\,notify-time=100"`
+	Autokill    InstanceAutokill    `field:",embed" mirror:"instance.autokill" create:"set" edit:"set" flag:"autokill" type:"jason" help:"Autokill options.\n  time: time after the instance stops before it is deleted, such as 5s or 24h, 0 disables\n  num-requests: delete the instance after it has served this many requests or connections" placeholder:"<key>=<value>" example:"time=5s,num-requests=100,time=5s\\,num-requests=100"`
 
 	Timing struct {
 		Uptime *types.DurationMS `mirror:"instance.uptime_ms" help:"Total time the instance has been running."`
@@ -266,8 +266,8 @@ type InstanceGpu struct {
 
 type InstanceService struct {
 	Link[ServiceGroup]
-	Services  []*Service `mirror:"services" json:"services,omitempty" field:",invisible,valueless" create:"set" flag:"publish" short:"p" sep:"none" help:"Published port as SOURCE:DESTINATION[/OPTIONS][@IP], with options joined by +. TCP port 80 must use http, port 443 http+tls, and any other port tls only. UDP ports take no handlers and need an IP.\n  http: load balance per HTTP request instead of per TCP connection\n  tls: terminate TLS at the platform\n  redirect: redirect HTTP on port 80 to HTTPS, as in 80:443/http+redirect\n  tcp: publish a TCP port, the default\n  udp: publish a UDP port instead of TCP, as in 53:53/udp@203.0.113.10\n  @IP: public IP assigned to you on the group's node" placeholder:"<src>:<dest>[/<options>][@<ip>]" example:"443:8080/http+tls,80:443/http+redirect,53:53/udp@203.0.113.10"`
-	Domains   []Domain   `mirror:"domains" json:"domains,omitempty" field:",short,embed" create:"set" flag:"domain" sep:"none" help:"Domain for the group.\n  myapp: a bare label becomes a subdomain of the metro\n  example.com: a dotted name is a custom domain, with a certificate issued automatically unless given as fqdn=example.com,certificate=my-cert" placeholder:"fqdn" example:"example.com,myapp"`
+	Services  []*Service `mirror:"services" json:"services,omitempty" field:",invisible,valueless" create:"set" flag:"publish" type:"jason" short:"p" sep:"none" help:"Published port as SOURCE:DESTINATION[/OPTIONS][@IP], with options joined by +. TCP port 80 must use http, port 443 http+tls, and any other port tls only. UDP ports take no handlers and need an IP.\n  http: load balance per HTTP request instead of per TCP connection\n  tls: terminate TLS at the platform\n  redirect: redirect HTTP on port 80 to HTTPS, as in 80:443/http+redirect\n  tcp: publish a TCP port, the default\n  udp: publish a UDP port instead of TCP, as in 53:53/udp@203.0.113.10\n  @IP: public IP assigned to you on the group's node" placeholder:"<src>:<dest>[/<options>][@<ip>]" example:"443:8080/http+tls,80:443/http+redirect,53:53/udp@203.0.113.10"`
+	Domains   []Domain   `mirror:"domains" json:"domains,omitempty" field:",short,embed" create:"set" flag:"domain" type:"jason" sep:"none" help:"Domain for the group.\n  myapp: a bare label becomes a subdomain of the metro\n  example.com: a dotted name is a custom domain, with a certificate issued automatically unless given as fqdn=example.com,certificate=my-cert" placeholder:"fqdn" example:"example.com,myapp"`
 	SoftLimit uint32     `json:"soft-limit,omitempty" field:"soft-limit,invisible,valueless" create:"set" help:"Concurrent requests per instance before the load balancer wakes a standby instance of the group. Between 1 and 65535, defaults to 1."`
 	HardLimit uint32     `json:"hard-limit,omitempty" field:"hard-limit,invisible,valueless" create:"set" help:"Maximum concurrent requests per instance. Between 1 and 65535, defaults to 65535, and at least the soft limit. Excess requests go to another instance or fail."`
 }
@@ -429,7 +429,7 @@ type InstanceRom struct {
 	Image      string               `name:"image" mirror:"image" json:"image,omitempty" field:",long" help:"Image the ROM is loaded from. Cannot be combined with dir."`
 	PullPolicy *platform.PullPolicy `name:"pull-policy" mirror:"-" json:"pull-policy,omitempty" field:"pull-policy,invisible,long" help:"When to pull the image relative to the node's cache: always, if_not_present or never."`
 	Headers    map[string]string    `name:"headers" mirror:"-" json:"headers,omitempty" field:"headers,invisible,long" help:"HTTP headers sent when fetching the image, as headers.KEY=value, up to 16."`
-	Dir        string               `name:"dir" json:"-" field:"dir,invisible,long" help:"Local directory packed into the ROM instead of an image."`
+	Dir        string               `name:"dir" json:"dir,omitempty" field:"dir,invisible,long" help:"Local directory packed into the ROM instead of an image."`
 	At         string               `name:"at" mirror:"at" json:"at,omitempty" field:",long" help:"Path the ROM is mounted at inside the instance. When omitted, the guest mounts the raw device itself."`
 }
 
@@ -463,6 +463,13 @@ func (r *InstanceRom) deriveName() error {
 	}
 	r.Name = b.String()
 	return nil
+}
+
+// MarshalJSON leaves out dir, which is only read locally on create.
+func (r InstanceRom) MarshalJSON() ([]byte, error) {
+	type romJSON InstanceRom // alias to avoid recursion
+	r.Dir = ""
+	return json.Marshal(romJSON(r))
 }
 
 func (r *InstanceRom) UnmarshalJSON(data []byte) error {
@@ -1514,6 +1521,18 @@ func (Instance) Create(ctx context.Context, fields []model.Field) ([]model.Model
 			}
 			req.ServiceGroup.Name = ptr.NilIfZero(svc.Name)
 			req.ServiceGroup.Uuid = ptr.NilIfZero(svc.UUID)
+			for _, s := range svc.Services {
+				req.ServiceGroup.Services = append(req.ServiceGroup.Services, s.request())
+			}
+			for _, domain := range svc.Domains {
+				req.ServiceGroup.Domains = append(req.ServiceGroup.Domains, domain.createRequest())
+			}
+			if svc.SoftLimit > 0 {
+				req.ServiceGroup.SoftLimit = &svc.SoftLimit
+			}
+			if svc.HardLimit > 0 {
+				req.ServiceGroup.HardLimit = &svc.HardLimit
+			}
 		case "service.services":
 			services := field.Create.Set.([]*Service)
 			if len(services) > 0 {
@@ -1531,17 +1550,7 @@ func (Instance) Create(ctx context.Context, fields []model.Field) ([]model.Model
 					req.ServiceGroup = &platform.CreateInstanceRequestServiceGroup{}
 				}
 				for _, domain := range domains {
-					name := domain.Name
-					if name == "" {
-						name = domain.FQDN + "."
-					}
-					d := platform.CreateInstanceRequestDomain{
-						Name: name,
-					}
-					if ref := domain.Certificate.Ref(); ref.Name != "" || ref.UUID != "" {
-						d.Certificate = new(ref.NameOrUUID())
-					}
-					req.ServiceGroup.Domains = append(req.ServiceGroup.Domains, d)
+					req.ServiceGroup.Domains = append(req.ServiceGroup.Domains, domain.createRequest())
 				}
 			}
 		case "service.soft-limit":
