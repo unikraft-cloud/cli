@@ -379,6 +379,30 @@ func TestInstances(t *testing.T) {
 		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
 	})
 
+	t.Run("create-vscaling-vcpus", func(t *testing.T) {
+		r := runner(t, true, []string{staging})
+		instName := uniq()
+
+		r.Run(t, []string{
+			"unikraft", "instance", "create",
+			"--output", "quiet",
+			"--name", "test-" + instName,
+			"--metro", r.MetroName,
+			"--image", "nginx:latest",
+			"--autostart=false",
+			"--vcpus", "2",
+			"--min-vcpus", "1",
+			"--max-vcpus", "4",
+		})
+
+		out := r.Run(t, []string{"unikraft", "instance", "inspect", "test-" + instName})
+		assert.Regexp(t, `(?m)^\s+vcpus:\s+2$`, out)
+		assert.Regexp(t, `(?m)min-vcpus:\s+1$`, out)
+		assert.Regexp(t, `(?m)max-vcpus:\s+4$`, out)
+
+		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
+	})
+
 	t.Run("connect", func(t *testing.T) {
 		// TODO: Add 'prod' back when it runs platform version 13. Older
 		// versions send a duplicate "status" member that breaks every wait.
