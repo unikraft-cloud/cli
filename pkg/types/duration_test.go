@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"unikraft.com/x/series"
 
 	"unikraft.com/cli/pkg/types"
 )
@@ -41,5 +42,22 @@ func TestDurationSRoundsUp(t *testing.T) {
 			require.NoError(t, got.UnmarshalText([]byte(tt.text)))
 			assert.Equal(t, tt.want, got)
 		})
+	}
+}
+
+func TestQuantity(t *testing.T) {
+	for _, tt := range []struct {
+		in   series.Quantity
+		want float64
+		base series.Base
+	}{
+		{types.SizeMebibytes(2), 2 << 20, series.Bytes},
+		{types.DurationS(3), 3, series.Seconds},
+		{types.DurationUS(250), 0.00025, series.Seconds},
+	} {
+		v, unit, ok := tt.in.Quantity()
+		require.True(t, ok)
+		assert.InDelta(t, tt.want, v, 1e-12, "%T", tt.in)
+		assert.Equal(t, series.Unit{Base: tt.base}, unit, "%T", tt.in)
 	}
 }

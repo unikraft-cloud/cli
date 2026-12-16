@@ -88,8 +88,17 @@ func (cmd ModelCmd[R]) HelpSections() []kingkong.HelpSection {
 		panic(err)
 	}
 
-	buf := &bytes.Buffer{}
+	return []kingkong.HelpSection{
+		{
+			Title:   "Fields",
+			Content: fieldPathsHelp(fields),
+		},
+	}
+}
 
+// fieldPathsHelp lists the paths of the fields, one line for each top field.
+func fieldPathsHelp(fields []model.Field) string {
+	buf := &bytes.Buffer{}
 	for _, field := range fields {
 		paths := []string{}
 		base := kingkong.DimmedColor(field.Name)
@@ -107,13 +116,7 @@ func (cmd ModelCmd[R]) HelpSections() []kingkong.HelpSection {
 		}
 		fmt.Fprintln(buf, strings.Join(paths, kingkong.DimmedColor(", ")))
 	}
-
-	return []kingkong.HelpSection{
-		{
-			Title:   "Fields",
-			Content: buf.String(),
-		},
-	}
+	return buf.String()
 }
 
 func (cmd ModelCmd[R]) Examples() []kingkong.Example {

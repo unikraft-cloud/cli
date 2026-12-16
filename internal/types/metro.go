@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"unikraft.com/x/colors"
+	"unikraft.com/x/series"
 )
 
 // MetroStatus represents the connection status of a metro endpoint.
@@ -37,6 +38,11 @@ func (s MetroStatus) color() func(...string) string {
 
 // PingLatency represents network latency to a metro endpoint.
 type PingLatency time.Duration
+
+// Quantity returns the latency in seconds, for graphs.
+func (p PingLatency) Quantity() (float64, series.Unit, bool) {
+	return time.Duration(p).Seconds(), series.Unit{Base: series.Seconds}, true
+}
 
 func (p PingLatency) String() string {
 	dur := time.Duration(p)

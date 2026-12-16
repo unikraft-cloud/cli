@@ -8,6 +8,8 @@ Usage:
 Resources:
   get, inspect, show
           Inspect a instance.
+  graph
+          Graph fields of instances over time.
   wait
           Wait for instances to match a filter.
   list, ls
@@ -1578,6 +1580,8 @@ Usage:
 Templates:
   get, inspect, show
           Inspect a instance-template.
+  graph
+          Graph fields of instance-templates over time.
   list, ls
           List instance-templates.
   delete, rm, remove
@@ -2106,6 +2110,8 @@ Usage:
 Checkpoints:
   get, inspect, show
           Inspect a instance-checkpoint.
+  graph
+          Graph fields of instance-checkpoints over time.
   list, ls
           List instance-checkpoints.
   wait
