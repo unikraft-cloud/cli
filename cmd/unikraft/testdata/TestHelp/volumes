@@ -8,6 +8,8 @@ Usage:
 Resources:
   get, inspect, show
           Inspect a volume.
+  graph
+          Graph fields of volumes over time.
   wait
           Wait for volumes to match a filter.
   list, ls
@@ -734,6 +736,8 @@ Usage:
 Templates:
   get, inspect, show
           Inspect a volume-template.
+  graph
+          Graph fields of volume-templates over time.
   list, ls
           List volume-templates.
   delete, rm, remove
