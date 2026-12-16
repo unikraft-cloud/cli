@@ -114,7 +114,7 @@ func AddSandboxTools(tools *modelmcp.Tools, commands SandboxCommands) error {
 			Title:       "Run in sandbox",
 			Description: "Run a command inside a running sandbox: an instance with the sandbox plugin loaded, which instance_create makes when plugins holds the plugin. Returns the command's combined output; a non-zero exit status is reported as an error after the output.",
 			InputSchema: exec,
-			Annotations: modelmcp.MutatingAnnotations(),
+			Annotations: modelmcp.ModifyingAnnotations(),
 		}, false, func(ctx context.Context, in sandboxExecArgs, stdio xstdio.Stdio) error {
 			opts := SandboxExecOptions{Dir: in.Dir, Env: in.Env, Stdin: in.Stdin}
 			var err error
@@ -152,7 +152,7 @@ func AddSandboxTools(tools *modelmcp.Tools, commands SandboxCommands) error {
 			Title:       "Write sandbox file",
 			Description: "Write a text file inside a running sandbox instance, replacing it unless append is set. Returns a confirmation.",
 			InputSchema: write,
-			Annotations: modelmcp.MutatingAnnotations(),
+			Annotations: modelmcp.ModifyingAnnotations(),
 		}, false, func(ctx context.Context, in sandboxWriteArgs, stdio xstdio.Stdio) error {
 			if err := commands.WriteFile(ctx, in.Key, in.Path, []byte(in.Content), SandboxWriteOptions{Append: in.Append, Parents: in.Parents}); err != nil {
 				return err

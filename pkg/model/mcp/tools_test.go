@@ -70,6 +70,7 @@ func TestListTools(t *testing.T) {
 
 	create := session.Tool("test_create")
 	assert.False(t, create.Annotations.ReadOnlyHint)
+	assert.False(t, *create.Annotations.DestructiveHint)
 	assert.Equal(t, "Create test", create.Title)
 	assert.True(t, strings.HasPrefix(create.Description, "Create a test. "), create.Description)
 	assert.Contains(t, create.Description, "Required: none.")
@@ -80,7 +81,8 @@ func TestListTools(t *testing.T) {
 	assert.Equal(t, "Foo setting.", foo["description"])
 
 	edit := session.Tool("test_edit")
-	assert.False(t, *edit.Annotations.DestructiveHint)
+	assert.False(t, edit.Annotations.ReadOnlyHint)
+	assert.True(t, *edit.Annotations.DestructiveHint)
 	assert.Equal(t, []any{"key"}, edit.InputSchema.(map[string]any)["required"])
 	editSet := mcptest.Properties(t, mcptest.Property(t, edit.InputSchema, "set"))
 	assert.ElementsMatch(t, []string{"edit_only", "settings.foo", "settings.bar"}, slices.Collect(maps.Keys(editSet)))

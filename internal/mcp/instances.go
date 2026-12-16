@@ -85,7 +85,7 @@ func AddInstanceTools(tools *modelmcp.Tools, commands InstanceCommands) error {
 		Title:       "Control instances",
 		Description: "Start, stop, restart or suspend instances. Stop and restart drain connections first unless force is set; a suspended instance resumes from memory on its next request. Returns the updated instances.",
 		InputSchema: control,
-		Annotations: modelmcp.MutatingAnnotations(),
+		Annotations: modelmcp.ModifyingAnnotations(),
 	}, true, func(ctx context.Context, in instanceControlArgs, stdio xstdio.Stdio) error {
 		if len(in.Keys) == 0 {
 			return errors.New("no instances specified")
