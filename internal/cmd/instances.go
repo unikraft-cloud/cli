@@ -26,6 +26,7 @@ import (
 	"unikraft.com/cloud/sdk/platform/group"
 	"unikraft.com/cloud/sdk/platform/stop"
 	"unikraft.com/cloud/sdk/platform/timeouts"
+	"unikraft.com/x/filters"
 	"unikraft.com/x/kingkong"
 	"unikraft.com/x/log"
 	"unikraft.com/x/ptr"
@@ -858,7 +859,10 @@ func (Instance) List(ctx context.Context) ([]model.Model, error) {
 	}
 	return group.CollectAllSlices(ctx, g, func(ctx context.Context, c multimetro.MetroClient) ([]model.Model, error) {
 		log.G(ctx).Trace().Msg("listing instances")
-		resp, err := c.GetInstances(ctx, nil, platform.GetInstancesOpts{Details: new(true)})
+		resp, err := c.GetInstances(ctx, nil, platform.GetInstancesOpts{
+			Details: new(true),
+			Tags:    filters.Required(model.FilterFromContext(ctx), "tags"),
+		})
 		if err != nil {
 			return nil, err
 		}

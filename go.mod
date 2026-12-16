@@ -61,7 +61,7 @@ require (
 	unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2
 	unikraft.com/x/buildkit v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/colors v0.0.0-20261111120215-5177d0f4c7b6
-	unikraft.com/x/filters v0.0.0-20261111120215-5177d0f4c7b6
+	unikraft.com/x/filters v0.0.0-20261216114959-2c9cfd20272e
 	unikraft.com/x/fingerprint v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/guesstermwidth v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/image-spec v0.0.0-20261203171700-d95355207820

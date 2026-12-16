@@ -1371,6 +1371,9 @@ func TestInstances(t *testing.T) {
 		out = r.Run(t, []string{"unikraft", "instance", "list", "--filter", "tags.*==no-match"})
 		assert.NotContains(t, out, "test-"+instName)
 
+		out = r.Run(t, []string{"unikraft", "instance", "list", "--filter", "tags.*==env-prod,tags.*==team-core"})
+		assert.Contains(t, out, "test-"+instName)
+
 		// Edit: set (replace all tags).
 		r.Run(t, []string{
 			"unikraft", "instance", "edit", "test-" + instName,

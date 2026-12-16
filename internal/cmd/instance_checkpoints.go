@@ -14,6 +14,7 @@ import (
 	"unikraft.com/cloud/sdk/platform"
 	"unikraft.com/cloud/sdk/platform/group"
 	"unikraft.com/cloud/sdk/platform/timeouts"
+	"unikraft.com/x/filters"
 	"unikraft.com/x/kingkong"
 	"unikraft.com/x/log"
 	"unikraft.com/x/ptr"
@@ -128,7 +129,10 @@ func (InstanceCheckpoint) List(ctx context.Context) ([]model.Model, error) {
 	}
 	return group.CollectAllSlices(ctx, g, func(ctx context.Context, c multimetro.MetroClient) ([]model.Model, error) {
 		log.G(ctx).Trace().Msg("listing instance checkpoints")
-		resp, err := c.GetCheckpointInstances(ctx, nil, platform.GetCheckpointInstancesOpts{Details: new(true)})
+		resp, err := c.GetCheckpointInstances(ctx, nil, platform.GetCheckpointInstancesOpts{
+			Details: new(true),
+			Tags:    filters.Required(model.FilterFromContext(ctx), "tags"),
+		})
 		if err != nil {
 			return nil, err
 		}
