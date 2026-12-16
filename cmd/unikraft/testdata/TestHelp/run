@@ -59,7 +59,8 @@ Fields:
   image-headers
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
-  resources, resources.memory, resources.vcpus, resources.gpus
+  resources, resources.memory, resources.min-memory, resources.max-memory,
+  resources.vcpus, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
   service.domains.*.certificate.name, service.domains.*.certificate.uuid,
@@ -176,6 +177,12 @@ Create flags:
   -m, --memory=<size>
           Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create.
           [examples: 128MiB, 1GiB]
+      --min-memory=<size>
+          Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory, and memory sets the start allocation, which defaults to min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot.
+          [example: 256MiB]
+      --max-memory=<size>
+          Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot.
+          [example: 2GiB]
       --vcpus=<n>
           Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create.
           [examples: 1, 2, 4]

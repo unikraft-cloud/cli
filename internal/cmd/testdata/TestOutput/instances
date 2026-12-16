@@ -94,6 +94,8 @@ runtime:
     KEY2:            val2
 resources:
   memory:            256MiB
+  min-memory:
+  max-memory:
   vcpus:             2
   gpus:              1
 service:
@@ -403,6 +405,22 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
         },
         "edit": {
           "set": "256MiB"
+        }
+      },
+      {
+        "name": "min-memory",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
+        }
+      },
+      {
+        "name": "max-memory",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
         }
       },
       {

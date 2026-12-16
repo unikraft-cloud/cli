@@ -129,9 +129,11 @@ type Instance struct {
 	} `help:"Runtime configuration passed to the instance."`
 
 	Resources struct {
-		Memory types.SizeMebibytes `mirror:"instance.memory_mb" field:",short" create:"set" edit:"set" flag:"memory" short:"m" help:"Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create." placeholder:"size" example:"128MiB,1GiB"`
-		VCPUs  int                 `mirror:"instance.vcpus" field:"vcpus,short" create:"set" edit:"set" flag:"vcpus" help:"Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create." placeholder:"n" example:"1,2,4"`
-		GPUs   int                 `field:"gpus,long" create:"set" flag:"gpus" help:"Number of GPUs to attach, 0 or 1. Requires type full and a plan with GPU support. The instance holds a GPU only while it runs, and gets one of the same model on each start. Cannot be combined with template, branch or checkpoint." placeholder:"n" example:"0,1"`
+		Memory    types.SizeMebibytes  `mirror:"instance.memory_mb" field:",short" create:"set" edit:"set" flag:"memory" short:"m" help:"Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create." placeholder:"size" example:"128MiB,1GiB"`
+		MinMemory *types.SizeMebibytes `mirror:"instance.min_memory_mb" field:"min-memory,long" create:"set" flag:"min-memory" help:"Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory, and memory sets the start allocation, which defaults to min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"size" example:"256MiB"`
+		MaxMemory *types.SizeMebibytes `mirror:"instance.max_memory_mb" field:"max-memory,long" create:"set" flag:"max-memory" help:"Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"size" example:"2GiB"`
+		VCPUs     int                  `mirror:"instance.vcpus" field:"vcpus,short" create:"set" edit:"set" flag:"vcpus" help:"Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create." placeholder:"n" example:"1,2,4"`
+		GPUs      int                  `field:"gpus,long" create:"set" flag:"gpus" help:"Number of GPUs to attach, 0 or 1. Requires type full and a plan with GPU support. The instance holds a GPU only while it runs, and gets one of the same model on each start. Cannot be combined with template, branch or checkpoint." placeholder:"n" example:"0,1"`
 	} `help:"Compute resources of the instance."`
 
 	Service *InstanceService  `mirror:"instance.service_group" field:",embed" create:"set" flag:"service" help:"Service group to join, by name or UUID. Leave unset and give service.services or service.domains to create a group owned by the instance. Without any service the instance is reachable only privately." placeholder:"name"`
@@ -1340,6 +1342,10 @@ func (Instance) Create(ctx context.Context, fields []model.Field) ([]model.Model
 		case "resources.memory":
 			mem := int64(field.Create.Set.(types.SizeMebibytes))
 			req.MemoryMb = &mem
+		case "resources.min-memory":
+			req.MinMemoryMb = new(int64(*field.Create.Set.(*types.SizeMebibytes)))
+		case "resources.max-memory":
+			req.MaxMemoryMb = new(int64(*field.Create.Set.(*types.SizeMebibytes)))
 		case "resources.vcpus":
 			vcpus := int32(field.Create.Set.(int))
 			req.Vcpus = &vcpus
