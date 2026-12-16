@@ -45,6 +45,7 @@ import (
 type InstancesCmd struct {
 	cmd.ModelCmd[Instance]
 	cmd.GettableModelCmd[Instance]
+	cmd.GraphableModelCmd[Instance]
 	cmd.WaitableModelCmd[Instance]
 	cmd.ListableModelCmd[Instance]
 	cmd.BulkDeletableModelCmd[Instance]

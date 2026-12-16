@@ -165,6 +165,7 @@ func servicesHelpTests(t *testing.T, unikraftPath string) {
 	integ.Gild(t, cli(r),
 		[]string{"unikraft", "service", "--help"},
 		[]string{"unikraft", "service", "get", "--help"},
+		[]string{"unikraft", "service", "graph", "--help"},
 		[]string{"unikraft", "service", "list", "--help"},
 		[]string{"unikraft", "service", "wait", "--help"},
 		[]string{"unikraft", "service", "create", "--help"},
