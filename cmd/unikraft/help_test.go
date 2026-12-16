@@ -100,6 +100,7 @@ func instancesHelpTests(t *testing.T, unikraftPath string) {
 	integ.Gild(t, cli(r),
 		[]string{"unikraft", "instance", "--help"},
 		[]string{"unikraft", "instance", "get", "--help"},
+		[]string{"unikraft", "instance", "graph", "--help"},
 		[]string{"unikraft", "instance", "list", "--help"},
 		[]string{"unikraft", "instance", "wait", "--help"},
 		[]string{"unikraft", "instance", "create", "--help"},

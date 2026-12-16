@@ -1878,6 +1878,44 @@ func (Instance) Create(ctx context.Context, fields []model.Field) ([]model.Model
 
 func (Instance) Examples() map[cmd.CmdType][]kingkong.Example {
 	return map[cmd.CmdType][]kingkong.Example{
+		cmd.CmdTypeGraph: {
+			{
+				Description: "Graph the memory use of an instance",
+				Commands:    []string{"unikraft instance graph web"},
+			},
+			{
+				Description: "Graph the CPU and memory use of an instance",
+				Commands:    []string{"unikraft instance graph web -p cpu,memory"},
+			},
+			{
+				Description: "Compare the received bytes of two instances as sparklines",
+				Commands:    []string{"unikraft instance graph web-1 web-2 -p rx --type spark"},
+			},
+			{
+				Description: "Graph the CPU use every 5 seconds",
+				Commands:    []string{"unikraft instance graph web -p cpu -i 5s"},
+			},
+			{
+				Description: "Graph the memory use against the memory of the instance",
+				Commands:    []string{"unikraft instance graph web -f metrics.rss -f resources.memory"},
+			},
+			{
+				Description: "Graph the busy vCPUs from the raw CPU time",
+				Commands:    []string{"unikraft instance graph web -f 'rate(metrics.cpu-time)'"},
+			},
+			{
+				Description: "Graph the memory use as a percent of the memory",
+				Commands:    []string{"unikraft instance graph web -p memory-percent"},
+			},
+			{
+				Description: "Count the instances in each state",
+				Commands:    []string{"unikraft instance graph -f state --type histogram"},
+			},
+			{
+				Description: "Print 10 samples of the memory use as JSON",
+				Commands:    []string{"unikraft instance graph web -p memory -n 10 -o json"},
+			},
+		},
 		cmd.CmdTypeGet: {
 			{
 				Description: "Inspect an instance by name or UUID",

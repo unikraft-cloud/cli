@@ -222,6 +222,167 @@ Global flags:
       --timeout=<duration> ($UNIKRAFT_TIMEOUT)
           Set a deadline for the command (e.g. 30s, 5m, 1h).
 
+$ unikraft instance graph --help
+
+Graph fields of instances over time.
+
+Usage:
+  unikraft instances graph [<target> ...] [flags]
+
+Arguments:
+  [<target> ...]
+          Target instances to graph. Without a target, all instances.
+
+Examples:
+  # Graph the memory use of an instance
+  unikraft instance graph web
+
+  # Graph the CPU and memory use of an instance
+  unikraft instance graph web -p cpu,memory
+
+  # Compare the received bytes of two instances as sparklines
+  unikraft instance graph web-1 web-2 -p rx --type spark
+
+  # Graph the CPU use every 5 seconds
+  unikraft instance graph web -p cpu -i 5s
+
+  # Graph the memory use against the memory of the instance
+  unikraft instance graph web -f metrics.rss -f resources.memory
+
+  # Graph the busy vCPUs from the raw CPU time
+  unikraft instance graph web -f 'rate(metrics.cpu-time)'
+
+  # Graph the memory use as a percent of the memory
+  unikraft instance graph web -p memory-percent
+
+  # Count the instances in each state
+  unikraft instance graph -f state --type histogram
+
+  # Print 10 samples of the memory use as JSON
+  unikraft instance graph web -p memory -n 10 -o json
+
+Fields:
+  metro
+  name
+  uuid
+  link
+  node
+  tags
+  annotations
+  state
+  image
+  pull-policy
+  image-headers
+  type
+  runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
+  resources, resources.memory, resources.memory.current, resources.memory.min,
+  resources.memory.max, resources.vcpus, resources.vcpus.current,
+  resources.vcpus.min, resources.vcpus.max, resources.gpus
+  service, service.name, service.uuid, service.services, service.domains,
+  service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
+  service.domains.*.certificate.name, service.domains.*.certificate.uuid,
+  service.soft-limit, service.hard-limit
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
+  volumes.*.readonly, volumes.*.size
+  roms, roms.*, roms.*.name, roms.*.image, roms.*.pull-policy, roms.*.headers,
+  roms.*.dir, roms.*.at
+  plugins, plugins.*, plugins.*.name, plugins.*.image, plugins.*.pull-policy,
+  plugins.*.headers, plugins.*.config
+  private-fqdn
+  networks, networks.*, networks.*.name, networks.*.uuid, networks.*.private-ip,
+  networks.*.mac, networks.*.tap-name, networks.*.relay, networks.*.relay.name,
+  networks.*.relay.uuid, networks.*.relay.dns, networks.*.relay.instance,
+  networks.*.relay.instance.name, networks.*.relay.instance.uuid, networks.*.ip,
+  networks.*.autoconfig
+  gpus, gpus.*, gpus.*.uuid, gpus.*.model
+  timestamps, timestamps.created, timestamps.started, timestamps.stopped
+  scale-to-zero, scale-to-zero.enabled, scale-to-zero.policy, scale-to-
+  zero.stateful, scale-to-zero.cooldown-time, scale-to-zero.notify-time
+  autokill, autokill.time, autokill.num-requests
+  timing, timing.uptime, timing.start-prereq-time, timing.vmm-prestart-time,
+  timing.vmm-start-time, timing.vmm-load-time, timing.vmm-ready-time,
+  timing.boot-time, timing.net-time
+  restart, restart.policy, restart.start-count, restart.restart-count
+  sched-priority
+  autostart
+  replicas
+  features
+  template
+  branch
+  checkpoint
+  vsock
+  stop, stop.reason, stop.origin, stop.errno, stop.exit-code
+  delete-lock
+
+Graph fields:
+  metrics, metrics.rss, metrics.cpu-time, metrics.rx, metrics.rx-packets,
+  metrics.tx, metrics.tx-packets, metrics.conns, metrics.reqs, metrics.queued,
+  metrics.handled
+
+Presets:
+  cpu: percent(or(rate(metrics.cpu-time) / resources.vcpus.max,
+  rate(metrics.cpu-time) / resources.vcpus))
+    Usage of all vCPUs (of max-vcpus when it scales). 100% means all are busy.
+  memory (default): metrics.rss
+    Resident set size of the VMM.
+  memory-percent: percent(or(metrics.rss / resources.memory.max, metrics.rss /
+  resources.memory))
+    Usage of the memory (of max-memory when it scales). 100% means all is in
+  use.
+  rx: rate(metrics.rx)
+    Bytes received each second.
+  tx: rate(metrics.tx)
+    Bytes sent each second.
+  conns: metrics.conns
+    Open connections that are not HTTP.
+  reqs: metrics.reqs
+    HTTP requests in flight.
+  queued: metrics.queued
+    Connections and requests in the queue.
+  handled: rate(metrics.handled)
+    Connections and requests handled each second.
+
+Flags:
+  -p, --preset=<preset> ...
+          Preset to graph, instead of -f. One of: cpu, memory, memory-percent, rx, tx, conns, reqs, queued, handled. Repeat the flag or separate the presets with commas.
+  -f, --field=<expression> ...
+          Expression to graph, one for each flag. It takes field paths, numbers, + - * / and the functions rate(x), derivative(x), avg(x, n), or(a, b, ...) and percent(x). For an item of a list, use its index, as in items.0.name. Use 'a - b' as 'a-b' could be one name.
+  -t, --type=<kind>
+          Chart to draw: line (default), spark, bar or histogram.
+      --title=<text>
+          Title above the chart. Defaults to the target when there is one. An empty title leaves it out.
+      --buckets=<count>
+          Buckets of a histogram of numbers. Defaults to 10.
+      --filter
+          Graph only the instances that match a filter.
+          [example: name==web-1]
+  -i, --interval=<duration>
+          Time between samples. At least 1s.
+          [default: 2s]
+  -n, --samples=<count>
+          Stop after this many samples. 0 runs until interrupted. Defaults to 0 on a terminal, 30 without one, and 10 with --output. A rate has no value at the first sample, so give it at least 2.
+  -o, --output=<format>
+          Print the samples as rows instead of drawing a chart. One of: kv, table, json, yaml, raw, template.
+
+Global flags:
+  -h, --help
+          Show context-sensitive help.
+      --config=<file> ($UNIKRAFT_CONFIG)
+          Path to the configuration file.
+      --log-level=<level> ($UNIKRAFT_LOG_LEVEL)
+          Set the logging level.
+          [default: info, choices: trace, debug, info, warn, error, fatal]
+      --log-type=<type> ($UNIKRAFT_LOG_TYPE)
+          Set the log type.
+          [default: text, choices: text, json]
+      --profile=<name> ($UNIKRAFT_PROFILE)
+          Set the current profile.
+      --[no-]telemetry ($UNIKRAFT_TELEMETRY)
+          Toggle usage analytics.
+          [default: true]
+      --timeout=<duration> ($UNIKRAFT_TIMEOUT)
+          Set a deadline for the command (e.g. 30s, 5m, 1h).
+
 $ unikraft instance list --help
 
 List instances.
