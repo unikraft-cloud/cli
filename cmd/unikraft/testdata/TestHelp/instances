@@ -34,6 +34,8 @@ Resources:
           Forward a local port to an unexposed instance.
   history
           Show the lineage of an instance.
+  graph
+          Graph the live metrics of instances.
   shell, sh
           Open an interactive shell on a sandbox instance.
   exec

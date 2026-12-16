@@ -55,7 +55,7 @@ require (
 	sigs.k8s.io/yaml v1.6.0
 	unikraft.com/cli/pkg/config v0.0.0-20261214140022-92b57f62cddf
 	unikraft.com/cloud/plugins/sandbox v0.0.0-20261125131623-d66f7dd900a2
-	unikraft.com/cloud/sdk v0.5.1-staging.5
+	unikraft.com/cloud/sdk v0.5.1-staging.5.0.20261216144028-33470b04e5e7
 	unikraft.com/cloud/sdk/build v0.5.1-staging.2
 	unikraft.com/cloud/sdk/plugins/sandbox v0.5.1-staging.2
 	unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2
@@ -74,6 +74,7 @@ require (
 	unikraft.com/x/shell v0.0.0-20261117090838-250b71577700
 	unikraft.com/x/signal v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/stdio v0.0.0-20261111120215-5177d0f4c7b6
+	unikraft.com/x/termchart v0.0.0-20261216151010-192f37ae6f99
 	unikraft.com/x/version v0.0.0-20261111120215-5177d0f4c7b6
 )
 
