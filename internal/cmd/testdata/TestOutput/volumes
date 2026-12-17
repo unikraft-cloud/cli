@@ -176,7 +176,7 @@ fra    my-volume  available  80%  ⣿⣿⣿⣿⣿⣿⣿⣿⣀⣀  10MiB  50MiB  
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       }
     ],

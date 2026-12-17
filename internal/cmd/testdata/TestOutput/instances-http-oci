@@ -664,17 +664,17 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       },
       {
         "name": "started",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       },
       {
         "name": "stopped",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       }
     ],

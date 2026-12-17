@@ -267,7 +267,7 @@ fra    my-template  template  nginx        128MiB  1      never
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       }
     ],

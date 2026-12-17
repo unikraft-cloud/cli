@@ -1222,17 +1222,17 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       },
       {
         "name": "started",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       },
       {
         "name": "stopped",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       }
     ],

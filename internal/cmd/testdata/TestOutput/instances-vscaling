@@ -665,17 +665,17 @@ fra    my-instance  running  nginx        768MiB  4            never
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       },
       {
         "name": "started",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       },
       {
         "name": "stopped",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       }
     ],

@@ -107,7 +107,7 @@ fra    my-vol-template  available  20MiB  never
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       }
     ],
