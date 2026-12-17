@@ -36,6 +36,7 @@ import (
 type VolumesCmd struct {
 	cmd.ModelCmd[Volume]
 	cmd.GettableModelCmd[Volume]
+	cmd.GraphableModelCmd[Volume]
 	cmd.WaitableModelCmd[Volume]
 	cmd.ListableModelCmd[Volume]
 	cmd.BulkDeletableModelCmd[Volume]
@@ -507,6 +508,12 @@ func (Volume) Edit(ctx context.Context, key string, fields []model.Field) error 
 
 func (Volume) Examples() map[cmd.CmdType][]kingkong.Example {
 	return map[cmd.CmdType][]kingkong.Example{
+		cmd.CmdTypeGraph: {
+			{
+				Description: "Compare the usage of all volumes",
+				Commands:    []string{"unikraft volume graph -f usage --type bar"},
+			},
+		},
 		cmd.CmdTypeGet: {
 			{
 				Description: "Inspect a volume by name or UUID",

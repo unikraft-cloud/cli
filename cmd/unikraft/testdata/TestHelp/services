@@ -8,6 +8,8 @@ Usage:
 Resources:
   get, inspect, show
           Inspect a service.
+  graph
+          Graph fields of services over time.
   wait
           Wait for services to match a filter.
   list, ls
@@ -92,6 +94,70 @@ Flags:
           Specify which fields to include in the output.
   -o, --output
           Output format. One of: kv, table, json, yaml, raw, quiet, template.
+
+Global flags:
+  -h, --help
+          Show context-sensitive help.
+      --config=<file> ($UNIKRAFT_CONFIG)
+          Path to the configuration file.
+      --log-level=<level> ($UNIKRAFT_LOG_LEVEL)
+          Set the logging level.
+          [default: info, choices: trace, debug, info, warn, error, fatal]
+      --log-type=<type> ($UNIKRAFT_LOG_TYPE)
+          Set the log type.
+          [default: text, choices: text, json]
+      --profile=<name> ($UNIKRAFT_PROFILE)
+          Set the current profile.
+      --[no-]telemetry ($UNIKRAFT_TELEMETRY)
+          Toggle usage analytics.
+          [default: true]
+      --timeout=<duration> ($UNIKRAFT_TIMEOUT)
+          Set a deadline for the command (e.g. 30s, 5m, 1h).
+
+$ unikraft service graph --help
+
+Graph fields of services over time.
+
+Usage:
+  unikraft services graph [<target> ...] [flags]
+
+Arguments:
+  [<target> ...]
+          Target services to graph. Without a target, all services.
+
+Fields:
+  metro
+  name
+  uuid
+  node
+  persistent
+  autoscale
+  limits, limits.soft, limits.hard
+  autokill, autokill.time
+  timestamps, timestamps.created
+  domains, domains.*, domains.*.fqdn, domains.*.certificate,
+  domains.*.certificate.name, domains.*.certificate.uuid
+  instances, instances.*, instances.*.name, instances.*.uuid
+  services, services.*, services.*.source, services.*.destination,
+  services.*.protocol, services.*.ip, services.*.handlers
+
+Flags:
+  -f, --field=<expression> ...
+          Expression to graph, one for each flag. It takes field paths, numbers, + - * / and the functions rate(x), derivative(x), avg(x, n), or(a, b, ...) and percent(x). For an item of a list, use its index, as in items.0.name. Use 'a - b' as 'a-b' could be one name.
+  -t, --type=<kind>
+          Chart to draw: line (default), spark, bar or histogram.
+      --buckets=<count>
+          Buckets of a histogram of numbers. Defaults to 10.
+      --filter
+          Graph only the services that match a filter.
+          [example: name==web-1]
+  -i, --interval=<duration>
+          Time between samples. At least 1s.
+          [default: 2s]
+  -n, --samples=<count>
+          Stop after this many samples. 0 runs until interrupted. Defaults to 0 on a terminal, 30 without one, and 10 with --output.
+  -o, --output=<format>
+          Print the samples as rows instead of drawing a chart. One of: kv, table, json, yaml, raw, template.
 
 Global flags:
   -h, --help

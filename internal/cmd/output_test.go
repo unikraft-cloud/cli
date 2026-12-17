@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+	"time"
 	"unicode"
 
 	"github.com/charmbracelet/x/ansi"
@@ -90,6 +91,7 @@ func TestOutput(t *testing.T) {
 	run("instance-templates", instanceTemplatesOutputTests)
 	run("instance-checkpoints", instanceCheckpointsOutputTests)
 	run("instance-history", instanceHistoryOutputTests)
+	run("graph-sample", graphSampleOutputTests)
 	run("volumes", volumesOutputTests)
 	run("volume-templates", volumeTemplatesOutputTests)
 	run("services", servicesOutputTests)
@@ -278,6 +280,24 @@ func instanceHistoryOutputTests(t *testing.T) {
 	}
 
 	integ.Gild[model.Model](t, dumpResource, sample)
+}
+
+func graphSampleOutputTests(t *testing.T) {
+	sample := modelcmd.GraphSample{
+		Time:     modelcmd.GraphTime(time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)),
+		Target:   "my-instance",
+		Field:    "cpu",
+		Value:    modelcmd.NewGraphValue(0.125),
+		Unit:     "ratio",
+		Resource: "fra/my-instance",
+	}
+	zero, small, missing, text := sample, sample, sample, sample
+	zero.Value = modelcmd.NewGraphValue(0)
+	small.Value = modelcmd.NewGraphValue(0.00025)
+	missing.Value = modelcmd.GraphValue{}
+	text.Field, text.Value, text.Unit = "state", modelcmd.NewGraphText("running"), ""
+
+	integ.Gild[model.Model](t, dumpResource, sample, zero, small, missing, text)
 }
 
 func volumesOutputTests(t *testing.T) {
