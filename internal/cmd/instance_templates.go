@@ -118,7 +118,7 @@ func (i InstanceTemplate) Fields(ctx context.Context) ([]model.Field, error) {
 	if err != nil {
 		return nil, err
 	}
-	linkToConsole(ctx, result, i.Profile, "instances", "templates", string(i.Metro), i.Name)
+	result = linkToConsole(ctx, result, i.Profile, "instances", "templates", string(i.Metro), i.Name)
 	return result, nil
 }
 

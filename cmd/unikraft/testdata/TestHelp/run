@@ -50,6 +50,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations

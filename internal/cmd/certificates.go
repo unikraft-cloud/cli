@@ -85,7 +85,7 @@ func (c Certificate) Fields(ctx context.Context) ([]model.Field, error) {
 		return nil, err
 	}
 	profile, _ := config.G(ctx).CurrentProfile()
-	linkToConsole(ctx, result, profile, "certificates", string(c.Metro), c.Name)
+	result = linkToConsole(ctx, result, profile, "certificates", string(c.Metro), c.Name)
 	return result, nil
 }
 

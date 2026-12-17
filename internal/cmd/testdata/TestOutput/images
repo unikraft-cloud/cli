@@ -27,6 +27,7 @@ roms:
 
 ==================================== kv-all ====================================
 ref:           nginx
+link:
 digest:        sha256:a3ed95caeb02ffe68cdd9fd84406680ae93d633cb16422d00e8a7c22955b46d4
 config:
   platform:    linux/amd64
@@ -75,6 +76,11 @@ nginx  linux/amd64
       }
     ],
     "verbosity": "short"
+  },
+  {
+    "name": "link",
+    "value": "",
+    "verbosity": "hidden"
   },
   {
     "name": "digest",
