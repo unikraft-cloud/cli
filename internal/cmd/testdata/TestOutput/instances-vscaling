@@ -13,6 +13,7 @@ resources:
 metro:               fra
 name:                my-instance
 uuid:                c3d4e5f6-a7b8-9012-cdef-0123456789ab
+link:
 node:
 tags:
 annotations:
@@ -105,6 +106,11 @@ fra    my-instance  running  nginx        768MiB  4            never
     "name": "uuid",
     "value": "c3d4e5f6-a7b8-9012-cdef-0123456789ab",
     "verbosity": "long"
+  },
+  {
+    "name": "link",
+    "value": "",
+    "verbosity": "hidden"
   },
   {
     "name": "node",
