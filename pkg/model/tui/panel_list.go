@@ -246,12 +246,9 @@ func (p *listPanel) renderField(res model.Model, path model.FieldPath) string {
 	if err != nil {
 		return ""
 	}
-	fields = model.GetFieldByPath(fields, path)
-	for i := range fields {
-		fields[i] = model.PruneFields(fields[i])
-	}
+	owner, _ := res.(model.Hyperlinker)
 	values := make([]string, 0)
-	for _, field := range model.IterFields(fields) {
+	for field, link := range model.IterHyperlinks(owner, fields, path) {
 		if field.Value == nil {
 			continue
 		}
@@ -259,7 +256,7 @@ func (p *listPanel) renderField(res model.Model, path model.FieldPath) string {
 		if err != nil {
 			continue
 		}
-		value = hyperlink(value, field.Hyperlink)
+		value = hyperlinkTo(p.ctx, value, link)
 		values = append(values, value)
 	}
 	return strings.Join(values, ", ")

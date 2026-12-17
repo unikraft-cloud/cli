@@ -69,12 +69,13 @@ Fields:
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.min-memory, resources.max-memory,
   resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
-  service, service.name, service.uuid, service.services, service.domains,
-  service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
-  service.domains.*.certificate.name, service.domains.*.certificate.uuid,
+  service, service.name, service.uuid, service.link, service.services,
+  service.domains, service.domains.*, service.domains.*.fqdn,
+  service.domains.*.certificate, service.domains.*.certificate.name,
+  service.domains.*.certificate.uuid, service.domains.*.certificate.link,
   service.soft-limit, service.hard-limit
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly, volumes.*.size
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly, volumes.*.size
   roms, roms.*, roms.*.name, roms.*.image, roms.*.pull-policy, roms.*.headers,
   roms.*.dir, roms.*.at
   plugins, plugins.*, plugins.*.name, plugins.*.image, plugins.*.pull-policy,
@@ -83,8 +84,8 @@ Fields:
   networks, networks.*, networks.*.name, networks.*.uuid, networks.*.private-ip,
   networks.*.mac, networks.*.tap-name, networks.*.relay, networks.*.relay.name,
   networks.*.relay.uuid, networks.*.relay.dns, networks.*.relay.instance,
-  networks.*.relay.instance.name, networks.*.relay.instance.uuid, networks.*.ip,
-  networks.*.autoconfig
+  networks.*.relay.instance.name, networks.*.relay.instance.uuid,
+  networks.*.relay.instance.link, networks.*.ip, networks.*.autoconfig
   gpus, gpus.*, gpus.*.uuid, gpus.*.model
   timestamps, timestamps.created, timestamps.started, timestamps.stopped
   scale-to-zero, scale-to-zero.enabled, scale-to-zero.policy, scale-to-
@@ -155,12 +156,13 @@ Fields:
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.min-memory, resources.max-memory,
   resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
-  service, service.name, service.uuid, service.services, service.domains,
-  service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
-  service.domains.*.certificate.name, service.domains.*.certificate.uuid,
+  service, service.name, service.uuid, service.link, service.services,
+  service.domains, service.domains.*, service.domains.*.fqdn,
+  service.domains.*.certificate, service.domains.*.certificate.name,
+  service.domains.*.certificate.uuid, service.domains.*.certificate.link,
   service.soft-limit, service.hard-limit
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly, volumes.*.size
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly, volumes.*.size
   roms, roms.*, roms.*.name, roms.*.image, roms.*.pull-policy, roms.*.headers,
   roms.*.dir, roms.*.at
   plugins, plugins.*, plugins.*.name, plugins.*.image, plugins.*.pull-policy,
@@ -169,8 +171,8 @@ Fields:
   networks, networks.*, networks.*.name, networks.*.uuid, networks.*.private-ip,
   networks.*.mac, networks.*.tap-name, networks.*.relay, networks.*.relay.name,
   networks.*.relay.uuid, networks.*.relay.dns, networks.*.relay.instance,
-  networks.*.relay.instance.name, networks.*.relay.instance.uuid, networks.*.ip,
-  networks.*.autoconfig
+  networks.*.relay.instance.name, networks.*.relay.instance.uuid,
+  networks.*.relay.instance.link, networks.*.ip, networks.*.autoconfig
   gpus, gpus.*, gpus.*.uuid, gpus.*.model
   timestamps, timestamps.created, timestamps.started, timestamps.stopped
   scale-to-zero, scale-to-zero.enabled, scale-to-zero.policy, scale-to-
@@ -249,12 +251,13 @@ Fields:
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.min-memory, resources.max-memory,
   resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
-  service, service.name, service.uuid, service.services, service.domains,
-  service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
-  service.domains.*.certificate.name, service.domains.*.certificate.uuid,
+  service, service.name, service.uuid, service.link, service.services,
+  service.domains, service.domains.*, service.domains.*.fqdn,
+  service.domains.*.certificate, service.domains.*.certificate.name,
+  service.domains.*.certificate.uuid, service.domains.*.certificate.link,
   service.soft-limit, service.hard-limit
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly, volumes.*.size
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly, volumes.*.size
   roms, roms.*, roms.*.name, roms.*.image, roms.*.pull-policy, roms.*.headers,
   roms.*.dir, roms.*.at
   plugins, plugins.*, plugins.*.name, plugins.*.image, plugins.*.pull-policy,
@@ -263,8 +266,8 @@ Fields:
   networks, networks.*, networks.*.name, networks.*.uuid, networks.*.private-ip,
   networks.*.mac, networks.*.tap-name, networks.*.relay, networks.*.relay.name,
   networks.*.relay.uuid, networks.*.relay.dns, networks.*.relay.instance,
-  networks.*.relay.instance.name, networks.*.relay.instance.uuid, networks.*.ip,
-  networks.*.autoconfig
+  networks.*.relay.instance.name, networks.*.relay.instance.uuid,
+  networks.*.relay.instance.link, networks.*.ip, networks.*.autoconfig
   gpus, gpus.*, gpus.*.uuid, gpus.*.model
   timestamps, timestamps.created, timestamps.started, timestamps.stopped
   scale-to-zero, scale-to-zero.enabled, scale-to-zero.policy, scale-to-
@@ -347,12 +350,13 @@ Fields:
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.min-memory, resources.max-memory,
   resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
-  service, service.name, service.uuid, service.services, service.domains,
-  service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
-  service.domains.*.certificate.name, service.domains.*.certificate.uuid,
+  service, service.name, service.uuid, service.link, service.services,
+  service.domains, service.domains.*, service.domains.*.fqdn,
+  service.domains.*.certificate, service.domains.*.certificate.name,
+  service.domains.*.certificate.uuid, service.domains.*.certificate.link,
   service.soft-limit, service.hard-limit
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly, volumes.*.size
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly, volumes.*.size
   roms, roms.*, roms.*.name, roms.*.image, roms.*.pull-policy, roms.*.headers,
   roms.*.dir, roms.*.at
   plugins, plugins.*, plugins.*.name, plugins.*.image, plugins.*.pull-policy,
@@ -361,8 +365,8 @@ Fields:
   networks, networks.*, networks.*.name, networks.*.uuid, networks.*.private-ip,
   networks.*.mac, networks.*.tap-name, networks.*.relay, networks.*.relay.name,
   networks.*.relay.uuid, networks.*.relay.dns, networks.*.relay.instance,
-  networks.*.relay.instance.name, networks.*.relay.instance.uuid, networks.*.ip,
-  networks.*.autoconfig
+  networks.*.relay.instance.name, networks.*.relay.instance.uuid,
+  networks.*.relay.instance.link, networks.*.ip, networks.*.autoconfig
   gpus, gpus.*, gpus.*.uuid, gpus.*.model
   timestamps, timestamps.created, timestamps.started, timestamps.stopped
   scale-to-zero, scale-to-zero.enabled, scale-to-zero.policy, scale-to-
@@ -495,12 +499,13 @@ Fields:
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.min-memory, resources.max-memory,
   resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
-  service, service.name, service.uuid, service.services, service.domains,
-  service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
-  service.domains.*.certificate.name, service.domains.*.certificate.uuid,
+  service, service.name, service.uuid, service.link, service.services,
+  service.domains, service.domains.*, service.domains.*.fqdn,
+  service.domains.*.certificate, service.domains.*.certificate.name,
+  service.domains.*.certificate.uuid, service.domains.*.certificate.link,
   service.soft-limit, service.hard-limit
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly, volumes.*.size
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly, volumes.*.size
   roms, roms.*, roms.*.name, roms.*.image, roms.*.pull-policy, roms.*.headers,
   roms.*.dir, roms.*.at
   plugins, plugins.*, plugins.*.name, plugins.*.image, plugins.*.pull-policy,
@@ -509,8 +514,8 @@ Fields:
   networks, networks.*, networks.*.name, networks.*.uuid, networks.*.private-ip,
   networks.*.mac, networks.*.tap-name, networks.*.relay, networks.*.relay.name,
   networks.*.relay.uuid, networks.*.relay.dns, networks.*.relay.instance,
-  networks.*.relay.instance.name, networks.*.relay.instance.uuid, networks.*.ip,
-  networks.*.autoconfig
+  networks.*.relay.instance.name, networks.*.relay.instance.uuid,
+  networks.*.relay.instance.link, networks.*.ip, networks.*.autoconfig
   gpus, gpus.*, gpus.*.uuid, gpus.*.model
   timestamps, timestamps.created, timestamps.started, timestamps.stopped
   scale-to-zero, scale-to-zero.enabled, scale-to-zero.policy, scale-to-
@@ -793,12 +798,13 @@ Fields:
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.min-memory, resources.max-memory,
   resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
-  service, service.name, service.uuid, service.services, service.domains,
-  service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
-  service.domains.*.certificate.name, service.domains.*.certificate.uuid,
+  service, service.name, service.uuid, service.link, service.services,
+  service.domains, service.domains.*, service.domains.*.fqdn,
+  service.domains.*.certificate, service.domains.*.certificate.name,
+  service.domains.*.certificate.uuid, service.domains.*.certificate.link,
   service.soft-limit, service.hard-limit
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly, volumes.*.size
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly, volumes.*.size
   roms, roms.*, roms.*.name, roms.*.image, roms.*.pull-policy, roms.*.headers,
   roms.*.dir, roms.*.at
   plugins, plugins.*, plugins.*.name, plugins.*.image, plugins.*.pull-policy,
@@ -807,8 +813,8 @@ Fields:
   networks, networks.*, networks.*.name, networks.*.uuid, networks.*.private-ip,
   networks.*.mac, networks.*.tap-name, networks.*.relay, networks.*.relay.name,
   networks.*.relay.uuid, networks.*.relay.dns, networks.*.relay.instance,
-  networks.*.relay.instance.name, networks.*.relay.instance.uuid, networks.*.ip,
-  networks.*.autoconfig
+  networks.*.relay.instance.name, networks.*.relay.instance.uuid,
+  networks.*.relay.instance.link, networks.*.ip, networks.*.autoconfig
   gpus, gpus.*, gpus.*.uuid, gpus.*.model
   timestamps, timestamps.created, timestamps.started, timestamps.stopped
   scale-to-zero, scale-to-zero.enabled, scale-to-zero.policy, scale-to-
@@ -1075,12 +1081,13 @@ Fields:
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.min-memory, resources.max-memory,
   resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
-  service, service.name, service.uuid, service.services, service.domains,
-  service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
-  service.domains.*.certificate.name, service.domains.*.certificate.uuid,
+  service, service.name, service.uuid, service.link, service.services,
+  service.domains, service.domains.*, service.domains.*.fqdn,
+  service.domains.*.certificate, service.domains.*.certificate.name,
+  service.domains.*.certificate.uuid, service.domains.*.certificate.link,
   service.soft-limit, service.hard-limit
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly, volumes.*.size
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly, volumes.*.size
   roms, roms.*, roms.*.name, roms.*.image, roms.*.pull-policy, roms.*.headers,
   roms.*.dir, roms.*.at
   plugins, plugins.*, plugins.*.name, plugins.*.image, plugins.*.pull-policy,
@@ -1089,8 +1096,8 @@ Fields:
   networks, networks.*, networks.*.name, networks.*.uuid, networks.*.private-ip,
   networks.*.mac, networks.*.tap-name, networks.*.relay, networks.*.relay.name,
   networks.*.relay.uuid, networks.*.relay.dns, networks.*.relay.instance,
-  networks.*.relay.instance.name, networks.*.relay.instance.uuid, networks.*.ip,
-  networks.*.autoconfig
+  networks.*.relay.instance.name, networks.*.relay.instance.uuid,
+  networks.*.relay.instance.link, networks.*.ip, networks.*.autoconfig
   gpus, gpus.*, gpus.*.uuid, gpus.*.model
   timestamps, timestamps.created, timestamps.started, timestamps.stopped
   scale-to-zero, scale-to-zero.enabled, scale-to-zero.policy, scale-to-
@@ -1345,12 +1352,13 @@ Fields:
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.min-memory, resources.max-memory,
   resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
-  service, service.name, service.uuid, service.services, service.domains,
-  service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
-  service.domains.*.certificate.name, service.domains.*.certificate.uuid,
+  service, service.name, service.uuid, service.link, service.services,
+  service.domains, service.domains.*, service.domains.*.fqdn,
+  service.domains.*.certificate, service.domains.*.certificate.name,
+  service.domains.*.certificate.uuid, service.domains.*.certificate.link,
   service.soft-limit, service.hard-limit
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly, volumes.*.size
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly, volumes.*.size
   roms, roms.*, roms.*.name, roms.*.image, roms.*.pull-policy, roms.*.headers,
   roms.*.dir, roms.*.at
   plugins, plugins.*, plugins.*.name, plugins.*.image, plugins.*.pull-policy,
@@ -1359,8 +1367,8 @@ Fields:
   networks, networks.*, networks.*.name, networks.*.uuid, networks.*.private-ip,
   networks.*.mac, networks.*.tap-name, networks.*.relay, networks.*.relay.name,
   networks.*.relay.uuid, networks.*.relay.dns, networks.*.relay.instance,
-  networks.*.relay.instance.name, networks.*.relay.instance.uuid, networks.*.ip,
-  networks.*.autoconfig
+  networks.*.relay.instance.name, networks.*.relay.instance.uuid,
+  networks.*.relay.instance.link, networks.*.ip, networks.*.autoconfig
   gpus, gpus.*, gpus.*.uuid, gpus.*.model
   timestamps, timestamps.created, timestamps.started, timestamps.stopped
   scale-to-zero, scale-to-zero.enabled, scale-to-zero.policy, scale-to-
@@ -1509,12 +1517,13 @@ Fields:
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.min-memory, resources.max-memory,
   resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
-  service, service.name, service.uuid, service.services, service.domains,
-  service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
-  service.domains.*.certificate.name, service.domains.*.certificate.uuid,
+  service, service.name, service.uuid, service.link, service.services,
+  service.domains, service.domains.*, service.domains.*.fqdn,
+  service.domains.*.certificate, service.domains.*.certificate.name,
+  service.domains.*.certificate.uuid, service.domains.*.certificate.link,
   service.soft-limit, service.hard-limit
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly, volumes.*.size
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly, volumes.*.size
   roms, roms.*, roms.*.name, roms.*.image, roms.*.pull-policy, roms.*.headers,
   roms.*.dir, roms.*.at
   plugins, plugins.*, plugins.*.name, plugins.*.image, plugins.*.pull-policy,
@@ -1523,8 +1532,8 @@ Fields:
   networks, networks.*, networks.*.name, networks.*.uuid, networks.*.private-ip,
   networks.*.mac, networks.*.tap-name, networks.*.relay, networks.*.relay.name,
   networks.*.relay.uuid, networks.*.relay.dns, networks.*.relay.instance,
-  networks.*.relay.instance.name, networks.*.relay.instance.uuid, networks.*.ip,
-  networks.*.autoconfig
+  networks.*.relay.instance.name, networks.*.relay.instance.uuid,
+  networks.*.relay.instance.link, networks.*.ip, networks.*.autoconfig
   gpus, gpus.*, gpus.*.uuid, gpus.*.model
   timestamps, timestamps.created, timestamps.started, timestamps.stopped
   scale-to-zero, scale-to-zero.enabled, scale-to-zero.policy, scale-to-
@@ -1615,8 +1624,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.template-time
@@ -1676,8 +1685,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.template-time
@@ -1745,8 +1754,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.template-time
@@ -1822,8 +1831,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.template-time
@@ -1909,8 +1918,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.template-time
@@ -2010,8 +2019,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.template-time
@@ -2149,8 +2158,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.checkpoint-time
@@ -2208,8 +2217,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.checkpoint-time
@@ -2275,8 +2284,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.checkpoint-time
@@ -2346,8 +2355,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.checkpoint-time
@@ -2417,8 +2426,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.checkpoint-time
@@ -2498,8 +2507,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.checkpoint-time
@@ -2588,8 +2597,8 @@ Fields:
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
   resources, resources.memory, resources.vcpus
-  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.at,
-  volumes.*.readonly
+  volumes, volumes.*, volumes.*.name, volumes.*.uuid, volumes.*.link,
+  volumes.*.at, volumes.*.readonly
   snapshot, snapshot.uuid
   timestamps, timestamps.created
   timing, timing.boot-time, timing.net-time, timing.checkpoint-time

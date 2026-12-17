@@ -47,7 +47,7 @@ type ImagesCmd struct {
 }
 
 type Image struct {
-	Ref    types.ImageRef `field:",short" help:"Image reference, such as user/app:tag."`
+	Ref    types.ImageRef `field:",short,hyperlink" help:"Image reference, such as user/app:tag."`
 	Digest digest.Digest  `field:",long" help:"Content digest of the image."`
 
 	Config   ImageConfig   `field:",embed" help:"Runtime configuration of the image."`
@@ -100,18 +100,22 @@ func (i Image) Raw() any {
 }
 
 func (i Image) Fields(ctx context.Context) ([]model.Field, error) {
-	result, err := model.FieldsFromStruct(i)
-	if err != nil {
-		return nil, err
-	}
-	return linkImageToConsole(ctx, result, i.Ref, i.Digest), nil
+	return fieldsOf(ctx, i)
 }
 
-// linkImageToConsole is linkToConsole for the ref field of an image. Only
-// images in the organization's namespace of the registry have a page.
-func linkImageToConsole(ctx context.Context, fields []model.Field, ref types.ImageRef, dgst digest.Digest) []model.Field {
+func (i Image) Hyperlink(ctx context.Context) string {
+	return imageHyperlink(ctx, i.Ref, i.Digest)
+}
+
+func (i ImageEntry) Hyperlink(ctx context.Context) string {
+	return imageHyperlink(ctx, i.Ref, i.Digest)
+}
+
+// imageHyperlink returns the console page of an image. Only images in the
+// organization's namespace of the registry have one.
+func imageHyperlink(ctx context.Context, ref types.ImageRef, dgst digest.Digest) string {
 	profile, _ := config.G(ctx).CurrentProfile()
-	return linkFieldToConsole(ctx, fields, "ref", profile, imageConsolePath(profile, ref.Reference(), dgst)...)
+	return consoleLink(ctx, profile, imageConsolePath(profile, ref.Reference(), dgst)...)
 }
 
 func imageConsolePath(profile *config.Profile, ref reference.Reference, dgst digest.Digest) []string {
@@ -319,7 +323,7 @@ func (Image) Examples() map[cmd.CmdType][]kingkong.Example {
 }
 
 type ImageEntry struct {
-	Ref    types.ImageRef `field:",short" help:"Image reference, such as user/app:tag."`
+	Ref    types.ImageRef `field:",short,hyperlink" help:"Image reference, such as user/app:tag."`
 	Digest digest.Digest  `field:",short" help:"Content digest of the image."`
 
 	Namespace string `help:"First path segment of the reference, usually the organization."`
@@ -352,11 +356,7 @@ func (i ImageEntry) Raw() any {
 }
 
 func (i ImageEntry) Fields(ctx context.Context) ([]model.Field, error) {
-	result, err := model.FieldsFromStruct(i)
-	if err != nil {
-		return nil, err
-	}
-	return linkImageToConsole(ctx, result, i.Ref, i.Digest), nil
+	return fieldsOf(ctx, i)
 }
 
 func (ImageEntry) Examples() map[cmd.CmdType][]kingkong.Example {

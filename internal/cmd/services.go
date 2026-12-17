@@ -166,8 +166,8 @@ func (c *ServiceDeleteCmd) Run(ctx context.Context, stdio xstdio.Stdio, partitio
 }
 
 type ServiceGroup struct {
-	Metro LinkName[Metro] `field:"metro,short" create:"set,required" flag:"metro" help:"Metro to create in. Defaults to the profile's default metro." placeholder:"metro" example:"fra,sfo"`
-	Name  string          `mirror:"service_group.name" field:",short" create:"set" flag:"name" help:"Service group name. Generated when omitted." placeholder:"name"`
+	Metro LinkName[Metro] `json:"metro" field:"metro,short" create:"set,required" flag:"metro" help:"Metro to create in. Defaults to the profile's default metro." placeholder:"metro" example:"fra,sfo"`
+	Name  string          `mirror:"service_group.name" field:",short,hyperlink" create:"set" flag:"name" help:"Service group name. Generated when omitted." placeholder:"name"`
 	UUID  string          `mirror:"service_group.uuid" field:",long" help:"Unique identifier assigned at creation."`
 	Node  string          `mirror:"service_group.node" field:",long" create:"set" flag:"node" help:"Node to place the service group on." placeholder:"node"`
 
@@ -369,13 +369,7 @@ func (s ServiceGroup) Raw() any {
 
 func (s ServiceGroup) Fields(ctx context.Context) ([]model.Field, error) {
 	s.Metro = LinkName[Metro](defaultMetro(ctx, string(s.Metro)))
-	result, err := model.FieldsFromStruct(s)
-	if err != nil {
-		return nil, err
-	}
-	profile, _ := config.G(ctx).CurrentProfile()
-	result = linkToConsole(ctx, result, profile, "services", string(s.Metro), s.Name)
-	return result, nil
+	return fieldsOf(ctx, s)
 }
 
 func (ServiceGroup) List(ctx context.Context) ([]model.Model, error) {
@@ -712,4 +706,13 @@ func serviceGroupPatchSpec(path string, _ patchOp, value any) (platform.MutableS
 	default:
 		return zero, nil, nil
 	}
+}
+
+func (ServiceGroup) consolePath(k multimetro.Key) []string {
+	return []string{"services", k.Metro, k.Name}
+}
+
+func (s ServiceGroup) Hyperlink(ctx context.Context) string {
+	profile, _ := config.G(ctx).CurrentProfile()
+	return consoleLink(ctx, profile, s.consolePath(multimetro.Key{Metro: defaultMetro(ctx, string(s.Metro)), Name: s.Name})...)
 }

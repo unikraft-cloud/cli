@@ -49,9 +49,10 @@ Fields:
   host-path
   template
   timestamps, timestamps.created
-  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid
+  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid, attached-
+  to.*.link
   mounted-by, mounted-by.*, mounted-by.*.name, mounted-by.*.uuid, mounted-
-  by.*.read-only
+  by.*.link, mounted-by.*.read-only
   delete-lock
 
 Global flags:
@@ -106,9 +107,10 @@ Fields:
   host-path
   template
   timestamps, timestamps.created
-  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid
+  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid, attached-
+  to.*.link
   mounted-by, mounted-by.*, mounted-by.*.name, mounted-by.*.uuid, mounted-
-  by.*.read-only
+  by.*.link, mounted-by.*.read-only
   delete-lock
 
 Flags:
@@ -171,9 +173,10 @@ Fields:
   host-path
   template
   timestamps, timestamps.created
-  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid
+  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid, attached-
+  to.*.link
   mounted-by, mounted-by.*, mounted-by.*.name, mounted-by.*.uuid, mounted-
-  by.*.read-only
+  by.*.link, mounted-by.*.read-only
   delete-lock
 
 Flags:
@@ -240,9 +243,10 @@ Fields:
   host-path
   template
   timestamps, timestamps.created
-  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid
+  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid, attached-
+  to.*.link
   mounted-by, mounted-by.*, mounted-by.*.name, mounted-by.*.uuid, mounted-
-  by.*.read-only
+  by.*.link, mounted-by.*.read-only
   delete-lock
 
 Flags:
@@ -308,9 +312,10 @@ Fields:
   host-path
   template
   timestamps, timestamps.created
-  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid
+  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid, attached-
+  to.*.link
   mounted-by, mounted-by.*, mounted-by.*.name, mounted-by.*.uuid, mounted-
-  by.*.read-only
+  by.*.link, mounted-by.*.read-only
   delete-lock
 
 Flags:
@@ -602,9 +607,10 @@ Fields:
   host-path
   template
   timestamps, timestamps.created
-  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid
+  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid, attached-
+  to.*.link
   mounted-by, mounted-by.*, mounted-by.*.name, mounted-by.*.uuid, mounted-
-  by.*.read-only
+  by.*.link, mounted-by.*.read-only
   delete-lock
 
 Flags:
@@ -694,9 +700,10 @@ Fields:
   host-path
   template
   timestamps, timestamps.created
-  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid
+  attached-to, attached-to.*, attached-to.*.name, attached-to.*.uuid, attached-
+  to.*.link
   mounted-by, mounted-by.*, mounted-by.*.name, mounted-by.*.uuid, mounted-
-  by.*.read-only
+  by.*.link, mounted-by.*.read-only
   delete-lock
 
 Flags:

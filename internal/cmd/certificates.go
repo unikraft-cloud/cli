@@ -36,8 +36,8 @@ type CertificatesCmd struct {
 }
 
 type Certificate struct {
-	Metro LinkName[Metro] `field:"metro,short" create:"set,required" flag:"metro" help:"Metro to create in. Defaults to the profile's default metro." placeholder:"metro" example:"fra,sfo"`
-	Name  string          `mirror:"certificate.name" field:",short" create:"set" flag:"name" help:"Certificate name. Generated when omitted." placeholder:"name"`
+	Metro LinkName[Metro] `json:"metro" field:"metro,short" create:"set,required" flag:"metro" help:"Metro to create in. Defaults to the profile's default metro." placeholder:"metro" example:"fra,sfo"`
+	Name  string          `mirror:"certificate.name" field:",short,hyperlink" create:"set" flag:"name" help:"Certificate name. Generated when omitted." placeholder:"name"`
 	UUID  string          `mirror:"certificate.uuid" field:",long" help:"Unique identifier assigned at creation."`
 	Node  string          `mirror:"certificate.node" field:",long" create:"set" flag:"node" help:"Node to place the certificate on." placeholder:"node"`
 
@@ -80,13 +80,7 @@ func (c Certificate) Raw() any {
 
 func (c Certificate) Fields(ctx context.Context) ([]model.Field, error) {
 	c.Metro = LinkName[Metro](defaultMetro(ctx, string(c.Metro)))
-	result, err := model.FieldsFromStruct(c)
-	if err != nil {
-		return nil, err
-	}
-	profile, _ := config.G(ctx).CurrentProfile()
-	result = linkToConsole(ctx, result, profile, "certificates", string(c.Metro), c.Name)
-	return result, nil
+	return fieldsOf(ctx, c)
 }
 
 func (Certificate) List(ctx context.Context) ([]model.Model, error) {
@@ -380,4 +374,13 @@ func (Certificate) Examples() map[cmd.CmdType][]kingkong.Example {
 			},
 		},
 	}
+}
+
+func (Certificate) consolePath(k multimetro.Key) []string {
+	return []string{"certificates", k.Metro, k.Name}
+}
+
+func (c Certificate) Hyperlink(ctx context.Context) string {
+	profile, _ := config.G(ctx).CurrentProfile()
+	return consoleLink(ctx, profile, c.consolePath(multimetro.Key{Metro: defaultMetro(ctx, string(c.Metro)), Name: c.Name})...)
 }

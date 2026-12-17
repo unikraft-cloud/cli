@@ -104,14 +104,17 @@ resources:
 service:
   name:              my-service
   uuid:              a1b2c3d4-e5f6-7890-abcd-ef1234567890
+  link:
   domains:
   - fqdn:            example.unikraft.app
     certificate:
       name:
       uuid:
+      link:
 volumes:
 - name:              my-volume
   uuid:
+  link:
   at:                /data
   readonly:          true
 roms:
@@ -136,6 +139,7 @@ networks:
     instance:
       name:          my-router
       uuid:          inst-uuid-5678
+      link:
   autoconfig:
 - name:              my-instance-eth1
   uuid:              net-uuid-9abc
@@ -149,6 +153,7 @@ networks:
     instance:
       name:
       uuid:
+      link:
   autoconfig:
 gpus:
 - uuid:              gpu-uuid-1234
@@ -483,6 +488,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
         "verbosity": "long"
       },
       {
+        "name": "link",
+        "value": "",
+        "verbosity": "hidden"
+      },
+      {
         "name": "services",
         "verbosity": "invisible",
         "create": {
@@ -521,6 +531,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
                     "name": "uuid",
                     "value": "",
                     "verbosity": "long"
+                  },
+                  {
+                    "name": "link",
+                    "value": "",
+                    "verbosity": "hidden"
                   }
                 ],
                 "verbosity": "long"
@@ -549,6 +564,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
                   "name": "uuid",
                   "value": "",
                   "verbosity": "long"
+                },
+                {
+                  "name": "link",
+                  "value": "",
+                  "verbosity": "hidden"
                 }
               ],
               "verbosity": "long"
@@ -626,6 +646,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
             "verbosity": "long"
           },
           {
+            "name": "link",
+            "value": "",
+            "verbosity": "hidden"
+          },
+          {
             "name": "at",
             "value": "/data",
             "verbosity": "long"
@@ -664,6 +689,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
           "name": "uuid",
           "value": "",
           "verbosity": "long"
+        },
+        {
+          "name": "link",
+          "value": "",
+          "verbosity": "hidden"
         },
         {
           "name": "at",
@@ -958,6 +988,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
                     "name": "uuid",
                     "value": "inst-uuid-5678",
                     "verbosity": "long"
+                  },
+                  {
+                    "name": "link",
+                    "value": "",
+                    "verbosity": "hidden"
                   }
                 ],
                 "links": [
@@ -1042,6 +1077,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
                     "name": "uuid",
                     "value": "",
                     "verbosity": "long"
+                  },
+                  {
+                    "name": "link",
+                    "value": "",
+                    "verbosity": "hidden"
                   }
                 ],
                 "verbosity": "long"
@@ -1121,6 +1161,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
                   "name": "uuid",
                   "value": "",
                   "verbosity": "long"
+                },
+                {
+                  "name": "link",
+                  "value": "",
+                  "verbosity": "hidden"
                 }
               ],
               "verbosity": "long"

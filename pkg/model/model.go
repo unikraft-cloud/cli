@@ -86,6 +86,12 @@ type Link interface {
 	Link() (string, Key, bool)
 }
 
+// Hyperlinker is a model or a link that has a page to open.
+type Hyperlinker interface {
+	// Hyperlink returns the URL of the page, or "" when there is none.
+	Hyperlink(ctx context.Context) string
+}
+
 type Field struct {
 	// Name is the name of the field
 	Name string `json:"name"`
@@ -108,7 +114,12 @@ type Field struct {
 
 	// display settings
 	Verbosity FieldVerbosity `json:"verbosity"`
-	Hyperlink string         `json:"hyperlink,omitempty"`
+	// Hyperlinked marks the field that displays the model or link it is in,
+	// from the hyperlink option of the field tag.
+	Hyperlinked bool `json:"-"`
+	// IsHyperlinker marks a field whose value is a Hyperlinker, so that its
+	// subfields are not of the model or link that the field is in.
+	IsHyperlinker bool `json:"-"`
 	// KeepZero indicates the field's zero value is meaningful (e.g. "0B"
 	// free space) and should not be treated as empty/omittable the way an
 	// unset value normally is.
@@ -206,7 +217,6 @@ func (f Field) MarshalJSON() ([]byte, error) {
 		ElemMap   bool           `json:"elem_map,omitempty"`
 		Links     []linkJSON     `json:"links,omitempty"`
 		Verbosity FieldVerbosity `json:"verbosity"`
-		Hyperlink string         `json:"hyperlink,omitempty"`
 		Create    *Patch         `json:"create,omitempty"`
 		Edit      *Patch         `json:"edit,omitempty"`
 	}{
@@ -217,7 +227,6 @@ func (f Field) MarshalJSON() ([]byte, error) {
 		ElemMap:   f.ElemMap,
 		Links:     links,
 		Verbosity: f.Verbosity,
-		Hyperlink: f.Hyperlink,
 		Create:    f.Create,
 		Edit:      f.Edit,
 	})

@@ -173,6 +173,8 @@ func printKV(ctx context.Context, out io.Writer, specs []string, resources ...mo
 		return err
 	}
 
+	profile := lipgloss.Writer.Profile
+	color := profile != colorprofile.NoTTY && profile != colorprofile.Ascii
 	for i, fields := range resolved {
 		if i > 0 {
 			if _, err := fmt.Fprintln(out); err != nil {
@@ -180,14 +182,45 @@ func printKV(ctx context.Context, out io.Writer, specs []string, resources ...mo
 			}
 		}
 		fields = model.DedupeFields(fields)
-		if err := printKVFields(out, nil, fields, 0, 0); err != nil {
+		owner, _ := resources[i].(model.Hyperlinker)
+		if err := printKVFields(ctx, out, kvLinks{on: color, outer: owner}, nil, fields, 0, 0); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func printKVFields(out io.Writer, parent *model.Field, fields []model.Field, current int, indent int) error {
+// hyperlink wraps rendered in a link to the page of to, if it has one.
+func hyperlink(ctx context.Context, to model.Hyperlinker, rendered string) string {
+	if to == nil || rendered == "" {
+		return rendered
+	}
+	url := to.Hyperlink(ctx)
+	if url == "" {
+		return rendered
+	}
+	// TODO: use lipgloss styles when it supports hyperlinks
+	// https://github.com/charmbracelet/lipgloss/issues/220
+	return ansi.SetHyperlink(url) + rendered + ansi.ResetHyperlink()
+}
+
+type kvLinks struct {
+	on    bool
+	outer model.Hyperlinker
+}
+
+func (l kvLinks) of(field *model.Field) model.Hyperlinker {
+	if !l.on {
+		return nil
+	}
+	return field.Hyperlinker(l.outer)
+}
+
+func (l kvLinks) in(field *model.Field) kvLinks {
+	return kvLinks{on: l.on, outer: field.HyperlinkScope(l.outer)}
+}
+
+func printKVFields(ctx context.Context, out io.Writer, links kvLinks, parent *model.Field, fields []model.Field, current int, indent int) error {
 	for i, field := range fields {
 		var line bytes.Buffer
 		nextCurrent := 0
@@ -202,7 +235,7 @@ func printKVFields(out io.Writer, parent *model.Field, fields []model.Field, cur
 				if err != nil {
 					return err
 				}
-				line.WriteString(out)
+				line.WriteString(hyperlink(ctx, links.of(&field), out))
 				line.WriteString("\n")
 			}
 		} else {
@@ -212,7 +245,10 @@ func printKVFields(out io.Writer, parent *model.Field, fields []model.Field, cur
 				line.WriteString(strings.Repeat("  ", indent))
 			}
 			line.WriteString(field.Name + ":")
-			if err := printKVValue(&line, field.Value, nextIndent); err != nil {
+			link := func(s string) string {
+				return hyperlink(ctx, links.of(&field), s)
+			}
+			if err := printKVValue(&line, field.Value, nextIndent, link); err != nil {
 				return err
 			}
 		}
@@ -221,7 +257,7 @@ func printKVFields(out io.Writer, parent *model.Field, fields []model.Field, cur
 		}
 
 		if field.Value == nil {
-			if err := printKVFields(out, &field, field.Subfields, nextCurrent, nextIndent); err != nil {
+			if err := printKVFields(ctx, out, links.in(&field), &field, field.Subfields, nextCurrent, nextIndent); err != nil {
 				return err
 			}
 		}
@@ -229,7 +265,7 @@ func printKVFields(out io.Writer, parent *model.Field, fields []model.Field, cur
 	return nil
 }
 
-func printKVValue(out io.Writer, v any, indent int) error {
+func printKVValue(out io.Writer, v any, indent int, link func(string) string) error {
 	if v == nil {
 		_, err := fmt.Fprintln(out)
 		return err
@@ -256,7 +292,7 @@ func printKVValue(out io.Writer, v any, indent int) error {
 		if err != nil {
 			return err
 		}
-		_, err = fmt.Fprintf(out, " %s\n", line)
+		_, err = fmt.Fprintf(out, " %s\n", link(line))
 		return err
 	}
 }
@@ -315,10 +351,14 @@ func printTable(ctx context.Context, out io.Writer, fieldSpecs []string, base mo
 		return err
 	}
 
-	for _, res := range resolved {
+	for i, res := range resolved {
 		fields, err := res.Fields(ctx)
 		if err != nil {
 			return err
+		}
+		var owner model.Hyperlinker
+		if color {
+			owner, _ = resources[i].(model.Hyperlinker)
 		}
 
 		firstCol := true
@@ -336,12 +376,8 @@ func printTable(ctx context.Context, out io.Writer, fieldSpecs []string, base mo
 			}
 			firstCol = false
 
-			fields := model.GetFieldByPath(fields, path)
-			for i := range fields {
-				fields[i] = model.PruneFields(fields[i])
-			}
 			fieldIdx := -1
-			for _, field := range model.IterFields(fields) {
+			for field, link := range model.IterHyperlinks(owner, fields, path) {
 				if field.Value == nil {
 					continue
 				}
@@ -366,12 +402,8 @@ func printTable(ctx context.Context, out io.Writer, fieldSpecs []string, base mo
 					}
 				}
 
-				if field.Hyperlink != "" {
-					// TODO: use lipgloss styles when it supports hyperlinks
-					// https://github.com/charmbracelet/lipgloss/issues/220
-					if color {
-						rendered = ansi.SetHyperlink(field.Hyperlink) + rendered + ansi.ResetHyperlink()
-					}
+				if color {
+					rendered = hyperlink(ctx, link, rendered)
 				}
 				_, err = fmt.Fprint(out, rendered)
 				if err != nil {

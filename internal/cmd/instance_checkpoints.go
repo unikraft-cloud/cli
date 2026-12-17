@@ -40,10 +40,10 @@ type InstanceCheckpointsCmd struct {
 }
 
 type InstanceCheckpoint struct {
-	MetroName LinkName[Metro] `mirror:"metro.name" field:"metro,short" help:"Metro the checkpoint is in."`
-	Name      string          `mirror:"instance.name" field:",short" help:"Checkpoint name, unique per metro."`
-	UUID      string          `mirror:"instance.uuid" field:",long" help:"Unique identifier assigned at creation."`
-	Node      string          `mirror:"instance.node" field:",long" help:"Node the checkpoint is on."`
+	Metro LinkName[Metro] `json:"metro" field:"metro,short" help:"Metro the checkpoint is in."`
+	Name  string          `mirror:"instance.name" field:",short,hyperlink" help:"Checkpoint name, unique per metro."`
+	UUID  string          `mirror:"instance.uuid" field:",long" help:"Unique identifier assigned at creation."`
+	Node  string          `mirror:"instance.node" field:",long" help:"Node the checkpoint is on."`
 
 	Tags        []string          `mirror:"instance.tags" field:",long" edit:"set,add,del" flag:"tag" sep:"none" help:"Tags for grouping and filtering: up to 16, each 1 to 256 characters of letters, digits and -+_.:=. Not visible to the guest." placeholder:"tag" example:"env-dev"`
 	Annotations map[string]string `mirror:"instance.annotations" field:",long" help:"Key-value metadata: up to 256 entries with Kubernetes-style [prefix/]name keys. Unlike tags, annotations reach the guest in its start data."`
@@ -92,7 +92,6 @@ type InstanceCheckpoint struct {
 	InstanceRef string `field:"instance,invisible,valueless" create:"set,required" flag-arg:"instance" completion-predictor:"resource-key-instance" help:"Running or stopped instance to checkpoint, by name or UUID. The source keeps running and the checkpoint waits for its snapshot."`
 
 	Instance platform.Instance `field:"-" json:"instance"`
-	Metro    *config.Metro     `field:"-" json:"metro"`
 	Profile  *config.Profile   `field:"-" json:"profile"`
 
 	key multimetro.Key
@@ -114,13 +113,7 @@ func (i InstanceCheckpoint) Raw() any {
 }
 
 func (i InstanceCheckpoint) Fields(ctx context.Context) ([]model.Field, error) {
-	result, err := model.FieldsFromStruct(i)
-	if err != nil {
-		return nil, err
-	}
-	profile, _ := config.G(ctx).CurrentProfile()
-	result = linkToConsole(ctx, result, profile, "instances", "checkpoints", string(i.MetroName), i.Name)
-	return result, nil
+	return fieldsOf(ctx, i)
 }
 
 func (InstanceCheckpoint) List(ctx context.Context) ([]model.Model, error) {
@@ -212,7 +205,7 @@ func (InstanceCheckpoint) load(ref *group.Ref, instance platform.Instance, metro
 
 	result := InstanceCheckpoint{
 		Instance: instance,
-		Metro:    metro,
+		Metro:    LinkName[Metro](metro.Name),
 		Profile:  profile,
 		key:      multimetro.Key(*ref),
 	}
@@ -512,4 +505,13 @@ func (cmd InstanceCheckpointHistoryCmd) Examples() []kingkong.Example {
 func (c *InstanceCheckpointHistoryCmd) Run(ctx context.Context, stdio xstdio.Stdio) error {
 	found, err := InstanceCheckpoint{}.Get(ctx, c.Targets)
 	return runInstanceHistory(ctx, stdio, c.InstanceHistoryOpts, c.Targets, found, err)
+}
+
+func (InstanceCheckpoint) consolePath(k multimetro.Key) []string {
+	return []string{"instances", "checkpoints", k.Metro, k.Name}
+}
+
+func (i InstanceCheckpoint) Hyperlink(ctx context.Context) string {
+	profile, _ := config.G(ctx).CurrentProfile()
+	return consoleLink(ctx, profile, i.consolePath(multimetro.Key{Metro: string(i.Metro), Name: i.Name})...)
 }

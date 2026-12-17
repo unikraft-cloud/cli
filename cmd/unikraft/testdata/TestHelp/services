@@ -31,8 +31,9 @@ Fields:
   autokill, autokill.time
   timestamps, timestamps.created
   domains, domains.*, domains.*.fqdn, domains.*.certificate,
-  domains.*.certificate.name, domains.*.certificate.uuid
-  instances, instances.*, instances.*.name, instances.*.uuid
+  domains.*.certificate.name, domains.*.certificate.uuid,
+  domains.*.certificate.link
+  instances, instances.*, instances.*.name, instances.*.uuid, instances.*.link
   services, services.*, services.*.source, services.*.destination,
   services.*.protocol, services.*.ip, services.*.handlers
 
@@ -82,8 +83,9 @@ Fields:
   autokill, autokill.time
   timestamps, timestamps.created
   domains, domains.*, domains.*.fqdn, domains.*.certificate,
-  domains.*.certificate.name, domains.*.certificate.uuid
-  instances, instances.*, instances.*.name, instances.*.uuid
+  domains.*.certificate.name, domains.*.certificate.uuid,
+  domains.*.certificate.link
+  instances, instances.*, instances.*.name, instances.*.uuid, instances.*.link
   services, services.*, services.*.source, services.*.destination,
   services.*.protocol, services.*.ip, services.*.handlers
 
@@ -141,8 +143,9 @@ Fields:
   autokill, autokill.time
   timestamps, timestamps.created
   domains, domains.*, domains.*.fqdn, domains.*.certificate,
-  domains.*.certificate.name, domains.*.certificate.uuid
-  instances, instances.*, instances.*.name, instances.*.uuid
+  domains.*.certificate.name, domains.*.certificate.uuid,
+  domains.*.certificate.link
+  instances, instances.*, instances.*.name, instances.*.uuid, instances.*.link
   services, services.*, services.*.source, services.*.destination,
   services.*.protocol, services.*.ip, services.*.handlers
 
@@ -204,8 +207,9 @@ Fields:
   autokill, autokill.time
   timestamps, timestamps.created
   domains, domains.*, domains.*.fqdn, domains.*.certificate,
-  domains.*.certificate.name, domains.*.certificate.uuid
-  instances, instances.*, instances.*.name, instances.*.uuid
+  domains.*.certificate.name, domains.*.certificate.uuid,
+  domains.*.certificate.link
+  instances, instances.*, instances.*.name, instances.*.uuid, instances.*.link
   services, services.*, services.*.source, services.*.destination,
   services.*.protocol, services.*.ip, services.*.handlers
 
@@ -273,8 +277,9 @@ Fields:
   autokill, autokill.time
   timestamps, timestamps.created
   domains, domains.*, domains.*.fqdn, domains.*.certificate,
-  domains.*.certificate.name, domains.*.certificate.uuid
-  instances, instances.*, instances.*.name, instances.*.uuid
+  domains.*.certificate.name, domains.*.certificate.uuid,
+  domains.*.certificate.link
+  instances, instances.*, instances.*.name, instances.*.uuid, instances.*.link
   services, services.*, services.*.source, services.*.destination,
   services.*.protocol, services.*.ip, services.*.handlers
 
@@ -373,8 +378,9 @@ Fields:
   autokill, autokill.time
   timestamps, timestamps.created
   domains, domains.*, domains.*.fqdn, domains.*.certificate,
-  domains.*.certificate.name, domains.*.certificate.uuid
-  instances, instances.*, instances.*.name, instances.*.uuid
+  domains.*.certificate.name, domains.*.certificate.uuid,
+  domains.*.certificate.link
+  instances, instances.*, instances.*.name, instances.*.uuid, instances.*.link
   services, services.*, services.*.source, services.*.destination,
   services.*.protocol, services.*.ip, services.*.handlers
 
@@ -476,8 +482,9 @@ Fields:
   autokill, autokill.time
   timestamps, timestamps.created
   domains, domains.*, domains.*.fqdn, domains.*.certificate,
-  domains.*.certificate.name, domains.*.certificate.uuid
-  instances, instances.*, instances.*.name, instances.*.uuid
+  domains.*.certificate.name, domains.*.certificate.uuid,
+  domains.*.certificate.link
+  instances, instances.*, instances.*.name, instances.*.uuid, instances.*.link
   services, services.*, services.*.source, services.*.destination,
   services.*.protocol, services.*.ip, services.*.handlers
 

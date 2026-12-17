@@ -43,6 +43,7 @@ domains:
   certificate:
     name:
     uuid:
+    link:
 instances:
 services:
 - source:      443
@@ -197,6 +198,11 @@ fra    my-service  true       never    example.unikraft.app  443     8080       
                 "name": "uuid",
                 "value": "",
                 "verbosity": "long"
+              },
+              {
+                "name": "link",
+                "value": "",
+                "verbosity": "hidden"
               }
             ],
             "verbosity": "long"
@@ -225,6 +231,11 @@ fra    my-service  true       never    example.unikraft.app  443     8080       
               "name": "uuid",
               "value": "",
               "verbosity": "long"
+            },
+            {
+              "name": "link",
+              "value": "",
+              "verbosity": "hidden"
             }
           ],
           "verbosity": "long"
@@ -264,6 +275,11 @@ fra    my-service  true       never    example.unikraft.app  443     8080       
           "name": "uuid",
           "value": "",
           "verbosity": "long"
+        },
+        {
+          "name": "link",
+          "value": "",
+          "verbosity": "hidden"
         }
       ],
       "verbosity": "long"

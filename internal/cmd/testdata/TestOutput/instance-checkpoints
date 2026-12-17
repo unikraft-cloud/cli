@@ -57,6 +57,7 @@ resources:
 volumes:
 - name:             my-volume
   uuid:
+  link:
   at:               /data
   readonly:         true
 snapshot:
@@ -248,6 +249,11 @@ fra    my-checkpoint  checkpoint  nginx  ["arg1", "arg2"]  256MiB  2      never
             "verbosity": "long"
           },
           {
+            "name": "link",
+            "value": "",
+            "verbosity": "hidden"
+          },
+          {
             "name": "at",
             "value": "/data",
             "verbosity": "long"
@@ -279,6 +285,11 @@ fra    my-checkpoint  checkpoint  nginx  ["arg1", "arg2"]  256MiB  2      never
           "name": "uuid",
           "value": "",
           "verbosity": "long"
+        },
+        {
+          "name": "link",
+          "value": "",
+          "verbosity": "hidden"
         },
         {
           "name": "at",

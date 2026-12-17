@@ -191,8 +191,8 @@ func (c *VolumesCloneCmd) Run(ctx context.Context, stdio xstdio.Stdio, partition
 }
 
 type Volume struct {
-	Metro LinkName[Metro] `field:"metro,short" create:"set,required" flag:"metro" help:"Metro to create in. Defaults to the profile's default metro." placeholder:"metro" example:"fra,sfo"`
-	Name  string          `mirror:"volume.name" field:",short" create:"set" flag:"name" short:"n" help:"Volume name, unique per metro among volumes and volume templates. Generated when omitted." placeholder:"name"`
+	Metro LinkName[Metro] `json:"metro" field:"metro,short" create:"set,required" flag:"metro" help:"Metro to create in. Defaults to the profile's default metro." placeholder:"metro" example:"fra,sfo"`
+	Name  string          `mirror:"volume.name" field:",short,hyperlink" create:"set" flag:"name" short:"n" help:"Volume name, unique per metro among volumes and volume templates. Generated when omitted." placeholder:"name"`
 	UUID  string          `mirror:"volume.uuid" field:",long" help:"Unique identifier assigned at creation."`
 	Node  string          `mirror:"volume.node" field:",long" create:"set" flag:"node" help:"Node to place the volume on." placeholder:"node"`
 
@@ -246,13 +246,7 @@ func (i Volume) Raw() any {
 
 func (i Volume) Fields(ctx context.Context) ([]model.Field, error) {
 	i.Metro = LinkName[Metro](defaultMetro(ctx, string(i.Metro)))
-	result, err := model.FieldsFromStruct(i)
-	if err != nil {
-		return nil, err
-	}
-	profile, _ := config.G(ctx).CurrentProfile()
-	result = linkToConsole(ctx, result, profile, "volumes", string(i.Metro), i.Name)
-	return result, nil
+	return fieldsOf(ctx, i)
 }
 
 func (Volume) List(ctx context.Context) ([]model.Model, error) {
@@ -671,4 +665,13 @@ func (VolumeImportCmd) Examples() []kingkong.Example {
 			Commands:    []string{"unikraft volume import my-volume --source ./Dockerfile"},
 		},
 	}
+}
+
+func (Volume) consolePath(k multimetro.Key) []string {
+	return []string{"volumes", k.Metro, k.Name}
+}
+
+func (i Volume) Hyperlink(ctx context.Context) string {
+	profile, _ := config.G(ctx).CurrentProfile()
+	return consoleLink(ctx, profile, i.consolePath(multimetro.Key{Metro: defaultMetro(ctx, string(i.Metro)), Name: i.Name})...)
 }
