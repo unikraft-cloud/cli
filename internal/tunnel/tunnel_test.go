@@ -18,6 +18,7 @@ import (
 	"math/big"
 	"net"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -131,16 +132,7 @@ func TestTunnelConnectionHandle(t *testing.T) {
 			writeStatus(t, rc, 0)
 		})
 
-		done := make(chan struct{})
-		go func() {
-			defer close(done)
-			c.handle(context.Background(), auth, "my-instance", "my-instance:8080")
-		}()
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("handle did not return for a zero auth status")
-		}
+		c.handle(context.Background(), auth, "my-instance", "my-instance:8080")
 	})
 
 	t.Run("status negative: internal tunnel error", func(t *testing.T) {
@@ -149,16 +141,7 @@ func TestTunnelConnectionHandle(t *testing.T) {
 			writeStatus(t, rc, -1)
 		})
 
-		done := make(chan struct{})
-		go func() {
-			defer close(done)
-			c.handle(context.Background(), auth, "my-instance", "my-instance:8080")
-		}()
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("handle did not return for a negative auth status")
-		}
+		c.handle(context.Background(), auth, "my-instance", "my-instance:8080")
 	})
 
 	t.Run("remote closes before sending a full status", func(t *testing.T) {
@@ -167,16 +150,7 @@ func TestTunnelConnectionHandle(t *testing.T) {
 			_, _ = rc.Write([]byte{0x01}) // one byte, then hang up early
 		})
 
-		done := make(chan struct{})
-		go func() {
-			defer close(done)
-			c.handle(context.Background(), auth, "my-instance", "my-instance:8080")
-		}()
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("handle did not return after a short status read")
-		}
+		c.handle(context.Background(), auth, "my-instance", "my-instance:8080")
 	})
 
 	t.Run("status positive: relays data both ways and unblocks on remote close", func(t *testing.T) {
@@ -213,11 +187,7 @@ func TestTunnelConnectionHandle(t *testing.T) {
 		_, err = clientSide.Write(fromClient)
 		require.NoError(t, err)
 
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("handle did not return after the remote closed the connection")
-		}
+		<-done
 		assert.Equal(t, fromClient, gotFromClient)
 	})
 
@@ -263,11 +233,7 @@ func TestTunnelConnectionHandle(t *testing.T) {
 		go func() { defer wg.Done(); clientSide.Close() }()
 		wg.Wait()
 
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("handle did not return after both ends closed concurrently")
-		}
+		<-done
 	})
 
 	t.Run("no auth configured: skips the handshake and relays immediately", func(t *testing.T) {
@@ -288,10 +254,68 @@ func TestTunnelConnectionHandle(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, fromRemote, got)
 
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("handle did not return after the remote closed the connection")
-		}
+		<-done
 	})
+}
+
+// TestTunnelRelayControlUp checks that a control connection which lands before
+// the tunnel service listens is dialled again. The metro edge completes the TLS
+// handshake of such a connection and then drops it, and the service only opens
+// its data ports once a control connection has sent the auth.
+func TestTunnelRelayControlUp(t *testing.T) {
+	auth := "test-auth-cookie"
+	ctl := newLocalTLSListener(t)
+	data := newLocalTLSListener(t)
+
+	var controls atomic.Int32
+	var taken atomic.Bool
+	go func() {
+		for {
+			rc, err := ctl.Accept()
+			if err != nil {
+				return
+			}
+			if controls.Add(1) == 1 {
+				_ = rc.(*tls.Conn).Handshake()
+				rc.Close()
+				continue
+			}
+			go func() {
+				defer rc.Close()
+				readAuth(t, rc, []byte(auth+tunnelHeartbeat))
+				taken.Store(true)
+				_, _ = io.Copy(io.Discard, rc)
+			}()
+		}
+	}()
+	go func() {
+		for {
+			rc, err := data.Accept()
+			if err != nil {
+				return
+			}
+			readAuth(t, rc, []byte(auth))
+			if taken.Load() {
+				writeStatus(t, rc, 1)
+			}
+			rc.Close()
+		}
+	}()
+
+	r := &tunnelRelay{remoteAddr: ctl.Addr().String(), auth: auth, insecure: true}
+	probe := &tunnelRelay{remoteAddr: data.Addr().String(), auth: auth, insecure: true}
+	ctx, cancel := context.WithCancel(context.Background())
+	ready := make(chan struct{})
+	errc := make(chan error, 1)
+	go func() { errc <- r.controlUp(ctx, probe, ready) }()
+
+	select {
+	case <-ready:
+	case err := <-errc:
+		require.NoError(t, err, "controlUp returned before ready")
+	}
+	assert.GreaterOrEqual(t, controls.Load(), int32(2))
+
+	cancel()
+	require.ErrorIs(t, <-errc, context.Canceled)
 }

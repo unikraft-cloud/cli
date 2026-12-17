@@ -7,6 +7,7 @@ package tunnel
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -15,6 +16,8 @@ import (
 	"net"
 	"sync"
 	"time"
+
+	"github.com/cenkalti/backoff/v5"
 
 	"unikraft.com/x/log"
 )
@@ -32,7 +35,12 @@ type tunnelRelay struct {
 	insecure       bool
 }
 
-const tunnelHeartbeat = "\xf0\x9f\x91\x8b\xf0\x9f\x90\x92\x00"
+const (
+	tunnelHeartbeat = "\xf0\x9f\x91\x8b\xf0\x9f\x90\x92\x00"
+
+	tunnelReadyTimeout = time.Minute
+	tunnelProbeTimeout = 15 * time.Second
+)
 
 var (
 	tunnelNoNetTimeout       = time.Time{}
@@ -76,12 +84,36 @@ func (r *tunnelRelay) up(ctx context.Context) error {
 	}
 }
 
-// controlUp dials the remote control port, signals ready, then sends periodic
-// heartbeats to keep the tunnel service alive.
-func (r *tunnelRelay) controlUp(ctx context.Context, ready chan struct{}) error {
-	rc, err := r.dialRemote(ctx)
+// controlUp dials the remote control port until the tunnel service takes it,
+// signals ready, then sends periodic heartbeats to keep the tunnel service
+// alive.
+func (r *tunnelRelay) controlUp(ctx context.Context, probe *tunnelRelay, ready chan struct{}) error {
+	readyCtx, cancel := context.WithTimeoutCause(ctx, tunnelReadyTimeout,
+		fmt.Errorf("the tunnel service did not take the control connection in %s", tunnelReadyTimeout))
+	defer cancel()
+	b := backoff.NewExponentialBackOff()
+	b.InitialInterval = 100 * time.Millisecond
+	b.MaxInterval = time.Second
+	rc, err := backoff.Retry(readyCtx, func() (net.Conn, error) {
+		conn, err := r.dialRemote(readyCtx)
+		if err != nil {
+			return nil, backoff.Permanent(err)
+		}
+		// Send auth and initial heartbeat. A lost connection shows in the probe.
+		_, _ = io.CopyN(conn, bytes.NewReader([]byte(r.auth+tunnelHeartbeat)), int64(len(r.auth)+len(tunnelHeartbeat)))
+		ok, err := probe.answers(readyCtx)
+		if ok {
+			return conn, nil
+		}
+		conn.Close()
+		if err != nil {
+			return nil, backoff.Permanent(err)
+		}
+		log.G(ctx).Debug().Msg("the tunnel service is not ready yet, retrying")
+		return nil, errors.New("the tunnel service did not answer")
+	}, backoff.WithBackOff(b))
 	if err != nil {
-		return err
+		return cmp.Or(context.Cause(readyCtx), err)
 	}
 	stop := context.AfterFunc(ctx, func() { rc.Close() })
 	defer func() {
@@ -91,11 +123,6 @@ func (r *tunnelRelay) controlUp(ctx context.Context, ready chan struct{}) error 
 
 	ready <- struct{}{} // signal that the control connection is established
 
-	// Send auth and initial heartbeat.
-	_, err = io.CopyN(rc, bytes.NewReader([]byte(r.auth+tunnelHeartbeat)), int64(len(r.auth)+len(tunnelHeartbeat)))
-	if err != nil {
-		return err
-	}
 	// Send a heartbeat every minute to keep the connection alive.
 	for {
 		select {
@@ -108,6 +135,28 @@ func (r *tunnelRelay) controlUp(ctx context.Context, ready chan struct{}) error 
 			return err
 		}
 	}
+}
+
+// answers tells whether the tunnel service answers a connection to r with its
+// 2-byte status. The service then connects to the target, and closes that
+// connection with this one.
+func (r *tunnelRelay) answers(ctx context.Context) (bool, error) {
+	rc, err := r.dialRemote(ctx)
+	if err != nil {
+		return false, err
+	}
+	stop := context.AfterFunc(ctx, func() { rc.Close() })
+	defer func() {
+		stop()
+		rc.Close()
+	}()
+
+	_ = rc.SetDeadline(time.Now().Add(tunnelProbeTimeout))
+	if _, err := rc.Write([]byte(r.auth)); err != nil {
+		return false, nil
+	}
+	_, err = io.ReadFull(rc, make([]byte, 2))
+	return err == nil, nil
 }
 
 func (r *tunnelRelay) dialRemote(ctx context.Context) (net.Conn, error) {
