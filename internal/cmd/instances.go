@@ -6,12 +6,13 @@
 package cmd
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"encoding"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -22,7 +23,6 @@ import (
 	"strings"
 
 	"github.com/MakeNowJust/heredoc"
-	"github.com/go-json-experiment/json/jsontext"
 
 	"unikraft.com/cloud/sdk/platform"
 	"unikraft.com/cloud/sdk/platform/group"
@@ -216,30 +216,27 @@ func (m InstanceMemory) MarshalText() ([]byte, error) {
 	return m.Current.MarshalText()
 }
 
-func (m InstanceMemory) MarshalJSON() ([]byte, error) {
+func (m InstanceMemory) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type memory InstanceMemory
-	return json.Marshal(memory(m))
+	return jsonv2.MarshalEncode(enc, memory(m))
 }
 
-// UnmarshalJSON reads {"current": ...} or just the current value. Min and
+// UnmarshalJSONFrom reads {"current": ...} or just the current value. Min and
 // max are left to their own fields, which only create can set.
-func (m *InstanceMemory) UnmarshalJSON(data []byte) error {
-	switch {
-	case len(data) != 0 && data[0] == '{':
+func (m *InstanceMemory) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	*m = InstanceMemory{}
+	switch dec.PeekKind() {
+	case '{':
 		type memory InstanceMemory
-		*m = InstanceMemory{}
-		dec := json.NewDecoder(bytes.NewReader(data))
-		dec.DisallowUnknownFields()
-		return dec.Decode((*memory)(m))
-	case len(data) != 0 && data[0] == '"':
+		return jsonv2.UnmarshalDecode(dec, (*memory)(m), jsonv2.RejectUnknownMembers(true))
+	case '"':
 		var text string
-		if err := json.Unmarshal(data, &text); err != nil {
+		if err := jsonv2.UnmarshalDecode(dec, &text); err != nil {
 			return err
 		}
 		return m.UnmarshalText([]byte(text))
 	}
-	*m = InstanceMemory{}
-	return json.Unmarshal(data, &m.Current)
+	return jsonv2.UnmarshalDecode(dec, &m.Current)
 }
 
 func (m *InstanceMemory) UnmarshalText(text []byte) error {
@@ -263,30 +260,27 @@ func (v InstanceVCPUs) MarshalText() ([]byte, error) {
 	return []byte(strconv.Itoa(v.Current)), nil
 }
 
-func (v InstanceVCPUs) MarshalJSON() ([]byte, error) {
+func (v InstanceVCPUs) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type vcpus InstanceVCPUs
-	return json.Marshal(vcpus(v))
+	return jsonv2.MarshalEncode(enc, vcpus(v))
 }
 
-// UnmarshalJSON reads {"current": ...} or just the current value. Min and
+// UnmarshalJSONFrom reads {"current": ...} or just the current value. Min and
 // max are left to their own fields, which only create can set.
-func (v *InstanceVCPUs) UnmarshalJSON(data []byte) error {
-	switch {
-	case len(data) != 0 && data[0] == '{':
+func (v *InstanceVCPUs) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	*v = InstanceVCPUs{}
+	switch dec.PeekKind() {
+	case '{':
 		type vcpus InstanceVCPUs
-		*v = InstanceVCPUs{}
-		dec := json.NewDecoder(bytes.NewReader(data))
-		dec.DisallowUnknownFields()
-		return dec.Decode((*vcpus)(v))
-	case len(data) != 0 && data[0] == '"':
+		return jsonv2.UnmarshalDecode(dec, (*vcpus)(v), jsonv2.RejectUnknownMembers(true))
+	case '"':
 		var text string
-		if err := json.Unmarshal(data, &text); err != nil {
+		if err := jsonv2.UnmarshalDecode(dec, &text); err != nil {
 			return err
 		}
 		return v.UnmarshalText([]byte(text))
 	}
-	*v = InstanceVCPUs{}
-	return json.Unmarshal(data, &v.Current)
+	return jsonv2.UnmarshalDecode(dec, &v.Current)
 }
 
 func (v *InstanceVCPUs) UnmarshalText(text []byte) error {
@@ -387,14 +381,14 @@ func (i InstanceService) MarshalText() ([]byte, error) {
 	return FormatLink(i.Link)
 }
 
-// MarshalJSON outputs the struct form (not the short text form).
+// MarshalJSONTo outputs the struct form (not the short text form).
 // This takes precedence over MarshalText for JSON/YAML serialization.
 func (i InstanceService) MarshalJSON() ([]byte, error) {
 	type instanceServiceJSON InstanceService // alias to avoid recursion
 	return json.Marshal(instanceServiceJSON(i))
 }
 
-// UnmarshalJSON parses both the struct form and the short text form.
+// UnmarshalJSONFrom parses both the struct form and the short text form.
 // This takes precedence over UnmarshalText for JSON/YAML deserialization.
 func (i *InstanceService) UnmarshalJSON(data []byte) error {
 	if len(data) != 0 && data[0] == '"' {
@@ -447,25 +441,25 @@ func (v *InstanceVolume) MarshalText() ([]byte, error) {
 	return []byte(strings.Join(parts, ":")), nil
 }
 
-// MarshalJSON outputs the struct form (not the short text form).
+// MarshalJSONTo outputs the struct form (not the short text form).
 // This takes precedence over MarshalText for JSON/YAML serialization.
-func (v *InstanceVolume) MarshalJSON() ([]byte, error) {
+func (v *InstanceVolume) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type volumeJSON InstanceVolume // alias to avoid recursion
-	return json.Marshal((*volumeJSON)(v))
+	return jsonv2.MarshalEncode(enc, (*volumeJSON)(v))
 }
 
-// UnmarshalJSON parses both the struct form and the short text form.
+// UnmarshalJSONFrom parses both the struct form and the short text form.
 // This takes precedence over UnmarshalText for JSON/YAML deserialization.
-func (v *InstanceVolume) UnmarshalJSON(data []byte) error {
-	if len(data) != 0 && data[0] == '"' {
+func (v *InstanceVolume) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	if dec.PeekKind() == '"' {
 		var text string
-		if err := json.Unmarshal(data, &text); err != nil {
+		if err := jsonv2.UnmarshalDecode(dec, &text); err != nil {
 			return err
 		}
 		return v.UnmarshalText([]byte(text))
 	}
-	type volumeJSON InstanceVolume // alias to avoid recursion
-	return json.Unmarshal(data, (*volumeJSON)(v))
+	type volumeJSON InstanceVolume
+	return jsonv2.UnmarshalDecode(dec, (*volumeJSON)(v))
 }
 
 func (v *InstanceVolume) UnmarshalText(data []byte) error {
@@ -744,16 +738,16 @@ func (s *InstanceScaleToZero) UnmarshalText(data []byte) error {
 	return nil
 }
 
-func (s *InstanceScaleToZero) UnmarshalJSON(data []byte) error {
-	if len(data) != 0 && data[0] == '"' {
+func (s *InstanceScaleToZero) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	if dec.PeekKind() == '"' {
 		var text string
-		if err := json.Unmarshal(data, &text); err != nil {
+		if err := jsonv2.UnmarshalDecode(dec, &text); err != nil {
 			return err
 		}
 		return s.UnmarshalText([]byte(text))
 	}
 	type scaleToZeroJSON InstanceScaleToZero
-	return json.Unmarshal(data, (*scaleToZeroJSON)(s))
+	return jsonv2.UnmarshalDecode(dec, (*scaleToZeroJSON)(s))
 }
 
 func (s InstanceScaleToZero) MarshalText() ([]byte, error) {
@@ -773,9 +767,9 @@ func (s InstanceScaleToZero) MarshalText() ([]byte, error) {
 	return []byte(strings.Join(parts, ",")), nil
 }
 
-func (s InstanceScaleToZero) MarshalJSON() ([]byte, error) {
+func (s InstanceScaleToZero) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type scaleToZeroJSON InstanceScaleToZero
-	return json.Marshal(scaleToZeroJSON(s))
+	return jsonv2.MarshalEncode(enc, scaleToZeroJSON(s))
 }
 
 type InstanceAutokill struct {
@@ -793,16 +787,16 @@ func (a *InstanceAutokill) UnmarshalText(data []byte) error {
 	return nil
 }
 
-func (a *InstanceAutokill) UnmarshalJSON(data []byte) error {
-	if len(data) != 0 && data[0] == '"' {
+func (a *InstanceAutokill) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	if dec.PeekKind() == '"' {
 		var text string
-		if err := json.Unmarshal(data, &text); err != nil {
+		if err := jsonv2.UnmarshalDecode(dec, &text); err != nil {
 			return err
 		}
 		return a.UnmarshalText([]byte(text))
 	}
 	type autokillJSON InstanceAutokill
-	return json.Unmarshal(data, (*autokillJSON)(a))
+	return jsonv2.UnmarshalDecode(dec, (*autokillJSON)(a))
 }
 
 func (a InstanceAutokill) MarshalText() ([]byte, error) {
@@ -816,9 +810,9 @@ func (a InstanceAutokill) MarshalText() ([]byte, error) {
 	return []byte(strings.Join(parts, ",")), nil
 }
 
-func (a InstanceAutokill) MarshalJSON() ([]byte, error) {
+func (a InstanceAutokill) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type autokillJSON InstanceAutokill
-	return json.Marshal(autokillJSON(a))
+	return jsonv2.MarshalEncode(enc, autokillJSON(a))
 }
 
 // Autokill is the time-only form of autokill used by service groups and
@@ -837,16 +831,16 @@ func (a *Autokill) UnmarshalText(data []byte) error {
 	return nil
 }
 
-func (a *Autokill) UnmarshalJSON(data []byte) error {
-	if len(data) != 0 && data[0] == '"' {
+func (a *Autokill) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	if dec.PeekKind() == '"' {
 		var text string
-		if err := json.Unmarshal(data, &text); err != nil {
+		if err := jsonv2.UnmarshalDecode(dec, &text); err != nil {
 			return err
 		}
 		return a.UnmarshalText([]byte(text))
 	}
 	type autokillJSON Autokill
-	return json.Unmarshal(data, (*autokillJSON)(a))
+	return jsonv2.UnmarshalDecode(dec, (*autokillJSON)(a))
 }
 
 func (a Autokill) MarshalText() ([]byte, error) {
@@ -856,9 +850,9 @@ func (a Autokill) MarshalText() ([]byte, error) {
 	return []byte("time=" + exactText(a.TimeMs)), nil
 }
 
-func (a Autokill) MarshalJSON() ([]byte, error) {
+func (a Autokill) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type autokillJSON Autokill
-	return json.Marshal(autokillJSON(a))
+	return jsonv2.MarshalEncode(enc, autokillJSON(a))
 }
 
 // exactText gives the text of v, which unlike its String isn't rounded.

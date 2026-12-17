@@ -7,6 +7,7 @@ package patch
 
 import (
 	"context"
+	"encoding"
 	"fmt"
 	"testing"
 
@@ -15,6 +16,7 @@ import (
 
 	modelt "unikraft.com/cli/internal/model/testing"
 	"unikraft.com/cli/pkg/model"
+	"unikraft.com/cli/pkg/types"
 )
 
 // mockModel implements a simple test resource for visual editing tests.
@@ -1136,4 +1138,49 @@ type failingMarshaler struct{}
 
 func (failingMarshaler) MarshalJSON() ([]byte, error) {
 	return nil, fmt.Errorf("no compact form")
+}
+
+func TestEdit_SizeRoundTrip(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		value  any
+		edited string
+		want   any
+	}{
+		{"unchanged mebibytes", types.SizeMebibytes(1500), "", nil},
+		{"unchanged bytes", types.SizeBytes(1234567891), "", nil},
+		{"small change", types.SizeMebibytes(1500), "size: 1501MiB\n", types.SizeMebibytes(1501)},
+		{"bare number", types.SizeMebibytes(1500), "size: 512\n", types.SizeMebibytes(512)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			fields := []model.Field{{
+				Name:  "size",
+				Value: tt.value,
+				Edit:  &model.Patch{Set: tt.value},
+			}}
+
+			var shown []byte
+			editor := func(ctx context.Context, input []byte) ([]byte, error) {
+				shown = input
+				if tt.edited == "" {
+					return input, nil
+				}
+				return []byte(tt.edited), nil
+			}
+
+			result, err := Edit(context.Background(), mockModel{name: "test"}, fields, nil, editor)
+			require.NoError(t, err)
+
+			text, err := tt.value.(encoding.TextMarshaler).MarshalText()
+			require.NoError(t, err)
+			assert.Contains(t, string(shown), "size: "+string(text)+"\n")
+
+			if tt.want == nil {
+				assert.Empty(t, result)
+				return
+			}
+			require.Len(t, result, 1)
+			assert.Equal(t, tt.want, result[0].Edit.Set)
+		})
+	}
 }
