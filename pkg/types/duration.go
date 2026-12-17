@@ -7,9 +7,21 @@ package types
 
 import (
 	"encoding/json"
+	"fmt"
+	"math"
 	"strconv"
 	"time"
 )
+
+// parseSeconds parses a JSON number of seconds, which is how durations are
+// written to JSON.
+func parseSeconds(data []byte) (time.Duration, error) {
+	secs, err := strconv.ParseFloat(string(data), 64)
+	if err != nil {
+		return 0, fmt.Errorf("invalid duration %s: expected a number of seconds or a duration string", data)
+	}
+	return time.Duration(math.Round(secs * float64(time.Second))), nil
+}
 
 // DurationS is a time wrapper that represents a duration in seconds.
 type DurationS time.Duration
@@ -43,7 +55,11 @@ func (d *DurationS) UnmarshalJSON(data []byte) error {
 		}
 		return d.UnmarshalText([]byte(text))
 	}
-	return d.UnmarshalText(data)
+	dur, err := parseSeconds(data)
+	if err != nil {
+		return err
+	}
+	return d.UnmarshalText([]byte(dur.String()))
 }
 
 func (d DurationS) MarshalText() ([]byte, error) {
@@ -51,11 +67,7 @@ func (d DurationS) MarshalText() ([]byte, error) {
 }
 
 func (d DurationS) MarshalJSON() ([]byte, error) {
-	text, err := d.MarshalText()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(string(text))
+	return json.Marshal((time.Duration(d) * time.Second).Seconds())
 }
 
 func (d DurationS) String() string {
@@ -86,7 +98,11 @@ func (d *DurationMS) UnmarshalJSON(data []byte) error {
 		}
 		return d.UnmarshalText([]byte(text))
 	}
-	return d.UnmarshalText(data)
+	dur, err := parseSeconds(data)
+	if err != nil {
+		return err
+	}
+	return d.UnmarshalText([]byte(dur.String()))
 }
 
 func (d DurationMS) MarshalText() ([]byte, error) {
@@ -94,11 +110,7 @@ func (d DurationMS) MarshalText() ([]byte, error) {
 }
 
 func (d DurationMS) MarshalJSON() ([]byte, error) {
-	text, err := d.MarshalText()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(string(text))
+	return json.Marshal((time.Duration(d) * time.Millisecond).Seconds())
 }
 
 func (d DurationMS) String() string {
@@ -133,7 +145,11 @@ func (d *DurationUS) UnmarshalJSON(data []byte) error {
 		}
 		return d.UnmarshalText([]byte(text))
 	}
-	return d.UnmarshalText(data)
+	dur, err := parseSeconds(data)
+	if err != nil {
+		return err
+	}
+	return d.UnmarshalText([]byte(dur.String()))
 }
 
 func (d DurationUS) MarshalText() ([]byte, error) {
@@ -141,11 +157,7 @@ func (d DurationUS) MarshalText() ([]byte, error) {
 }
 
 func (d DurationUS) MarshalJSON() ([]byte, error) {
-	text, err := d.MarshalText()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(string(text))
+	return json.Marshal((time.Duration(d) * time.Microsecond).Seconds())
 }
 
 func (d DurationUS) String() string {

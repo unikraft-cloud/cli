@@ -6,6 +6,7 @@
 package types_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -67,4 +68,27 @@ func TestSizeBytesDecimalUnits(t *testing.T) {
 	var got types.SizeBytes
 	require.NoError(t, got.UnmarshalText([]byte("1GB")))
 	assert.Equal(t, types.SizeBytes(1_000_000_000), got)
+}
+
+func TestSizeJSON(t *testing.T) {
+	data, err := json.Marshal(struct {
+		Memory types.SizeMebibytes `json:"memory"`
+		Image  types.SizeBytes     `json:"image"`
+	}{1500, 1234567891})
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"memory": 1572864000, "image": 1234567891}`, string(data))
+
+	var got struct {
+		Memory types.SizeMebibytes `json:"memory"`
+		Image  types.SizeBytes     `json:"image"`
+	}
+	require.NoError(t, json.Unmarshal(data, &got))
+	assert.Equal(t, types.SizeMebibytes(1500), got.Memory)
+	assert.Equal(t, types.SizeBytes(1234567891), got.Image)
+
+	require.NoError(t, json.Unmarshal([]byte(`{"memory": "512MiB", "image": "1KiB"}`), &got))
+	assert.Equal(t, types.SizeMebibytes(512), got.Memory)
+	assert.Equal(t, types.SizeBytes(1024), got.Image)
+
+	assert.Error(t, json.Unmarshal([]byte(`{"memory": 1000}`), &got))
 }

@@ -129,7 +129,7 @@ fra    my-template  template  nginx        128MiB  1      never
     "subfields": [
       {
         "name": "time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       }
     ],
@@ -210,7 +210,7 @@ fra    my-template  template  nginx        128MiB  1      never
     "subfields": [
       {
         "name": "memory",
-        "value": "128MiB",
+        "value": 134217728,
         "verbosity": "short"
       },
       {
@@ -278,17 +278,17 @@ fra    my-template  template  nginx        128MiB  1      never
     "subfields": [
       {
         "name": "boot-time",
-        "value": "12ms",
+        "value": 0.012,
         "verbosity": "long"
       },
       {
         "name": "net-time",
-        "value": "34ms",
+        "value": 0.034,
         "verbosity": "hidden"
       },
       {
         "name": "template-time",
-        "value": "56ms",
+        "value": 0.056,
         "verbosity": "long"
       }
     ],
@@ -314,12 +314,12 @@ fra    my-template  template  nginx        128MiB  1      never
       },
       {
         "name": "cooldown-time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       },
       {
         "name": "notify-time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       }
     ],

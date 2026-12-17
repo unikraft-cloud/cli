@@ -139,7 +139,7 @@ func TestJSONRoundTrip(t *testing.T) {
 		},
 		{
 			name:   "InstanceScaleToZero",
-			object: `{"policy":"on","stateful":true,"cooldown-time":500,"notify-time":100}`,
+			object: `{"policy":"on","stateful":true,"cooldown-time":0.5,"notify-time":0.1}`,
 			text:   `"on"`,
 			into:   func() any { return &cmd.InstanceScaleToZero{} },
 			wantObject: &cmd.InstanceScaleToZero{

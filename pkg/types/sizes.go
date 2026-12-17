@@ -38,7 +38,15 @@ func (m *SizeMebibytes) UnmarshalJSON(data []byte) error {
 		}
 		return m.UnmarshalText([]byte(text))
 	}
-	return m.UnmarshalText(data)
+	b, err := parseBytes(data)
+	if err != nil {
+		return err
+	}
+	if b%units.MiB != 0 {
+		return fmt.Errorf("invalid size %d: expected a whole number of MiB", b)
+	}
+	*m = SizeMebibytes(b / units.MiB)
+	return nil
 }
 
 func (m SizeMebibytes) MarshalText() ([]byte, error) {
@@ -46,11 +54,7 @@ func (m SizeMebibytes) MarshalText() ([]byte, error) {
 }
 
 func (m SizeMebibytes) MarshalJSON() ([]byte, error) {
-	text, err := m.MarshalText()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(string(text))
+	return json.Marshal(int64(m) * units.MiB)
 }
 
 func (m SizeMebibytes) String() string {
@@ -86,7 +90,12 @@ func (b *SizeBytes) UnmarshalJSON(data []byte) error {
 		}
 		return b.UnmarshalText([]byte(text))
 	}
-	return b.UnmarshalText(data)
+	n, err := parseBytes(data)
+	if err != nil {
+		return err
+	}
+	*b = SizeBytes(n)
+	return nil
 }
 
 func (b SizeBytes) MarshalText() ([]byte, error) {
@@ -94,15 +103,21 @@ func (b SizeBytes) MarshalText() ([]byte, error) {
 }
 
 func (b SizeBytes) MarshalJSON() ([]byte, error) {
-	text, err := b.MarshalText()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(string(text))
+	return json.Marshal(int64(b))
 }
 
 func (b SizeBytes) String() string {
 	return units.BytesSize(float64(b))
+}
+
+// parseBytes parses a JSON number of bytes, which is how sizes are written
+// to JSON.
+func parseBytes(data []byte) (int64, error) {
+	n, err := strconv.ParseInt(string(data), 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("invalid size %s: expected a number of bytes or a size string", data)
+	}
+	return n, nil
 }
 
 // exactSize formats a size in bytes in the largest binary unit that divides
