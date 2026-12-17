@@ -1431,6 +1431,43 @@ func TestEditOutput(t *testing.T) {
 	// Other formats are covered in TestListOutput.
 }
 
+func TestEditReportsResourceGoneAfterEdit(t *testing.T) {
+	env := modelt.NewTestEnv()
+	env.Add(modelt.TestModel{
+		ID:   "id-edit",
+		Name: "test-edit",
+		Settings: modelt.TestSettings{
+			Foo: 10,
+		},
+	})
+	env.Hooks.Get = func(ctx context.Context, keys []string, original func(context.Context, []string) ([]model.Model, error)) ([]model.Model, error) {
+		if r, ok := env.Store["test-edit"]; ok && r.Settings.Foo != 999 {
+			return original(ctx, keys)
+		}
+		delete(env.Store, "test-edit")
+		return nil, model.ErrNotFound{
+			Keys: []model.Key{model.StringKey("test-edit")},
+			Err:  errors.New("references not found: [test-edit]"),
+		}
+	}
+	ctx := modelt.WithTestEnv(context.Background(), env)
+
+	var out bytes.Buffer
+	cmd := &ModelEditCmd[modelt.TestModel]{
+		Target: "test-edit",
+		Set: []map[string]string{
+			{"settings.foo": "999"},
+		},
+	}
+	err := cmd.Run(ctx, testStdio(&out), &model.Partition{})
+	require.Error(t, err)
+
+	assert.Equal(t, `test "test-edit" was edited, but no longer exists: the edit may have deleted it`, err.Error())
+	_, isNotFound := errors.AsType[model.ErrNotFound](err)
+	assert.True(t, isNotFound, "the error should still be a not-found error")
+	assert.Empty(t, out.String())
+}
+
 func TestEditDryRun(t *testing.T) {
 	env := modelt.NewTestEnv()
 	env.Add(modelt.TestModel{

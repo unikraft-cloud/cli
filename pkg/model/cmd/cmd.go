@@ -800,7 +800,9 @@ func (cmd *ModelEditCmd[R]) Run(ctx context.Context, stdio xstdio.Stdio, partiti
 			getKey = res.Key().String()
 		}
 		results, err := r.Get(ctx, []string{getKey})
-		if err != nil {
+		if _, ok := errors.AsType[model.ErrNotFound](err); ok {
+			return editedButGoneError{name: empty.Type().Name, key: getKey, err: err}
+		} else if err != nil {
 			return err
 		}
 		if len(results) > 0 {
@@ -812,6 +814,22 @@ func (cmd *ModelEditCmd[R]) Run(ctx context.Context, stdio xstdio.Stdio, partiti
 			Msg("no edits made")
 	}
 	return Diff(ctx, stdio.Stdout, cmd.FormatOpts, empty, []model.Model{res}, updated)
+}
+
+// editedButGoneError is returned when an edit succeeds but deletes its resource.
+// It unwraps to the not-found error so callers can still test for one.
+type editedButGoneError struct {
+	name string
+	key  string
+	err  error
+}
+
+func (e editedButGoneError) Error() string {
+	return fmt.Sprintf("%s %q was edited, but no longer exists: the edit may have deleted it", e.name, e.key)
+}
+
+func (e editedButGoneError) Unwrap() error {
+	return e.err
 }
 
 type ModelCreateCmd[R model.CreatableModel] struct {
