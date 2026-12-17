@@ -657,3 +657,112 @@ service:
 		})
 	require.ErrorContains(t, err, "unknown fields: [bogus]")
 }
+
+func TestVisualResources(t *testing.T) {
+	t.Parallel()
+
+	fields, err := cmd.Instance{}.Fields(t.Context())
+	require.NoError(t, err)
+
+	pending, err := patch.PatchedFields(t.Context(), fields, patch.PatchSpec{
+		Create: true,
+		Set: map[string][]string{
+			"metro":                {"fra"},
+			"name":                 {"my-instance"},
+			"image":                {"nginx:latest"},
+			"resources.memory":     {"512MiB"},
+			"resources.memory.max": {"1GiB"},
+			"resources.vcpus":      {"2"},
+		},
+	})
+	require.NoError(t, err)
+
+	var shown []byte
+	out, err := patch.Create(t.Context(), cmd.Instance{}, fields, pending,
+		func(_ context.Context, data []byte) ([]byte, error) {
+			shown = data
+			return data, nil
+		})
+	require.NoError(t, err)
+
+	assert.Equal(t, `# instance
+image: nginx
+metro: fra
+name: my-instance
+resources:
+  memory:
+    current: 512MiB
+    max: 1GiB
+  vcpus:
+    current: 2
+`, string(shown))
+
+	got := map[string]any{}
+	for path, f := range model.IterFields(out) {
+		if f.Create != nil && f.Create.Set != nil {
+			got[path.String()] = f.Create.Set
+		}
+	}
+	assert.Equal(t, cmd.InstanceMemory{Current: 512}, got["resources.memory"])
+	assert.Equal(t, types.SizeMebibytes(1024), got["resources.memory.max"])
+	assert.Equal(t, cmd.InstanceVCPUs{Current: 2}, got["resources.vcpus"])
+}
+
+func TestVisualEditResources(t *testing.T) {
+	t.Parallel()
+
+	sample := cmd.Instance{Metro: "fra", Name: "my-instance"}
+	sample.Resources.Memory = cmd.InstanceMemory{Current: 768, Min: 256, Max: 1024}
+	sample.Resources.VCPUs = cmd.InstanceVCPUs{Current: 4, Min: 1, Max: 4}
+	fields, err := sample.Fields(t.Context())
+	require.NoError(t, err)
+
+	var shown []byte
+	out, err := patch.Edit(t.Context(), sample, fields, nil,
+		func(_ context.Context, data []byte) ([]byte, error) {
+			shown = data
+			return data, nil
+		})
+	require.NoError(t, err)
+	assert.Empty(t, out)
+	assert.Equal(t, `# instance
+resources:
+  memory:
+    current: 768MiB
+  vcpus:
+    current: 4
+`, string(shown))
+
+	fields, err = sample.Fields(t.Context())
+	require.NoError(t, err)
+	out, err = patch.Edit(t.Context(), sample, fields, nil,
+		func(_ context.Context, data []byte) ([]byte, error) {
+			return []byte("resources:\n  memory: 1GiB\n  vcpus:\n    current: 2\n"), nil
+		})
+	require.NoError(t, err)
+	got := map[string]any{}
+	for path, f := range model.IterFields(out) {
+		if f.Edit != nil && f.Edit.Set != nil {
+			got[path.String()] = f.Edit.Set
+		}
+	}
+	assert.Equal(t, map[string]any{
+		"resources.memory": cmd.InstanceMemory{Current: 1024},
+		"resources.vcpus":  cmd.InstanceVCPUs{Current: 2},
+	}, got)
+}
+
+func TestVisualEditResourceBounds(t *testing.T) {
+	t.Parallel()
+
+	sample := cmd.Instance{Metro: "fra", Name: "my-instance"}
+	sample.Resources.Memory = cmd.InstanceMemory{Current: 768, Min: 256, Max: 1024}
+	fields, err := sample.Fields(t.Context())
+	require.NoError(t, err)
+
+	_, err = patch.Edit(t.Context(), sample, fields, nil,
+		func(_ context.Context, data []byte) ([]byte, error) {
+			return []byte("resources:\n  memory:\n    current: 768MiB\n    min: 512MiB\n"), nil
+		})
+	require.ErrorContains(t, err, `unknown field "min"`)
+}

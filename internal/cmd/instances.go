@@ -6,6 +6,7 @@
 package cmd
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/base64"
@@ -199,13 +200,45 @@ type Instance struct {
 }
 
 type InstanceMemory struct {
-	Current types.SizeMebibytes `mirror:"instance.memory_mb" field:",long"`
-	Min     types.SizeMebibytes `mirror:"instance.min_memory_mb" field:",long" create:"set" flag:"min-memory" help:"Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"size" example:"256MiB"`
-	Max     types.SizeMebibytes `mirror:"instance.max_memory_mb" field:",long" create:"set" flag:"max-memory" help:"Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"size" example:"2GiB"`
+	Current types.SizeMebibytes `json:"current" mirror:"instance.memory_mb" field:",long"`
+	Min     types.SizeMebibytes `json:"-" mirror:"instance.min_memory_mb" field:",long" create:"set" flag:"min-memory" help:"Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"size" example:"256MiB"`
+	Max     types.SizeMebibytes `json:"-" mirror:"instance.max_memory_mb" field:",long" create:"set" flag:"max-memory" help:"Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"size" example:"2GiB"`
 }
 
 func (m InstanceMemory) Value() any {
 	return types.Gauge[types.SizeMebibytes]{Current: m.Current, Min: m.Min, Max: m.Max}
+}
+
+// MarshalText gives the current value, the only part that create and edit
+// take from it.
+func (m InstanceMemory) MarshalText() ([]byte, error) {
+	return m.Current.MarshalText()
+}
+
+func (m InstanceMemory) MarshalJSON() ([]byte, error) {
+	type memory InstanceMemory
+	return json.Marshal(memory(m))
+}
+
+// UnmarshalJSON reads {"current": ...} or just the current value. Min and
+// max are left to their own fields, which only create can set.
+func (m *InstanceMemory) UnmarshalJSON(data []byte) error {
+	switch {
+	case len(data) != 0 && data[0] == '{':
+		type memory InstanceMemory
+		*m = InstanceMemory{}
+		dec := json.NewDecoder(bytes.NewReader(data))
+		dec.DisallowUnknownFields()
+		return dec.Decode((*memory)(m))
+	case len(data) != 0 && data[0] == '"':
+		var text string
+		if err := json.Unmarshal(data, &text); err != nil {
+			return err
+		}
+		return m.UnmarshalText([]byte(text))
+	}
+	*m = InstanceMemory{}
+	return json.Unmarshal(data, &m.Current)
 }
 
 func (m *InstanceMemory) UnmarshalText(text []byte) error {
@@ -214,13 +247,45 @@ func (m *InstanceMemory) UnmarshalText(text []byte) error {
 }
 
 type InstanceVCPUs struct {
-	Current int `mirror:"instance.vcpus" field:",long"`
-	Min     int `mirror:"instance.min_vcpus" field:",long" create:"set" flag:"min-vcpus" help:"Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"n" example:"1"`
-	Max     int `mirror:"instance.max_vcpus" field:",long" create:"set" flag:"max-vcpus" help:"Upper bound of vCPU vertical scaling. Setting it or min-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. Must be above min-vcpus, and defaults to the maximum the plan allows (see quotas.limits.vcpus on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"n" example:"4"`
+	Current int `json:"current" mirror:"instance.vcpus" field:",long"`
+	Min     int `json:"-" mirror:"instance.min_vcpus" field:",long" create:"set" flag:"min-vcpus" help:"Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"n" example:"1"`
+	Max     int `json:"-" mirror:"instance.max_vcpus" field:",long" create:"set" flag:"max-vcpus" help:"Upper bound of vCPU vertical scaling. Setting it or min-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. Must be above min-vcpus, and defaults to the maximum the plan allows (see quotas.limits.vcpus on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"n" example:"4"`
 }
 
 func (v InstanceVCPUs) Value() any {
 	return types.Gauge[int]{Current: v.Current, Min: v.Min, Max: v.Max}
+}
+
+// MarshalText gives the current value, the only part that create and edit
+// take from it.
+func (v InstanceVCPUs) MarshalText() ([]byte, error) {
+	return []byte(strconv.Itoa(v.Current)), nil
+}
+
+func (v InstanceVCPUs) MarshalJSON() ([]byte, error) {
+	type vcpus InstanceVCPUs
+	return json.Marshal(vcpus(v))
+}
+
+// UnmarshalJSON reads {"current": ...} or just the current value. Min and
+// max are left to their own fields, which only create can set.
+func (v *InstanceVCPUs) UnmarshalJSON(data []byte) error {
+	switch {
+	case len(data) != 0 && data[0] == '{':
+		type vcpus InstanceVCPUs
+		*v = InstanceVCPUs{}
+		dec := json.NewDecoder(bytes.NewReader(data))
+		dec.DisallowUnknownFields()
+		return dec.Decode((*vcpus)(v))
+	case len(data) != 0 && data[0] == '"':
+		var text string
+		if err := json.Unmarshal(data, &text); err != nil {
+			return err
+		}
+		return v.UnmarshalText([]byte(text))
+	}
+	*v = InstanceVCPUs{}
+	return json.Unmarshal(data, &v.Current)
 }
 
 func (v *InstanceVCPUs) UnmarshalText(text []byte) error {

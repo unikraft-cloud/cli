@@ -283,16 +283,12 @@ fra    my-instance  running  nginx        768MiB  4            never
         "verbosity": "short",
         "create": {
           "set": {
-            "Current": "768MiB",
-            "Min": "256MiB",
-            "Max": "1GiB"
+            "current": "768MiB"
           }
         },
         "edit": {
           "set": {
-            "Current": "768MiB",
-            "Min": "256MiB",
-            "Max": "1GiB"
+            "current": "768MiB"
           }
         }
       },
@@ -325,16 +321,12 @@ fra    my-instance  running  nginx        768MiB  4            never
         "verbosity": "short",
         "create": {
           "set": {
-            "Current": 4,
-            "Min": 1,
-            "Max": 4
+            "current": 4
           }
         },
         "edit": {
           "set": {
-            "Current": 4,
-            "Min": 1,
-            "Max": 4
+            "current": 4
           }
         }
       },
