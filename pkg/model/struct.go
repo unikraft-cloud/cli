@@ -109,11 +109,14 @@ func fieldFromStruct(pf *ParsedField, v reflect.Value) (field *Field, err error)
 		verbosity = max(verbosity, f.Verbosity)
 	}
 
+	_, isHyperlinker := s.Interface().(Hyperlinker)
+
 	return &Field{
-		Value:     value,
-		Subfields: fields,
-		Verbosity: verbosity,
-		Links:     links,
+		Value:         value,
+		Subfields:     fields,
+		Verbosity:     verbosity,
+		Links:         links,
+		IsHyperlinker: isHyperlinker,
 	}, nil
 }
 
@@ -135,15 +138,16 @@ func fieldFromValue(pf *ParsedField, v reflect.Value) (*Field, error) {
 	}
 
 	result := Field{
-		Name:      pf.Name,
-		Verbosity: pf.Verbosity,
-		Help:      pf.Help,
-		Example:   pf.Example,
-		Value:     v.Interface(),
-		KeepZero:  pf.KeepZero,
-		Create:    createPatch,
-		Edit:      editPatch,
-		Flag:      pf.Flag,
+		Name:        pf.Name,
+		Verbosity:   pf.Verbosity,
+		Help:        pf.Help,
+		Example:     pf.Example,
+		Value:       v.Interface(),
+		KeepZero:    pf.KeepZero,
+		Hyperlinked: pf.Hyperlink,
+		Create:      createPatch,
+		Edit:        editPatch,
+		Flag:        pf.Flag,
 	}
 
 	newField, err := fieldFromStruct(pf, v)
@@ -186,6 +190,10 @@ func fieldFromValue(pf *ParsedField, v reflect.Value) (*Field, error) {
 		if t, k, _ := link.Link(); t != "" && k != nil && k.String() != "" {
 			result.Links = append(result.Links, link)
 		}
+	}
+
+	if _, ok := v.Interface().(Hyperlinker); ok {
+		result.IsHyperlinker = true
 	}
 
 	if pf.Valueless {
@@ -299,6 +307,7 @@ type ParsedField struct {
 
 	Embed     bool
 	Valueless bool
+	Hyperlink bool
 	KeepZero  bool
 
 	Edit   *Patch
@@ -360,6 +369,7 @@ func ParseField(field reflect.StructField, value reflect.Value) (*ParsedField, e
 		Example:   field.Tag.Get("example"),
 		Type:      field.Type,
 		Embed:     embed,
+		Hyperlink: slices.Contains(opts, "hyperlink"),
 		Valueless: valueless,
 		KeepZero:  keepZero,
 		Edit:      edit,

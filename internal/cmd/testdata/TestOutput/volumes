@@ -196,6 +196,11 @@ fra    my-volume  available  80%  ⣿⣿⣿⣿⣿⣿⣿⣿⣀⣀  10MiB  50MiB  
           "name": "uuid",
           "value": "",
           "verbosity": "long"
+        },
+        {
+          "name": "link",
+          "value": "",
+          "verbosity": "hidden"
         }
       ],
       "verbosity": "long"
@@ -216,6 +221,11 @@ fra    my-volume  available  80%  ⣿⣿⣿⣿⣿⣿⣿⣿⣀⣀  10MiB  50MiB  
           "name": "uuid",
           "value": "",
           "verbosity": "long"
+        },
+        {
+          "name": "link",
+          "value": "",
+          "verbosity": "hidden"
         },
         {
           "name": "read-only",

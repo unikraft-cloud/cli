@@ -36,8 +36,8 @@ type VolumeTemplatesCmd struct {
 }
 
 type VolumeTemplate struct {
-	Metro LinkName[Metro] `field:"metro,short" help:"Metro the template is in."`
-	Name  string          `mirror:"volume.name" field:",short" help:"Template name, unique per metro among volumes and volume templates."`
+	Metro LinkName[Metro] `json:"metro" field:"metro,short" help:"Metro the template is in."`
+	Name  string          `mirror:"volume.name" field:",short,hyperlink" help:"Template name, unique per metro among volumes and volume templates."`
 	UUID  string          `mirror:"volume.uuid" field:",long" help:"Unique identifier assigned at creation."`
 	Node  string          `mirror:"volume.node" field:",long" help:"Node the template is on."`
 
@@ -77,11 +77,7 @@ func (v VolumeTemplate) Raw() any {
 }
 
 func (v VolumeTemplate) Fields(ctx context.Context) ([]model.Field, error) {
-	result, err := model.FieldsFromStruct(v)
-	if err != nil {
-		return nil, err
-	}
-	return linkToConsole(ctx, result, v.Profile, "volumes", "templates", string(v.Metro), v.Name), nil
+	return fieldsOf(ctx, v)
 }
 
 func (VolumeTemplate) List(ctx context.Context) ([]model.Model, error) {
@@ -384,4 +380,12 @@ func (VolumeTemplate) Examples() map[cmd.CmdType][]kingkong.Example {
 			},
 		},
 	}
+}
+
+func (VolumeTemplate) consolePath(k multimetro.Key) []string {
+	return []string{"volumes", "templates", k.Metro, k.Name}
+}
+
+func (v VolumeTemplate) Hyperlink(ctx context.Context) string {
+	return consoleLink(ctx, v.Profile, v.consolePath(multimetro.Key{Metro: string(v.Metro), Name: v.Name})...)
 }

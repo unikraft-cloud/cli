@@ -39,8 +39,8 @@ type InstanceTemplatesCmd struct {
 }
 
 type InstanceTemplate struct {
-	Metro LinkName[Metro] `field:"metro,short" help:"Metro the template is in."`
-	Name  string          `mirror:"instance.name" field:",short" help:"Template name, unique per metro."`
+	Metro LinkName[Metro] `json:"metro" field:"metro,short" help:"Metro the template is in."`
+	Name  string          `mirror:"instance.name" field:",short,hyperlink" help:"Template name, unique per metro."`
 	UUID  string          `mirror:"instance.uuid" field:",long" help:"Unique identifier assigned at creation."`
 	Node  string          `mirror:"instance.node" field:",long" help:"Node the template is on."`
 
@@ -114,12 +114,7 @@ func (i InstanceTemplate) Raw() any {
 }
 
 func (i InstanceTemplate) Fields(ctx context.Context) ([]model.Field, error) {
-	result, err := model.FieldsFromStruct(i)
-	if err != nil {
-		return nil, err
-	}
-	result = linkToConsole(ctx, result, i.Profile, "instances", "templates", string(i.Metro), i.Name)
-	return result, nil
+	return fieldsOf(ctx, i)
 }
 
 func (InstanceTemplate) List(ctx context.Context) ([]model.Model, error) {
@@ -527,4 +522,12 @@ func (cmd InstanceTemplateHistoryCmd) Examples() []kingkong.Example {
 func (c *InstanceTemplateHistoryCmd) Run(ctx context.Context, stdio xstdio.Stdio) error {
 	found, err := InstanceTemplate{}.Get(ctx, c.Targets)
 	return runInstanceHistory(ctx, stdio, c.InstanceHistoryOpts, c.Targets, found, err)
+}
+
+func (InstanceTemplate) consolePath(k multimetro.Key) []string {
+	return []string{"instances", "templates", k.Metro, k.Name}
+}
+
+func (i InstanceTemplate) Hyperlink(ctx context.Context) string {
+	return consoleLink(ctx, i.Profile, i.consolePath(multimetro.Key{Metro: string(i.Metro), Name: i.Name})...)
 }

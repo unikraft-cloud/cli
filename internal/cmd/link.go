@@ -6,20 +6,26 @@
 package cmd
 
 import (
+	"cmp"
+	"context"
 	"encoding/json"
 	"strings"
 
 	"unikraft.com/cloud/sdk/platform/group"
 
 	"unikraft.com/cli/internal/multimetro"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 )
 
 // Link models a resource reference using group.Ref-compatible fields.
 type Link[T model.Model] struct {
 	Metro string `name:"metro" json:"metro,omitempty" mirror:"metro" field:"-"`
-	Name  string `name:"name" json:"name,omitempty" mirror:"name" field:",long" help:"Name of the linked resource."`
+	Name  string `name:"name" json:"name,omitempty" mirror:"name" field:",long,hyperlink" help:"Name of the linked resource."`
 	UUID  string `name:"uuid" json:"uuid,omitempty" mirror:"uuid" field:",long" help:"Unique identifier of the linked resource."`
+
+	// ParentMetro is where the linked resource is when Metro is not set.
+	ParentMetro string `name:"-" json:"-" mirror:"$.metro" field:"-"`
 }
 
 func (l Link[T]) Ref() group.Ref {
@@ -132,4 +138,26 @@ func (l LinkName[T]) MarshalText() ([]byte, error) {
 func (l *LinkName[T]) UnmarshalText(text []byte) error {
 	*l = LinkName[T](text)
 	return nil
+}
+
+type consolePather interface {
+	consolePath(k multimetro.Key) []string
+}
+
+func linkHyperlink[T model.Model](ctx context.Context, k multimetro.Key) string {
+	var zero T
+	pather, ok := any(zero).(consolePather)
+	if !ok {
+		return ""
+	}
+	profile, _ := config.G(ctx).CurrentProfile()
+	return consoleLink(ctx, profile, pather.consolePath(k)...)
+}
+
+func (l Link[T]) Hyperlink(ctx context.Context) string {
+	return linkHyperlink[T](ctx, multimetro.Key{Metro: cmp.Or(l.Metro, l.ParentMetro), Name: l.Name})
+}
+
+func (l LinkName[T]) Hyperlink(ctx context.Context) string {
+	return linkHyperlink[T](ctx, multimetro.Key{Name: string(l)})
 }

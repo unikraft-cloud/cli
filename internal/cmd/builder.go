@@ -52,7 +52,7 @@ func (BuilderCmd) Help() string {
 
 // Builder is a builder of the build service, and the builds the service runs on it.
 type Builder struct {
-	Name      string         `mirror:"status.name" field:",short" help:"Name of the builder."`
+	Name      string         `mirror:"status.name" field:",short,hyperlink" help:"Name of the builder."`
 	Metro     string         `field:",short" help:"Metro the builder runs in."`
 	IsDefault bool           `mirror:"status.default" field:"default,short" help:"Whether the build service runs the builds that name no builder on it."`
 	Running   int            `mirror:"status.builds.#" field:",short" help:"Number of builds running on the builder."`
@@ -87,17 +87,17 @@ func (b Builder) Raw() any {
 }
 
 func (b Builder) Fields(ctx context.Context) ([]model.Field, error) {
-	result, err := model.FieldsFromStruct(b)
-	if err != nil {
-		return nil, err
-	}
-	profile, _ := config.G(ctx).CurrentProfile()
-	return linkToConsole(ctx, result, profile, b.consolePath(profile)...), nil
+	return fieldsOf(ctx, b)
 }
 
-// consolePath returns the path of the builder's console page, which only
+func (b Builder) Hyperlink(ctx context.Context) string {
+	profile, _ := config.G(ctx).CurrentProfile()
+	return consoleLink(ctx, profile, b.consolePage(profile)...)
+}
+
+// consolePage returns the path of the builder's console page, which only
 // shows the builders of the default build service.
-func (b Builder) consolePath(profile *config.Profile) []string {
+func (b Builder) consolePage(profile *config.Profile) []string {
 	if profile == nil || b.Name == "" || b.Name == localBuilder.Name {
 		return nil
 	}

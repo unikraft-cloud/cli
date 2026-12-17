@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"strings"
 
 	"github.com/tidwall/gjson"
 )
@@ -23,11 +24,14 @@ func Mirror(source any, dest any) error {
 	//         SubField string `mirror:"path.to.nested.subfield"`
 	//     }
 	//     TopLevelField any `mirror:""`
+	//     FromRoot string `mirror:"$.path.from.root"`
 	//     IgnoredField string `mirror:"-"`
 	// }
 	//
 	// The function will read the gjson paths from the `mirror` tags and
-	// populate the dest struct fields with values from the source.
+	// populate the dest struct fields with values from the source. A path
+	// is relative to the source of the struct it is in, unless it starts
+	// with $, which is the source that was passed to Mirror.
 
 	sourceJSON, err := json.Marshal(source)
 	if err != nil {
@@ -41,10 +45,16 @@ func Mirror(source any, dest any) error {
 	}
 
 	pkgPath := destVal.Type().PkgPath()
-	return mirrorStruct(gjson.Parse(sourceStr), destVal, pkgPath)
+	root := gjson.Parse(sourceStr)
+	return mirrorer{root: root, pkgPath: pkgPath}.mirrorStruct(root, destVal)
 }
 
-func mirrorValue(source gjson.Result, dest reflect.Value, pkgPath string) error {
+type mirrorer struct {
+	root    gjson.Result
+	pkgPath string
+}
+
+func (m mirrorer) mirrorValue(source gjson.Result, dest reflect.Value) error {
 	if !dest.IsValid() || !dest.CanSet() {
 		return nil
 	}
@@ -55,24 +65,24 @@ func mirrorValue(source gjson.Result, dest reflect.Value, pkgPath string) error 
 	destType := dest.Type()
 	switch dest.Kind() {
 	case reflect.Struct:
-		return mirrorStruct(source, dest, pkgPath)
+		return m.mirrorStruct(source, dest)
 	case reflect.Slice, reflect.Array:
-		return mirrorSlice(source, dest, pkgPath)
+		return m.mirrorSlice(source, dest)
 	case reflect.Map:
-		return mirrorMap(source, dest, pkgPath)
+		return m.mirrorMap(source, dest)
 	case reflect.Pointer:
 		if dest.IsNil() {
 			dest.Set(reflect.New(destType.Elem()))
 		}
-		return mirrorValue(source, dest.Elem(), pkgPath)
+		return m.mirrorValue(source, dest.Elem())
 	}
 
 	return nil
 }
 
-func mirrorStruct(source gjson.Result, dest reflect.Value, pkgPath string) error {
+func (m mirrorer) mirrorStruct(source gjson.Result, dest reflect.Value) error {
 	destType := dest.Type()
-	if destType.PkgPath() != "" && destType.PkgPath() != pkgPath {
+	if destType.PkgPath() != "" && destType.PkgPath() != m.pkgPath {
 		return nil
 	}
 	for i := range destType.NumField() {
@@ -89,11 +99,14 @@ func mirrorStruct(source gjson.Result, dest reflect.Value, pkgPath string) error
 				continue
 			}
 
+			if rest, ok := strings.CutPrefix(path, "$"); ok {
+				source, path = m.root, strings.TrimPrefix(rest, ".")
+			}
 			if path != "" {
 				source = source.Get(path)
 			}
 
-			if canSetFieldValue(field.Type, pkgPath) {
+			if canSetFieldValue(field.Type, m.pkgPath) {
 				ok, err := setFieldValue(source, fieldVal)
 				if err != nil {
 					return fmt.Errorf("field %s: %w", field.Name, err)
@@ -104,14 +117,14 @@ func mirrorStruct(source gjson.Result, dest reflect.Value, pkgPath string) error
 			}
 		}
 
-		if err := mirrorValue(source, fieldVal, pkgPath); err != nil {
+		if err := m.mirrorValue(source, fieldVal); err != nil {
 			return fmt.Errorf("field %s: %w", field.Name, err)
 		}
 	}
 	return nil
 }
 
-func mirrorSlice(source gjson.Result, destVal reflect.Value, pkgPath string) error {
+func (m mirrorer) mirrorSlice(source gjson.Result, destVal reflect.Value) error {
 	if !source.Exists() {
 		return nil
 	}
@@ -128,17 +141,17 @@ func mirrorSlice(source gjson.Result, destVal reflect.Value, pkgPath string) err
 	}
 	for i := range destVal.Len() {
 		source := array[i]
-		if err := mirrorValue(source, destVal.Index(i), pkgPath); err != nil {
+		if err := m.mirrorValue(source, destVal.Index(i)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func mirrorMap(source gjson.Result, destVal reflect.Value, pkgPath string) error {
+func (m mirrorer) mirrorMap(source gjson.Result, destVal reflect.Value) error {
 	for _, key := range destVal.MapKeys() {
 		itemVal := destVal.MapIndex(key)
-		if err := mirrorValue(source, itemVal, pkgPath); err != nil {
+		if err := m.mirrorValue(source, itemVal); err != nil {
 			return err
 		}
 	}

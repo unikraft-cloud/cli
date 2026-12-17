@@ -34,26 +34,36 @@ func defaultMetro(ctx context.Context, metro string) string {
 	return profile.GetDefaultMetro()
 }
 
-// linkToConsole links the name field to the console page at path, and adds
-// a hidden link field holding the URL. The link is empty when profile is not
-// an organization on Unikraft Cloud.
-func linkToConsole(ctx context.Context, fields []model.Field, profile *config.Profile, path ...string) []model.Field {
-	return linkFieldToConsole(ctx, fields, "name", profile, path...)
+// fieldsOf is model.FieldsFromStruct with a link field for m and each resource it references.
+func fieldsOf(ctx context.Context, m any) ([]model.Field, error) {
+	fields, err := model.FieldsFromStruct(m)
+	if err != nil {
+		return nil, err
+	}
+	owner, _ := m.(model.Hyperlinker)
+	return addLinkFields(ctx, owner, fields), nil
 }
 
-// linkFieldToConsole is linkToConsole for a field other than the name.
-func linkFieldToConsole(ctx context.Context, fields []model.Field, name string, profile *config.Profile, path ...string) []model.Field {
-	link := consoleLink(ctx, profile, path...)
-	if link != "" {
-		for _, field := range model.GetFieldRefByPathString(fields, name) {
-			field.Hyperlink = link
+func addLinkFields(ctx context.Context, scope model.Hyperlinker, fields []model.Field) []model.Field {
+	pos := -1
+	for i := range fields {
+		field := &fields[i]
+		field.Subfields = addLinkFields(ctx, field.HyperlinkScope(scope), field.Subfields)
+		if field.Elem != nil {
+			elem := *field.Elem
+			elem.Subfields = addLinkFields(ctx, nil, slices.Clone(elem.Subfields))
+			field.Elem = &elem
 		}
-	}
-	pos := 0
-	for i, field := range fields {
-		if field.Name == name || field.Name == "uuid" {
+		if field.Hyperlinked || pos >= 0 && field.Name == "uuid" {
 			pos = i + 1
 		}
+	}
+	if pos < 0 {
+		return fields
+	}
+	link := ""
+	if scope != nil {
+		link = scope.Hyperlink(ctx)
 	}
 	return slices.Insert(fields, pos, model.Field{
 		Name:      "link",

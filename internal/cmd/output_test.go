@@ -234,10 +234,10 @@ func instanceTemplatesOutputTests(t *testing.T) {
 
 func instanceCheckpointsOutputTests(t *testing.T) {
 	sample := cmd.InstanceCheckpoint{
-		MetroName: "fra",
-		Name:      "my-checkpoint",
-		UUID:      "f6a7b8c9-d0e1-2345-f012-3456789abcde",
-		Tags:      []string{"env-prod", "team-core"},
+		Metro: "fra",
+		Name:  "my-checkpoint",
+		UUID:  "f6a7b8c9-d0e1-2345-f012-3456789abcde",
+		Tags:  []string{"env-prod", "team-core"},
 		Annotations: map[string]string{
 			"env":              "production",
 			"example.com/team": "platform",

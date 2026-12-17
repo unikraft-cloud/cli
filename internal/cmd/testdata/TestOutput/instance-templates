@@ -237,6 +237,11 @@ fra    my-template  template  nginx        128MiB  1      never
           "verbosity": "long"
         },
         {
+          "name": "link",
+          "value": "",
+          "verbosity": "hidden"
+        },
+        {
           "name": "at",
           "value": "",
           "verbosity": "long"

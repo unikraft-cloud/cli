@@ -32,7 +32,7 @@ type MetrosCmd struct {
 }
 
 type Metro struct {
-	Name     string `field:",short" json:"name" help:"Metro name, such as fra."`
+	Name     string `field:",short,hyperlink" json:"name" help:"Metro name, such as fra."`
 	Location string `field:",short" json:"location" help:"IATA code of the metro location."`
 	Endpoint string `field:",short" json:"endpoint" help:"API endpoint URL of the metro."`
 	Insecure *bool  `field:",long" json:"insecure" help:"Skip TLS verification when connecting to the metro's API and image index."`
@@ -56,12 +56,10 @@ func (i Metro) Raw() any {
 }
 
 func (i Metro) Fields(ctx context.Context) ([]model.Field, error) {
-	fields, err := model.FieldsFromStruct(i)
+	fields, err := fieldsOf(ctx, i)
 	if err != nil {
 		return nil, err
 	}
-	profile, _ := config.G(ctx).CurrentProfile()
-	fields = linkToConsole(ctx, fields, profile, "metros", i.Name)
 
 	baseClient := httpclient.GetClient(ptr.ZeroIfNil(i.Insecure))
 
@@ -388,4 +386,13 @@ func metroQuotasFromPlatform(quotas *platform.Quotas) metroQuotas {
 	}
 
 	return result
+}
+
+func (Metro) consolePath(k multimetro.Key) []string {
+	return []string{"metros", k.Name}
+}
+
+func (i Metro) Hyperlink(ctx context.Context) string {
+	profile, _ := config.G(ctx).CurrentProfile()
+	return consoleLink(ctx, profile, i.consolePath(multimetro.Key{Name: i.Name})...)
 }

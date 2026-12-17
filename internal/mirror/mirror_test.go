@@ -228,3 +228,39 @@ func TestMirror_TimeValue(t *testing.T) {
 
 	assert.Equal(t, expectedTime, dest.CreatedAt)
 }
+
+func TestMirror_RootPath(t *testing.T) {
+	source := map[string]any{
+		"metro": "fra",
+		"service": map[string]any{
+			"name":  "web",
+			"metro": "nested",
+		},
+		"volumes": []any{
+			map[string]any{"name": "data"},
+		},
+	}
+
+	type Ref struct {
+		Name  string `mirror:"name"`
+		Metro string `mirror:"$.metro"`
+		Root  struct {
+			Service string `mirror:"service.name"`
+		} `mirror:"$"`
+	}
+	type Dest struct {
+		Service Ref   `mirror:"service"`
+		Volumes []Ref `mirror:"volumes"`
+	}
+
+	var dest Dest
+	err := Mirror(source, &dest)
+	require.NoError(t, err)
+
+	assert.Equal(t, "web", dest.Service.Name)
+	assert.Equal(t, "fra", dest.Service.Metro)
+	assert.Equal(t, "web", dest.Service.Root.Service)
+	require.Len(t, dest.Volumes, 1)
+	assert.Equal(t, "data", dest.Volumes[0].Name)
+	assert.Equal(t, "fra", dest.Volumes[0].Metro)
+}

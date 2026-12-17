@@ -6,12 +6,15 @@
 package tui
 
 import (
+	"context"
+
 	"charm.land/bubbles/v2/table"
 	"charm.land/lipgloss/v2/compat"
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 
 	"unikraft.com/cli/internal/tableutil"
+	"unikraft.com/cli/pkg/model"
 )
 
 func buildColumns(headers []string, rows []table.Row, width int) []table.Column {
@@ -66,6 +69,13 @@ func sumWidths(content []int, padding []int) int {
 		widthSum += w
 	}
 	return widthSum
+}
+
+func hyperlinkTo(ctx context.Context, s string, to model.Hyperlinker) string {
+	if to == nil {
+		return s
+	}
+	return hyperlink(s, to.Hyperlink(ctx))
 }
 
 func hyperlink(s, url string) string {

@@ -106,8 +106,8 @@ func (c *InstanceCreateCmd) RunModels(ctx context.Context, stdio xstdio.Stdio, p
 }
 
 type Instance struct {
-	Metro LinkName[Metro] `field:"metro,short" create:"set,required" flag:"metro" help:"Metro to deploy in. Defaults to the profile's default metro." placeholder:"metro" example:"fra,sfo"`
-	Name  string          `mirror:"instance.name" field:",short" create:"set" flag:"name" short:"n" help:"Instance name, unique per metro. Generated when omitted." placeholder:"name"`
+	Metro LinkName[Metro] `json:"metro" field:"metro,short" create:"set,required" flag:"metro" help:"Metro to deploy in. Defaults to the profile's default metro." placeholder:"metro" example:"fra,sfo"`
+	Name  string          `mirror:"instance.name" field:",short,hyperlink" create:"set" flag:"name" short:"n" help:"Instance name, unique per metro. Generated when omitted." placeholder:"name"`
 	UUID  string          `mirror:"instance.uuid" field:",long" help:"Unique identifier assigned at creation."`
 	Node  string          `mirror:"instance.node" field:",long" create:"set" flag:"node" help:"Node to place the instance on." placeholder:"node"`
 
@@ -839,12 +839,7 @@ func (i Instance) Raw() any {
 
 func (i Instance) Fields(ctx context.Context) ([]model.Field, error) {
 	i.Metro = LinkName[Metro](defaultMetro(ctx, string(i.Metro)))
-	result, err := model.FieldsFromStruct(i)
-	if err != nil {
-		return nil, err
-	}
-	result = linkToConsole(ctx, result, i.Profile, "instances", string(i.Metro), i.Name)
-	return result, nil
+	return fieldsOf(ctx, i)
 }
 
 func (Instance) List(ctx context.Context) ([]model.Model, error) {
@@ -2433,4 +2428,12 @@ func (cmd InstancesTunnelCmd) Examples() []kingkong.Example {
 			Commands:    []string{"unikraft instance tunnel -p 5500 my-instance:8080"},
 		},
 	}
+}
+
+func (Instance) consolePath(k multimetro.Key) []string {
+	return []string{"instances", k.Metro, k.Name}
+}
+
+func (i Instance) Hyperlink(ctx context.Context) string {
+	return consoleLink(ctx, i.Profile, i.consolePath(multimetro.Key{Metro: defaultMetro(ctx, string(i.Metro)), Name: i.Name})...)
 }

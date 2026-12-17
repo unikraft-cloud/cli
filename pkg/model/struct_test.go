@@ -679,8 +679,8 @@ func TestGetFieldRefByPathString(t *testing.T) {
 	t.Run("modifies in place", func(t *testing.T) {
 		result := GetFieldRefByPathString(fields, "name")
 		require.Len(t, result, 1)
-		result[0].Hyperlink = "link"
-		assert.Equal(t, "link", GetFieldByPathString(fields, "name")[0].Hyperlink)
+		result[0].Help = "help"
+		assert.Equal(t, "help", GetFieldByPathString(fields, "name")[0].Help)
 	})
 }
 

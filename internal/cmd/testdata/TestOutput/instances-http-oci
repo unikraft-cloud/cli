@@ -35,6 +35,7 @@ resources:
 service:
   name:
   uuid:
+  link:
   domains:
 volumes:
 roms:
@@ -336,6 +337,11 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
         "verbosity": "long"
       },
       {
+        "name": "link",
+        "value": "",
+        "verbosity": "hidden"
+      },
+      {
         "name": "services",
         "verbosity": "invisible",
         "create": {
@@ -364,6 +370,11 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
                   "name": "uuid",
                   "value": "",
                   "verbosity": "long"
+                },
+                {
+                  "name": "link",
+                  "value": "",
+                  "verbosity": "hidden"
                 }
               ],
               "verbosity": "long"
@@ -410,6 +421,11 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
           "name": "uuid",
           "value": "",
           "verbosity": "long"
+        },
+        {
+          "name": "link",
+          "value": "",
+          "verbosity": "hidden"
         },
         {
           "name": "at",
@@ -596,6 +612,11 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
                   "name": "uuid",
                   "value": "",
                   "verbosity": "long"
+                },
+                {
+                  "name": "link",
+                  "value": "",
+                  "verbosity": "hidden"
                 }
               ],
               "verbosity": "long"

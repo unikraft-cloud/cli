@@ -178,7 +178,8 @@ func (p *detailPanel) renderModel(res model.Model) {
 
 	rows := make([]table.Row, 0)
 	links := make([]model.Link, 0)
-	if err := appendKVRows(&rows, &links, nil, fields, 0); err != nil {
+	owner, _ := res.(model.Hyperlinker)
+	if err := appendKVRows(p.ctx, owner, &rows, &links, nil, fields, 0); err != nil {
 		p.err = err
 		p.table.SetRows(nil)
 		p.rowLinks = nil
@@ -251,7 +252,7 @@ func (p *detailPanel) layout() {
 	p.configureTable(p.width, p.height, p.focused)
 }
 
-func appendKVRows(rows *[]table.Row, links *[]model.Link, parent *model.Field, fields []model.Field, indent int) error {
+func appendKVRows(ctx context.Context, outer model.Hyperlinker, rows *[]table.Row, links *[]model.Link, parent *model.Field, fields []model.Field, indent int) error {
 	linkColor := compat.AdaptiveColor{Light: colors.Slate600, Dark: colors.Slate400}
 	linkSeq := ansi.NewStyle(ansi.AttrItalic, ansi.AttrUnderline).ForegroundColor(compat.Profile.Convert(linkColor)).String()
 	linkReset := ansi.NewStyle(ansi.AttrNoItalic, ansi.AttrNoUnderline).ForegroundColor(nil).String()
@@ -259,6 +260,7 @@ func appendKVRows(rows *[]table.Row, links *[]model.Link, parent *model.Field, f
 	for _, field := range fields {
 		prefix := strings.Repeat("  ", indent)
 		link := firstLink(field)
+		inner := field.HyperlinkScope(outer)
 
 		if parent != nil && parent.Elem != nil {
 			// Array element - always show subfields in TUI, never use Value
@@ -287,7 +289,7 @@ func appendKVRows(rows *[]table.Row, links *[]model.Link, parent *model.Field, f
 					if len(subfield.Subfields) > 0 {
 						*rows = append(*rows, table.Row{key, ""})
 						*links = append(*links, subLink)
-						if err := appendKVRows(rows, links, &subfield, subfield.Subfields, indent+1); err != nil {
+						if err := appendKVRows(ctx, subfield.HyperlinkScope(inner), rows, links, &subfield, subfield.Subfields, indent+1); err != nil {
 							return err
 						}
 					} else if subfield.Value != nil {
@@ -295,7 +297,7 @@ func appendKVRows(rows *[]table.Row, links *[]model.Link, parent *model.Field, f
 						if err != nil {
 							return err
 						}
-						value = hyperlink(value, subfield.Hyperlink)
+						value = hyperlinkTo(ctx, value, subfield.Hyperlinker(inner))
 						*rows = append(*rows, table.Row{key, value})
 						*links = append(*links, subLink)
 					} else {
@@ -314,7 +316,7 @@ func appendKVRows(rows *[]table.Row, links *[]model.Link, parent *model.Field, f
 					if err != nil {
 						return err
 					}
-					value = hyperlink(value, field.Hyperlink)
+					value = hyperlinkTo(ctx, value, field.Hyperlinker(outer))
 					*rows = append(*rows, table.Row{key, value})
 					*links = append(*links, link)
 				} else {
@@ -332,7 +334,7 @@ func appendKVRows(rows *[]table.Row, links *[]model.Link, parent *model.Field, f
 		if field.Value == nil {
 			*rows = append(*rows, table.Row{key, ""})
 			*links = append(*links, link)
-			if err := appendKVRows(rows, links, &field, field.Subfields, indent+1); err != nil {
+			if err := appendKVRows(ctx, inner, rows, links, &field, field.Subfields, indent+1); err != nil {
 				return err
 			}
 			continue
@@ -341,7 +343,7 @@ func appendKVRows(rows *[]table.Row, links *[]model.Link, parent *model.Field, f
 		if err != nil {
 			return err
 		}
-		value = hyperlink(value, field.Hyperlink)
+		value = hyperlinkTo(ctx, value, field.Hyperlinker(outer))
 		*rows = append(*rows, table.Row{key, value})
 		*links = append(*links, link)
 	}
