@@ -6,8 +6,8 @@ state:     running
 image:     nginx
 type:      micro
 resources:
-  memory:  768MiB ┣━━━━━╋──┤ 256MiB...1GiB
-  vcpus:   4      ┣━━━━━━━━╋ 1...4
+  memory:  768MiB ┣━━━━━╋──┤ 256MiB-1GiB
+  vcpus:   4      ┣━━━━━━━━╋ 1-4
 
 ==================================== kv-all ====================================
 metro:               fra
@@ -26,8 +26,8 @@ runtime:
   workdir:
   env:
 resources:
-  memory:            768MiB ┣━━━━━╋──┤ 256MiB...1GiB
-  vcpus:             4      ┣━━━━━━━━╋ 1...4
+  memory:            768MiB ┣━━━━━╋──┤ 256MiB-1GiB
+  vcpus:             4      ┣━━━━━━━━╋ 1-4
   gpus:              0
 service:
   name:
