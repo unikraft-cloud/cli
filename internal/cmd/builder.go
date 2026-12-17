@@ -92,8 +92,7 @@ func (b Builder) Fields(ctx context.Context) ([]model.Field, error) {
 		return nil, err
 	}
 	profile, _ := config.G(ctx).CurrentProfile()
-	linkToConsole(ctx, result, profile, b.consolePath(profile)...)
-	return result, nil
+	return linkToConsole(ctx, result, profile, b.consolePath(profile)...), nil
 }
 
 // consolePath returns the path of the builder's console page, which only

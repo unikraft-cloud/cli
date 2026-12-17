@@ -104,15 +104,14 @@ func (i Image) Fields(ctx context.Context) ([]model.Field, error) {
 	if err != nil {
 		return nil, err
 	}
-	linkImageToConsole(ctx, result, i.Ref, i.Digest)
-	return result, nil
+	return linkImageToConsole(ctx, result, i.Ref, i.Digest), nil
 }
 
 // linkImageToConsole is linkToConsole for the ref field of an image. Only
 // images in the organization's namespace of the registry have a page.
-func linkImageToConsole(ctx context.Context, fields []model.Field, ref types.ImageRef, dgst digest.Digest) {
+func linkImageToConsole(ctx context.Context, fields []model.Field, ref types.ImageRef, dgst digest.Digest) []model.Field {
 	profile, _ := config.G(ctx).CurrentProfile()
-	linkFieldToConsole(ctx, fields, "ref", profile, imageConsolePath(profile, ref.Reference(), dgst)...)
+	return linkFieldToConsole(ctx, fields, "ref", profile, imageConsolePath(profile, ref.Reference(), dgst)...)
 }
 
 func imageConsolePath(profile *config.Profile, ref reference.Reference, dgst digest.Digest) []string {
@@ -357,8 +356,7 @@ func (i ImageEntry) Fields(ctx context.Context) ([]model.Field, error) {
 	if err != nil {
 		return nil, err
 	}
-	linkImageToConsole(ctx, result, i.Ref, i.Digest)
-	return result, nil
+	return linkImageToConsole(ctx, result, i.Ref, i.Digest), nil
 }
 
 func (ImageEntry) Examples() map[cmd.CmdType][]kingkong.Example {
