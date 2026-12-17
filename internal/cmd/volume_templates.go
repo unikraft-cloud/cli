@@ -77,7 +77,12 @@ func (v VolumeTemplate) Raw() any {
 }
 
 func (v VolumeTemplate) Fields(ctx context.Context) ([]model.Field, error) {
-	return model.FieldsFromStruct(v)
+	result, err := model.FieldsFromStruct(v)
+	if err != nil {
+		return nil, err
+	}
+	linkToConsole(ctx, result, v.Profile, "volumes", "templates", string(v.Metro), v.Name)
+	return result, nil
 }
 
 func (VolumeTemplate) List(ctx context.Context) ([]model.Model, error) {

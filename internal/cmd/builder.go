@@ -87,7 +87,29 @@ func (b Builder) Raw() any {
 }
 
 func (b Builder) Fields(ctx context.Context) ([]model.Field, error) {
-	return model.FieldsFromStruct(b)
+	result, err := model.FieldsFromStruct(b)
+	if err != nil {
+		return nil, err
+	}
+	profile, _ := config.G(ctx).CurrentProfile()
+	linkToConsole(ctx, result, profile, b.consolePath(profile)...)
+	return result, nil
+}
+
+// consolePath returns the path of the builder's console page, which only
+// shows the builders of the default build service.
+func (b Builder) consolePath(profile *config.Profile) []string {
+	if profile == nil || b.Name == "" || b.Name == localBuilder.Name {
+		return nil
+	}
+	if cmp.Or(os.Getenv("UNIKRAFT_BUILD_URL"), profile.BuildURL, buildapi.DefaultServer) != buildapi.DefaultServer {
+		return nil
+	}
+	page := url.PathEscape(b.Name)
+	if metro := b.Status.Instance.Metro; metro != "" {
+		page += "?metro=" + url.QueryEscape(metro)
+	}
+	return []string{"builders", page}
 }
 
 func (Builder) Get(ctx context.Context, keys []string) ([]model.Model, error) {

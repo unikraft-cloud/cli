@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	buildapi "unikraft.com/cloud/sdk/build"
 	"unikraft.com/cloud/sdk/platform"
 	"unikraft.com/cloud/sdk/platform/group"
 
@@ -121,6 +122,7 @@ func TestResourcesLinkToTheConsole(t *testing.T) {
 		{Instance{Metro: "fra", Name: "web", Profile: &profile}, "https://console.unikraft.cloud/org/acme/instances/fra/web"},
 		{InstanceTemplate{Metro: "fra", Name: "base", Profile: &profile}, "https://console.unikraft.cloud/org/acme/instances/templates/fra/base"},
 		{Volume{Metro: "fra", Name: "data"}, "https://console.unikraft.cloud/org/acme/volumes/fra/data"},
+		{VolumeTemplate{Metro: "fra", Name: "base", Profile: &profile}, "https://console.unikraft.cloud/org/acme/volumes/templates/fra/base"},
 		{ServiceGroup{Metro: "fra", Name: "api"}, "https://console.unikraft.cloud/org/acme/services/fra/api"},
 		{Metro{Name: "fra"}, "https://console.unikraft.cloud/org/acme/metros/fra"},
 		{Certificate{Metro: "fra", Name: "web-cert"}, "https://console.unikraft.cloud/org/acme/certificates/fra/web-cert"},
@@ -129,6 +131,42 @@ func TestResourcesLinkToTheConsole(t *testing.T) {
 		fields, err := tc.resource.Fields(ctx)
 		require.NoError(t, err)
 		assert.Equal(t, tc.link, nameLink(fields), "%T", tc.resource)
+	}
+}
+
+func TestBuildersLinkToTheConsole(t *testing.T) {
+	const endpoint = "https://api.fra.unikraft.cloud"
+	builder := func(metro string) Builder {
+		var status buildapi.BuilderStatus
+		status.Instance.Metro = metro
+		return Builder{Name: "ci", Status: status}
+	}
+
+	for _, tc := range []struct {
+		name     string
+		buildURL string
+		env      string
+		builder  Builder
+		link     string
+	}{
+		{name: "default service", builder: builder(endpoint), link: "https://console.unikraft.cloud/org/acme/builders/ci?metro=https%3A%2F%2Fapi.fra.unikraft.cloud"},
+		{name: "no metro", builder: builder(""), link: "https://console.unikraft.cloud/org/acme/builders/ci"},
+		{name: "profile build_url", buildURL: "https://build.example.com", builder: builder(endpoint)},
+		{name: "env build url", env: "https://build.example.com", builder: builder(endpoint)},
+		{name: "local", builder: localBuilder},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("UNIKRAFT_BUILD_URL", tc.env)
+			ctx := config.WithConfig(t.Context(), &config.Config{
+				DefaultProfile: "default",
+				Profiles: map[string]config.Profile{
+					"default": {Type: config.ProfileTypeCloud, Name: "default", Token: "token", Organization: "acme", ControlPlane: "https://api.unikraft.cloud", BuildURL: tc.buildURL},
+				},
+			})
+			fields, err := tc.builder.Fields(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, tc.link, nameLink(fields))
+		})
 	}
 }
 
