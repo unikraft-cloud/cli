@@ -9,6 +9,7 @@ on:
 permissions:
   contents: write
   packages: write
+  id-token: write
 
 # Shared across branches, so stable waits for the staging run that tags its commit
 concurrency:
@@ -50,12 +51,21 @@ jobs:
         restore-keys: |
           ${{ github.job }}-${{ runner.os }}-go-
 
+    - name: Mint a token from octo-sts
+      id: octo-sts
+      uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05 # v1.1.1
+      with:
+        scope: unikraft-cloud
+        identity: release
+
     - name: Login to GitHub
       shell: bash
+      env:
+        TOKEN: ${{ steps.octo-sts.outputs.token }}
       run: |
         git config user.name "Unikraft Bot"
         git config user.email "monkey@unikraft.com"
-        git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/${{ github.repository }}
+        git remote set-url origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}"
 
     - name: Install Nix tools
       shell: bash
@@ -135,7 +145,7 @@ jobs:
     - name: Run GoReleaser
       uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
       env:
-        GITHUB_TOKEN: ${{ secrets.GH_PAT }}
+        GITHUB_TOKEN: ${{ steps.octo-sts.outputs.token }}
         GITHUB_TOKEN_UNIKRAFT: ${{ secrets.GH_MIRROR_PAT }}
         GORELEASER_PREVIOUS_TAG: ${{ github.ref == 'refs/heads/prod-stable' && steps.versions.outputs.last-stable || steps.versions.outputs.last-version }}
         GORELEASER_CURRENT_TAG: ${{ steps.versions.outputs.next-version }}
