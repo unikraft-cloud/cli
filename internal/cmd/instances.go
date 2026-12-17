@@ -525,7 +525,7 @@ type InstanceRom struct {
 	Image      string               `name:"image" mirror:"image" json:"image,omitempty" field:",long" help:"Image the ROM is loaded from. Cannot be combined with dir."`
 	PullPolicy *platform.PullPolicy `name:"pull-policy" mirror:"-" json:"pull-policy,omitempty" field:"pull-policy,invisible,long" help:"When to pull the image relative to the node's cache: always, if_not_present or never."`
 	Headers    map[string]string    `name:"headers" mirror:"-" json:"headers,omitempty" field:"headers,invisible,long" help:"HTTP headers sent when fetching the image, as headers.KEY=value, up to 16."`
-	Dir        string               `name:"dir" json:"-" field:"dir,invisible,long" help:"Local directory packed into the ROM instead of an image."`
+	Dir        string               `name:"dir" json:"dir,omitempty" field:"dir,invisible,long" help:"Local directory packed into the ROM instead of an image."`
 	At         string               `name:"at" mirror:"at" json:"at,omitempty" field:",long" help:"Path the ROM is mounted at inside the instance. When omitted, the guest mounts the raw device itself."`
 }
 
