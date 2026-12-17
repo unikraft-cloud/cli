@@ -402,7 +402,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
     "subfields": [
       {
         "name": "memory",
-        "value": 268435456,
+        "value": {
+          "current": 268435456,
+          "min": 0,
+          "max": 0
+        },
         "subfields": [
           {
             "name": "current",
@@ -440,7 +444,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
       },
       {
         "name": "vcpus",
-        "value": 2,
+        "value": {
+          "current": 2,
+          "min": 0,
+          "max": 0
+        },
         "subfields": [
           {
             "name": "current",

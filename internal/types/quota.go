@@ -7,6 +7,7 @@ package types
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"math"
 	"strconv"
@@ -19,12 +20,22 @@ import (
 // Usage represents a used/limit pair for quota tracking.
 // It marshals to text as "used/limit".
 type Usage[T any] struct {
-	Used  T `field:",long" help:"Amount in use."`
-	Limit T `field:",long" help:"Maximum allowed."`
+	Used  T `json:"used" field:",long" help:"Amount in use."`
+	Limit T `json:"limit" field:",long" help:"Maximum allowed."`
 }
 
 func (u Usage[T]) MarshalText() ([]byte, error) {
 	return fmt.Appendf(nil, "%v/%v", u.Used, u.Limit), nil
+}
+
+func (u Usage[T]) MarshalJSON() ([]byte, error) {
+	type usage Usage[T]
+	return json.Marshal(usage(u))
+}
+
+func (u *Usage[T]) UnmarshalJSON(data []byte) error {
+	type usage Usage[T]
+	return json.Unmarshal(data, (*usage)(u))
 }
 
 func (u Usage[T]) String() string {
@@ -38,12 +49,22 @@ func (u Usage[T]) Value() any {
 // Range represents a min/max range for quota limits.
 // It marshals to text as "min...max".
 type Range[T any] struct {
-	Min T `field:",long" help:"Smallest allowed value."`
-	Max T `field:",long" help:"Largest allowed value."`
+	Min T `json:"min" field:",long" help:"Smallest allowed value."`
+	Max T `json:"max" field:",long" help:"Largest allowed value."`
 }
 
 func (r Range[T]) MarshalText() ([]byte, error) {
 	return fmt.Appendf(nil, "%v...%v", r.Min, r.Max), nil
+}
+
+func (r Range[T]) MarshalJSON() ([]byte, error) {
+	type rng Range[T]
+	return json.Marshal(rng(r))
+}
+
+func (r *Range[T]) UnmarshalJSON(data []byte) error {
+	type rng Range[T]
+	return json.Unmarshal(data, (*rng)(r))
 }
 
 func (r Range[T]) String() string {
@@ -63,8 +84,8 @@ type numeric interface {
 // MeterUsage represents a used/total pair for quotas, rendered as a colored
 // meter bar.
 type MeterUsage[T numeric] struct {
-	Used  T `field:",long"`
-	Total T `field:",long"`
+	Used  T `json:"used" field:",long"`
+	Total T `json:"total" field:",long"`
 }
 
 // Compare compares two MeterUsage values by their used/total ratio, rounded
@@ -137,6 +158,23 @@ func (u MeterUsage[T]) MarshalText() ([]byte, error) {
 		return []byte(""), nil
 	}
 	return fmt.Appendf(nil, "%v/%v", u.Used, u.Total), nil
+}
+
+func (u MeterUsage[T]) MarshalJSON() ([]byte, error) {
+	type meterUsage MeterUsage[T]
+	return json.Marshal(meterUsage(u))
+}
+
+func (u *MeterUsage[T]) UnmarshalJSON(data []byte) error {
+	if len(data) != 0 && data[0] == '"' {
+		var text string
+		if err := json.Unmarshal(data, &text); err != nil {
+			return err
+		}
+		return u.UnmarshalText([]byte(text))
+	}
+	type meterUsage MeterUsage[T]
+	return json.Unmarshal(data, (*meterUsage)(u))
 }
 
 // UnmarshalText parses MeterUsage back from the "used/total" form

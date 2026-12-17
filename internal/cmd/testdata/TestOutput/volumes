@@ -108,7 +108,10 @@ fra    my-volume  available  80%  ⣿⣿⣿⣿⣿⣿⣿⣿⣀⣀  10MiB  50MiB  
   },
   {
     "name": "usage",
-    "value": "40MiB/50MiB",
+    "value": {
+      "used": 41943040,
+      "total": 52428800
+    },
     "verbosity": "short"
   },
   {

@@ -255,7 +255,11 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
     "subfields": [
       {
         "name": "memory",
-        "value": 268435456,
+        "value": {
+          "current": 268435456,
+          "min": 0,
+          "max": 0
+        },
         "subfields": [
           {
             "name": "current",
@@ -293,7 +297,11 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
       },
       {
         "name": "vcpus",
-        "value": 1,
+        "value": {
+          "current": 1,
+          "min": 0,
+          "max": 0
+        },
         "subfields": [
           {
             "name": "current",

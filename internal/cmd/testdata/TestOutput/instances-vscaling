@@ -256,7 +256,11 @@ fra    my-instance  running  nginx        768MiB  4            never
     "subfields": [
       {
         "name": "memory",
-        "value": 805306368,
+        "value": {
+          "current": 805306368,
+          "min": 268435456,
+          "max": 1073741824
+        },
         "subfields": [
           {
             "name": "current",
@@ -294,7 +298,11 @@ fra    my-instance  running  nginx        768MiB  4            never
       },
       {
         "name": "vcpus",
-        "value": 4,
+        "value": {
+          "current": 4,
+          "min": 1,
+          "max": 4
+        },
         "subfields": [
           {
             "name": "current",
