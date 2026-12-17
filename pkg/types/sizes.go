@@ -7,7 +7,9 @@ package types
 
 import (
 	"encoding/json"
+	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/docker/go-units"
 )
@@ -40,7 +42,7 @@ func (m *SizeMebibytes) UnmarshalJSON(data []byte) error {
 }
 
 func (m SizeMebibytes) MarshalText() ([]byte, error) {
-	return []byte(units.BytesSize(float64(m) * units.MiB)), nil
+	return []byte(exactSize(int64(m) * units.MiB)), nil
 }
 
 func (m SizeMebibytes) MarshalJSON() ([]byte, error) {
@@ -63,7 +65,12 @@ func (b *SizeBytes) UnmarshalText(text []byte) error {
 		*b = SizeBytes(d)
 		return nil
 	}
-	value, err := units.FromHumanSize(string(text))
+	parse := units.FromHumanSize
+	if strings.ContainsAny(string(text), "iI") {
+		// HACK: FromHumanSize ignores the "i" in binary units like "GiB".
+		parse = units.RAMInBytes
+	}
+	value, err := parse(string(text))
 	if err != nil {
 		return err
 	}
@@ -83,7 +90,7 @@ func (b *SizeBytes) UnmarshalJSON(data []byte) error {
 }
 
 func (b SizeBytes) MarshalText() ([]byte, error) {
-	return []byte(units.BytesSize(float64(b))), nil
+	return []byte(exactSize(int64(b))), nil
 }
 
 func (b SizeBytes) MarshalJSON() ([]byte, error) {
@@ -96,4 +103,23 @@ func (b SizeBytes) MarshalJSON() ([]byte, error) {
 
 func (b SizeBytes) String() string {
 	return units.BytesSize(float64(b))
+}
+
+// exactSize formats a size in bytes in the largest binary unit that divides
+// it exactly, unlike units.BytesSize which rounds.
+func exactSize(b int64) string {
+	for _, u := range []struct {
+		size int64
+		name string
+	}{
+		{units.TiB, "TiB"},
+		{units.GiB, "GiB"},
+		{units.MiB, "MiB"},
+		{units.KiB, "KiB"},
+	} {
+		if b != 0 && b%u.size == 0 {
+			return fmt.Sprintf("%d%s", b/u.size, u.name)
+		}
+	}
+	return fmt.Sprintf("%dB", b)
 }

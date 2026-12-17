@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"encoding"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -764,10 +765,10 @@ func (s InstanceScaleToZero) MarshalText() ([]byte, error) {
 		parts = append(parts, "stateful=true")
 	}
 	if s.CooldownTime > 0 {
-		parts = append(parts, fmt.Sprintf("cooldown-time=%s", s.CooldownTime))
+		parts = append(parts, "cooldown-time="+exactText(s.CooldownTime))
 	}
 	if s.NotifyTime > 0 {
-		parts = append(parts, fmt.Sprintf("notify-time=%s", s.NotifyTime))
+		parts = append(parts, "notify-time="+exactText(s.NotifyTime))
 	}
 	return []byte(strings.Join(parts, ",")), nil
 }
@@ -807,7 +808,7 @@ func (a *InstanceAutokill) UnmarshalJSON(data []byte) error {
 func (a InstanceAutokill) MarshalText() ([]byte, error) {
 	var parts []string
 	if a.TimeMs > 0 {
-		parts = append(parts, fmt.Sprintf("time=%s", a.TimeMs))
+		parts = append(parts, "time="+exactText(a.TimeMs))
 	}
 	if a.NumRequests > 0 {
 		parts = append(parts, fmt.Sprintf("num-requests=%d", a.NumRequests))
@@ -852,12 +853,18 @@ func (a Autokill) MarshalText() ([]byte, error) {
 	if a.TimeMs <= 0 {
 		return nil, nil
 	}
-	return fmt.Appendf(nil, "time=%s", a.TimeMs), nil
+	return []byte("time=" + exactText(a.TimeMs)), nil
 }
 
 func (a Autokill) MarshalJSON() ([]byte, error) {
 	type autokillJSON Autokill
 	return json.Marshal(autokillJSON(a))
+}
+
+// exactText gives the text of v, which unlike its String isn't rounded.
+func exactText(v encoding.TextMarshaler) string {
+	text, _ := v.MarshalText()
+	return string(text)
 }
 
 // InstanceArgs is a []string type that uses shell-style word splitting when

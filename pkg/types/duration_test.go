@@ -43,3 +43,23 @@ func TestDurationSRoundsUp(t *testing.T) {
 		})
 	}
 }
+
+func TestDurationMSText(t *testing.T) {
+	for _, d := range []types.DurationMS{0, 1, 999, 1234, 60_001} {
+		text, err := d.MarshalText()
+		require.NoError(t, err)
+		var got types.DurationMS
+		require.NoError(t, got.UnmarshalText(text))
+		assert.Equal(t, d, got, string(text))
+	}
+}
+
+func TestDurationUSText(t *testing.T) {
+	for _, d := range []types.DurationUS{0, 1, 999, 1234, 1_234_567} {
+		text, err := d.MarshalText()
+		require.NoError(t, err)
+		var got types.DurationUS
+		require.NoError(t, got.UnmarshalText(text))
+		assert.Equal(t, d, got, string(text))
+	}
+}
