@@ -60,10 +60,9 @@ require (
 	unikraft.com/cloud/sdk/plugins/sandbox v0.5.1-staging.2
 	unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2
 	unikraft.com/x/buildkit v0.0.0-20261111120215-5177d0f4c7b6
-	unikraft.com/x/colors v0.0.0-20261111120215-5177d0f4c7b6
+	unikraft.com/x/colors v0.0.0-20261217091724-7c8901082cbb
 	unikraft.com/x/filters v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/fingerprint v0.0.0-20261111120215-5177d0f4c7b6
-	unikraft.com/x/guesstermwidth v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/image-spec v0.0.0-20261203171700-d95355207820
 	unikraft.com/x/io v0.0.0-20261126143640-3a5ba07339c1
 	unikraft.com/x/joinerrgroup v0.0.0-20261111120215-5177d0f4c7b6
@@ -74,6 +73,7 @@ require (
 	unikraft.com/x/shell v0.0.0-20261117090838-250b71577700
 	unikraft.com/x/signal v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/stdio v0.0.0-20261111120215-5177d0f4c7b6
+	unikraft.com/x/tui v0.0.0-20261217105851-b45f57840d90
 	unikraft.com/x/version v0.0.0-20261111120215-5177d0f4c7b6
 )
 
@@ -201,7 +201,7 @@ require (
 	go.yaml.in/yaml/v4 v4.0.0 // indirect
 	go4.org/mem v0.0.0-20240501181205-ae6ca9944745 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/exp v0.0.0-20260908205506-85c1c2202aba // indirect
+	golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/oauth2 v0.37.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
@@ -214,6 +214,7 @@ require (
 	tailscale.com v1.104.5 // indirect
 	unikraft.com/x/compress v0.0.0-20261203140600-7a0ed6347860 // indirect
 	unikraft.com/x/dockerfile v0.0.0-20261118100745-28172ae5f28c // indirect
+	unikraft.com/x/guesstermwidth v0.0.0-20261214091856-0e2c8f36abea // indirect
 	unikraft.com/x/mergefs v0.0.0-20261203153008-4de844191334 // indirect
 )
 
