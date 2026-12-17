@@ -63,9 +63,12 @@ func TestSandboxTools(t *testing.T) {
 
 	assert.ElementsMatch(t, []string{"sandbox_exec", "sandbox_read", "sandbox_write"}, session.ToolNames())
 	assert.True(t, session.Tool("sandbox_read").Annotations.ReadOnlyHint)
-	assert.False(t, session.Tool("sandbox_write").Annotations.ReadOnlyHint)
+	write := session.Tool("sandbox_write")
+	assert.False(t, write.Annotations.ReadOnlyHint)
+	assert.True(t, *write.Annotations.DestructiveHint)
 	exec := session.Tool("sandbox_exec")
 	assert.False(t, exec.Annotations.ReadOnlyHint)
+	assert.True(t, *exec.Annotations.DestructiveHint)
 	assert.Equal(t, "Run in sandbox", exec.Title)
 	assert.ElementsMatch(t, []any{"key", "command"}, exec.InputSchema.(map[string]any)["required"])
 	assert.Len(t, mcptest.Property(t, exec.InputSchema, "command")["anyOf"], 2)

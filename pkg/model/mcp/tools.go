@@ -196,7 +196,7 @@ func (ts *Tools) AddEditTool[R model.EditableModel](ctx context.Context, opts ..
 		Title:       toolTitle(typ, "edit"),
 		Description: editDescription(typ, newToolOptions(opts).editNote),
 		InputSchema: editSchema(typ, fields),
-		Annotations: MutatingAnnotations(),
+		Annotations: ModifyingAnnotations(),
 	}, true, func(ctx context.Context, args editArgs, stdio xstdio.Stdio) error {
 		return (&cmd.ModelEditCmd[R]{
 			Target:     args.Key,
@@ -303,8 +303,16 @@ func ReadOnlyAnnotations() *mcp.ToolAnnotations {
 	return &mcp.ToolAnnotations{ReadOnlyHint: true, DestructiveHint: new(false), IdempotentHint: true}
 }
 
+// MutatingAnnotations are the annotations of a tool that only adds: it
+// changes and removes nothing that exists.
 func MutatingAnnotations() *mcp.ToolAnnotations {
 	return &mcp.ToolAnnotations{DestructiveHint: new(false)}
+}
+
+// ModifyingAnnotations are the annotations of a tool that can change or
+// remove what exists. A client can then ask the person before each call.
+func ModifyingAnnotations() *mcp.ToolAnnotations {
+	return &mcp.ToolAnnotations{DestructiveHint: new(true)}
 }
 
 func destructiveAnnotations() *mcp.ToolAnnotations {
