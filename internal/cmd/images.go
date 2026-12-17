@@ -6,6 +6,7 @@
 package cmd
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -99,7 +100,36 @@ func (i Image) Raw() any {
 }
 
 func (i Image) Fields(ctx context.Context) ([]model.Field, error) {
-	return model.FieldsFromStruct(i)
+	result, err := model.FieldsFromStruct(i)
+	if err != nil {
+		return nil, err
+	}
+	linkImageToConsole(ctx, result, i.Ref, i.Digest)
+	return result, nil
+}
+
+// linkImageToConsole is linkToConsole for the ref field of an image. Only
+// images in the organization's namespace of the registry have a page.
+func linkImageToConsole(ctx context.Context, fields []model.Field, ref types.ImageRef, dgst digest.Digest) {
+	profile, _ := config.G(ctx).CurrentProfile()
+	linkFieldToConsole(ctx, fields, "ref", profile, imageConsolePath(profile, ref.Reference(), dgst)...)
+}
+
+func imageConsolePath(profile *config.Profile, ref reference.Reference, dgst digest.Digest) []string {
+	if profile == nil || ref.IsZero() || !images.IsUnikraftRegistry(profile, ref.Domain()) {
+		return nil
+	}
+	repo, ok := strings.CutPrefix(ref.Path(), profile.Organization+"/")
+	if !ok {
+		return nil
+	}
+	if tag := ref.Tag(); tag != "" {
+		return []string{"images", repo, "tag", tag}
+	}
+	if dgst = cmp.Or(ref.Digest(), dgst); dgst != "" {
+		return []string{"images", repo, "sha256", dgst.Encoded()}
+	}
+	return nil
 }
 
 func imageFileFrom(file imagespec.File) *ImageFile {
@@ -323,7 +353,12 @@ func (i ImageEntry) Raw() any {
 }
 
 func (i ImageEntry) Fields(ctx context.Context) ([]model.Field, error) {
-	return model.FieldsFromStruct(i)
+	result, err := model.FieldsFromStruct(i)
+	if err != nil {
+		return nil, err
+	}
+	linkImageToConsole(ctx, result, i.Ref, i.Digest)
+	return result, nil
 }
 
 func (ImageEntry) Examples() map[cmd.CmdType][]kingkong.Example {
