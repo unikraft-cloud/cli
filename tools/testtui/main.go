@@ -23,6 +23,7 @@ import (
 	"unikraft.com/x/kingkong"
 
 	"unikraft.com/cli/internal/cmd"
+	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/internal/tui/testkit"
 	"unikraft.com/cli/pkg/config"
 )
@@ -91,7 +92,7 @@ func run(ctx context.Context, cli *CLI) error {
 	if cli.Profile != "" {
 		cfg.OverrideCurrentProfile(cli.Profile)
 	}
-	ctx = config.WithConfig(ctx, cfg)
+	ctx = multimetro.WithClient(config.WithConfig(ctx, cfg))
 
 	model, err := cmd.NewTUIModel(ctx, cli.Resource, cli.Name)
 	if err != nil {

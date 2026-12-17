@@ -20,6 +20,7 @@ import (
 	xsignal "unikraft.com/x/signal"
 	xstdio "unikraft.com/x/stdio"
 
+	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/internal/types"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
@@ -121,39 +122,39 @@ type ShellInstance struct {
 }
 
 func (i ShellInstance) Get(ctx context.Context, stdio xstdio.Stdio, format cmd.FormatOpts) error {
-	return (&cmd.ModelGetCmd[Instance]{Targets: []string{i.Key}, FormatOpts: format}).Run(ctx, stdio, i.Partition)
+	return (&cmd.ModelGetCmd[Instance]{Targets: []string{i.Key}, FormatOpts: format}).Run(multimetro.WithClient(ctx), stdio, i.Partition)
 }
 
 func (i ShellInstance) Volumes(ctx context.Context, stdio xstdio.Stdio, format cmd.FormatOpts) error {
-	return (&cmd.ModelListCmd[Volume]{FormatOpts: format}).Run(ctx, stdio, i.Partition)
+	return (&cmd.ModelListCmd[Volume]{FormatOpts: format}).Run(multimetro.WithClient(ctx), stdio, i.Partition)
 }
 
 func (i ShellInstance) Edit(ctx context.Context, stdio xstdio.Stdio, set map[string]string) error {
-	return (&cmd.ModelEditCmd[Instance]{Target: i.Key, Set: []map[string]string{set}}).Run(ctx, stdio, i.Partition)
+	return (&cmd.ModelEditCmd[Instance]{Target: i.Key, Set: []map[string]string{set}}).Run(multimetro.WithClient(ctx), stdio, i.Partition)
 }
 
 func (i ShellInstance) Attach(ctx context.Context, stdio xstdio.Stdio, volume, at string, readonly bool) error {
-	return (&VolumeAttachCmd{Volume: volume, To: i.Key, At: at, Readonly: readonly}).Run(ctx, stdio, i.Partition)
+	return (&VolumeAttachCmd{Volume: volume, To: i.Key, At: at, Readonly: readonly}).Run(multimetro.WithClient(ctx), stdio, i.Partition)
 }
 
 func (i ShellInstance) Detach(ctx context.Context, stdio xstdio.Stdio, volume string) error {
-	return (&VolumeDetachCmd{Volume: volume, From: i.Key}).Run(ctx, stdio, i.Partition)
+	return (&VolumeDetachCmd{Volume: volume, From: i.Key}).Run(multimetro.WithClient(ctx), stdio, i.Partition)
 }
 
 func (i ShellInstance) Start(ctx context.Context, stdio xstdio.Stdio) error {
-	return (&InstancesStartCmd{Targets: []string{i.Key}}).Run(ctx, stdio)
+	return (&InstancesStartCmd{Targets: []string{i.Key}}).Run(multimetro.WithClient(ctx), stdio)
 }
 
 func (i ShellInstance) Stop(ctx context.Context, stdio xstdio.Stdio, opts shellbuiltins.StopOpts) error {
-	return (&InstancesStopCmd{Targets: []string{i.Key}, StopOpts: stopOpts(opts)}).Run(ctx, stdio)
+	return (&InstancesStopCmd{Targets: []string{i.Key}, StopOpts: stopOpts(opts)}).Run(multimetro.WithClient(ctx), stdio)
 }
 
 func (i ShellInstance) Restart(ctx context.Context, stdio xstdio.Stdio, opts shellbuiltins.StopOpts) error {
-	return (&InstancesRestartCmd{Targets: []string{i.Key}, StopOpts: stopOpts(opts)}).Run(ctx, stdio)
+	return (&InstancesRestartCmd{Targets: []string{i.Key}, StopOpts: stopOpts(opts)}).Run(multimetro.WithClient(ctx), stdio)
 }
 
 func (i ShellInstance) Suspend(ctx context.Context, stdio xstdio.Stdio, drainTimeout types.DurationMS) error {
-	return (&InstancesSuspendCmd{Targets: []string{i.Key}, DrainTimeout: drainTimeout}).Run(ctx, stdio)
+	return (&InstancesSuspendCmd{Targets: []string{i.Key}, DrainTimeout: drainTimeout}).Run(multimetro.WithClient(ctx), stdio)
 }
 
 func stopOpts(o shellbuiltins.StopOpts) StopOpts {

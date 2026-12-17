@@ -242,7 +242,7 @@ func (c *InstanceCreateCmd) runRollout(ctx context.Context, stdio xstdio.Stdio, 
 		return nil, cmd.PrintPatches(stdio.Stdout, patches, true)
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -348,7 +348,7 @@ func rolloutTargetTags(ctx context.Context, metro string, svc *InstanceService, 
 	if metro == "" {
 		return nil, nil, fmt.Errorf("--rollout=by=tags requires --metro")
 	}
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, nil, err
 	}

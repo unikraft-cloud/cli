@@ -879,7 +879,7 @@ func (i Instance) Fields(ctx context.Context) ([]model.Field, error) {
 }
 
 func (Instance) List(ctx context.Context) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -910,7 +910,7 @@ func (Instance) List(ctx context.Context) ([]model.Model, error) {
 }
 
 func (Instance) Get(ctx context.Context, keys []string) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -989,7 +989,7 @@ func (Instance) load(ref *group.Ref, instance platform.Instance, metro *config.M
 func (Instance) Delete(ctx context.Context, keys []string) error {
 	parsedKeys := multimetro.ParseKeys(keys)
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -1083,7 +1083,7 @@ func (Instance) Edit(ctx context.Context, key string, fields []model.Field) erro
 	if err != nil {
 		return err
 	}
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -1666,7 +1666,7 @@ func (Instance) Create(ctx context.Context, fields []model.Field) ([]model.Model
 		req.TimeoutS = new(int64(-1))
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1973,7 +1973,7 @@ func (c *InstancesStartCmd) Run(ctx context.Context, stdio xstdio.Stdio) error {
 	if opErr != nil && len(before) == 0 {
 		return opErr
 	}
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -2060,7 +2060,7 @@ func (c *InstancesStopCmd) Run(ctx context.Context, stdio xstdio.Stdio) error {
 	if opErr != nil && len(before) == 0 {
 		return opErr
 	}
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -2135,7 +2135,7 @@ func (c *InstancesRestartCmd) Run(ctx context.Context, stdio xstdio.Stdio) error
 	if opErr != nil && len(before) == 0 {
 		return opErr
 	}
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -2349,7 +2349,7 @@ func (c *InstancesSuspendCmd) Run(ctx context.Context, stdio xstdio.Stdio) error
 	if opErr != nil && len(before) == 0 {
 		return opErr
 	}
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
