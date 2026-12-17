@@ -70,6 +70,8 @@ func (d DurationS) MarshalJSON() ([]byte, error) {
 	return json.Marshal((time.Duration(d) * time.Second).Seconds())
 }
 
+func (DurationS) Unit() string { return "seconds" }
+
 func (d DurationS) String() string {
 	return (time.Duration(d) * time.Second).String()
 }
@@ -112,6 +114,8 @@ func (d DurationMS) MarshalText() ([]byte, error) {
 func (d DurationMS) MarshalJSON() ([]byte, error) {
 	return json.Marshal((time.Duration(d) * time.Millisecond).Seconds())
 }
+
+func (DurationMS) Unit() string { return "seconds" }
 
 func (d DurationMS) String() string {
 	dur := time.Duration(d) * time.Millisecond
@@ -159,6 +163,8 @@ func (d DurationUS) MarshalText() ([]byte, error) {
 func (d DurationUS) MarshalJSON() ([]byte, error) {
 	return json.Marshal((time.Duration(d) * time.Microsecond).Seconds())
 }
+
+func (DurationUS) Unit() string { return "seconds" }
 
 func (d DurationUS) String() string {
 	dur := time.Duration(d) * time.Microsecond

@@ -39,6 +39,12 @@ type Renderer interface {
 	Render(opts RenderOpts) (string, error)
 }
 
+// Unit is implemented by values whose JSON form is a number in a fixed unit,
+// such as "bytes", whatever their text form is.
+type Unit interface {
+	Unit() string
+}
+
 func Render(value any, opt RenderOpts) (string, error) {
 	if value == nil {
 		return "", nil

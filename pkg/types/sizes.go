@@ -57,6 +57,8 @@ func (m SizeMebibytes) MarshalJSON() ([]byte, error) {
 	return json.Marshal(int64(m) * units.MiB)
 }
 
+func (SizeMebibytes) Unit() string { return "bytes" }
+
 func (m SizeMebibytes) String() string {
 	return units.BytesSize(float64(m) * units.MiB)
 }
@@ -105,6 +107,8 @@ func (b SizeBytes) MarshalText() ([]byte, error) {
 func (b SizeBytes) MarshalJSON() ([]byte, error) {
 	return json.Marshal(int64(b))
 }
+
+func (SizeBytes) Unit() string { return "bytes" }
 
 func (b SizeBytes) String() string {
 	return units.BytesSize(float64(b))

@@ -856,3 +856,16 @@ func TestVisualNestedDurations(t *testing.T) {
 		})
 	}
 }
+
+func TestInstanceMemoryUnit(t *testing.T) {
+	t.Parallel()
+
+	var m cmd.InstanceMemory
+	require.NoError(t, json.Unmarshal([]byte(`536870912`), &m))
+	assert.Equal(t, cmd.InstanceMemory{Current: 512}, m)
+
+	text, err := m.MarshalText()
+	require.NoError(t, err)
+	assert.Equal(t, "512MiB", string(text))
+	assert.Equal(t, "bytes", m.Unit())
+}

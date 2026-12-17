@@ -216,6 +216,8 @@ func (m InstanceMemory) MarshalText() ([]byte, error) {
 	return m.Current.MarshalText()
 }
 
+func (InstanceMemory) Unit() string { return "bytes" }
+
 func (m InstanceMemory) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type memory InstanceMemory
 	return jsonv2.MarshalEncode(enc, memory(m))
