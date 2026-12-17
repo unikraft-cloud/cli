@@ -48,8 +48,9 @@ Flags:
           SSH agent socket or keys to expose to the build (format: "default|<id>[=<socket>|<key>[,<key>]]").
       --insecure
           Allow insecure (HTTP/unverified TLS) connections to registries. Specify hostnames to restrict, or omit to apply to all.
-      --remote=<url> ($UNIKRAFT_BUILD_URL)
-          Build on the build service at this URL and push the image from there, instead of building locally. Defaults to the build_url of the profile, or https://controlplane.unikraft.com. Write a URL as --remote=<url>, because the flag does not take the next argument. Creates a builder with the default sizes if you have none. To set the sizes, use 'unikraft builder create'.
+      --builder=<name>
+          Builder that runs the build. 'local' builds on this machine. Any other name builds on that builder of the build service, which pushes the image from there. 'default' is the default builder of the build service. The build service creates a builder that does not exist yet with the default sizes. To set the sizes, use 'unikraft builder create'. The URL of the build service is $UNIKRAFT_BUILD_URL, else the build_url of the profile, else https://controlplane.unikraft.com.
+          [default: local]
       --metro=<metro> ...
           Metros that a remote build may run in, by name or API URL. Defaults to the build service's choice.
 
@@ -75,6 +76,10 @@ Global flags:
 $ unikraft builder --help
 
 Manage the builders that remote builds run on.
+
+The URL of the build service is $UNIKRAFT_BUILD_URL, else the
+build_url of the profile, else https://controlplane.unikraft.com.
+The builder local builds on this machine, without the build service.
 
 Usage:
   unikraft builder <command> [flags]
@@ -136,7 +141,7 @@ Arguments:
 
 Examples:
   # Create the builder of remote builds
-  unikraft builder create --remote https://build.example.com
+  unikraft builder create
 
 Flags:
       --vcpus=<n>
@@ -145,8 +150,6 @@ Flags:
           Memory of the builder, within the range the plan allows. Defaults to the build service's.
       --cache=<size>
           Size of the builder's cache volume. Defaults to the build service's.
-      --remote=<url> ($UNIKRAFT_BUILD_URL)
-          URL of the build service that manages the builder. Defaults to the build_url of the profile, or https://controlplane.unikraft.com.
       --metro=<metro>
           Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in.
 
@@ -182,7 +185,7 @@ Arguments:
 
 Examples:
   # Show the builds on the builder of remote builds, and its instance
-  unikraft builder get --remote https://build.example.com
+  unikraft builder get
 
 Fields:
   name
@@ -201,8 +204,6 @@ Flags:
           Specify which fields to include in the output.
   -o, --output
           Output format. One of: kv, table, json, yaml, raw, quiet, template.
-      --remote=<url> ($UNIKRAFT_BUILD_URL)
-          URL of the build service that manages the builder. Defaults to the build_url of the profile, or https://controlplane.unikraft.com.
       --metro=<metro>
           Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in.
 
@@ -243,7 +244,7 @@ Arguments:
 
 Examples:
   # List the builders of the build service
-  unikraft builder list --remote https://build.example.com
+  unikraft builder list
 
 Fields:
   name
@@ -270,8 +271,6 @@ Flags:
           Specify which fields to include in the output.
   -o, --output
           Output format. One of: kv, table, json, yaml, raw, quiet, template.
-      --remote=<url> ($UNIKRAFT_BUILD_URL)
-          URL of the build service that manages the builders. Defaults to the build_url of the profile, or https://controlplane.unikraft.com.
 
 Global flags:
   -h, --help
@@ -305,7 +304,7 @@ Arguments:
 
 Examples:
   # Delete a builder and its cache
-  unikraft builder delete ci --remote https://build.example.com
+  unikraft builder delete ci
 
 Fields:
   name
@@ -322,8 +321,6 @@ Flags:
           Specify which fields to include in the output.
   -o, --output
           Output format. One of: kv, table, json, yaml, raw, quiet, template.
-      --remote=<url> ($UNIKRAFT_BUILD_URL)
-          URL of the build service that manages the builder. Defaults to the build_url of the profile, or https://controlplane.unikraft.com.
       --metro=<metro>
           Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in.
 
@@ -360,11 +357,9 @@ Arguments:
 
 Examples:
   # Show how much cache the builder of remote builds holds
-  unikraft builder du --remote https://build.example.com
+  unikraft builder du
 
 Flags:
-      --remote=<url> ($UNIKRAFT_BUILD_URL)
-          URL of the build service that manages the builder. Defaults to the build_url of the profile, or https://controlplane.unikraft.com.
       --metro=<metro>
           Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in.
 
@@ -401,11 +396,9 @@ Arguments:
 
 Examples:
   # Free the cache of the builder of remote builds
-  unikraft builder prune --remote https://build.example.com
+  unikraft builder prune
 
 Flags:
-      --remote=<url> ($UNIKRAFT_BUILD_URL)
-          URL of the build service that manages the builder. Defaults to the build_url of the profile, or https://controlplane.unikraft.com.
       --metro=<metro>
           Metro of the builder, by name or API URL. Defaults to the first metro that your builds may run in.
 

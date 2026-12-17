@@ -23,9 +23,9 @@ import (
 	"unikraft.com/cloud/sdk/platform"
 	"unikraft.com/cloud/sdk/platform/group"
 
-	"unikraft.com/cli/internal/config"
 	integ "unikraft.com/cli/internal/integration"
 	"unikraft.com/cli/internal/multimetro"
+	"unikraft.com/cli/pkg/config"
 )
 
 //go:embed testdata/counter_server.py
@@ -352,6 +352,54 @@ func TestInstances(t *testing.T) {
 		assert.Regexp(t, `state:\s+stopped`, out)
 		assert.Regexp(t, `stop:`, out)
 		assert.Regexp(t, `reason:.*(page fault|out of memory)`, out)
+		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
+	})
+
+	t.Run("create-vscaling", func(t *testing.T) {
+		r := runner(t, true, []string{staging})
+		instName := uniq()
+
+		r.Run(t, []string{
+			"unikraft", "instance", "create",
+			"--output", "quiet",
+			"--name", "test-" + instName,
+			"--metro", r.MetroName,
+			"--image", "nginx:latest",
+			"--autostart=false",
+			"--memory", "256MiB",
+			"--min-memory", "128MiB",
+			"--max-memory", "512MiB",
+		})
+
+		out := r.Run(t, []string{"unikraft", "instance", "inspect", "test-" + instName})
+		assert.Regexp(t, `(?m)^\s+memory:\s+256MiB`, out)
+		assert.Regexp(t, `min-memory:\s+128MiB`, out)
+		assert.Regexp(t, `max-memory:\s+512MiB`, out)
+
+		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
+	})
+
+	t.Run("create-vscaling-vcpus", func(t *testing.T) {
+		r := runner(t, true, []string{staging})
+		instName := uniq()
+
+		r.Run(t, []string{
+			"unikraft", "instance", "create",
+			"--output", "quiet",
+			"--name", "test-" + instName,
+			"--metro", r.MetroName,
+			"--image", "nginx:latest",
+			"--autostart=false",
+			"--vcpus", "2",
+			"--min-vcpus", "1",
+			"--max-vcpus", "4",
+		})
+
+		out := r.Run(t, []string{"unikraft", "instance", "inspect", "test-" + instName})
+		assert.Regexp(t, `(?m)^\s+vcpus:\s+2$`, out)
+		assert.Regexp(t, `(?m)min-vcpus:\s+1$`, out)
+		assert.Regexp(t, `(?m)max-vcpus:\s+4$`, out)
+
 		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
 	})
 

@@ -22,10 +22,10 @@ import (
 	"unikraft.com/x/log"
 	"unikraft.com/x/ptr"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/mirror"
 	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/internal/types"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
 	"unikraft.com/cli/pkg/model/patch"
@@ -481,7 +481,7 @@ func (Volume) Edit(ctx context.Context, key string, fields []model.Field) error 
 		for _, ref := range refs {
 			for _, patch := range patches {
 				req := platform.UpdateVolumesRequestItem{
-					Op:    platform.MutableVolumeOperation(patch.Op),
+					Op:    new(platform.MutableVolumeOperation(patch.Op)),
 					Prop:  patch.Prop,
 					Value: new(patch.Value),
 				}

@@ -6,6 +6,7 @@
 package cmd
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -14,7 +15,6 @@ import (
 	"time"
 
 	"github.com/containerd/errdefs"
-	"github.com/containerd/platforms"
 	"github.com/opencontainers/go-digest"
 	"unikraft.com/cloud/sdk/controlplane"
 	"unikraft.com/cloud/sdk/platform"
@@ -27,10 +27,10 @@ import (
 	"unikraft.com/x/image-spec/reference"
 	"unikraft.com/x/image-spec/schemes"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/images"
 	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/internal/types"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
 	xstdio "unikraft.com/x/stdio"
@@ -64,8 +64,10 @@ type Image struct {
 type ImageConfig struct {
 	Platform types.Platform `field:",short" help:"Platform the image is built for."`
 
-	Cmd []string          `field:",long" help:"Default command-line arguments of the image."`
-	Env map[string]string `field:",long" help:"Environment variables set by the image."`
+	Entrypoint []string          `field:",long" help:"Entrypoint of the image, which runs in front of the command-line arguments."`
+	Cmd        []string          `field:",long" help:"Default command-line arguments of the image."`
+	WorkingDir string            `field:"workdir,long" help:"Working directory of the image."`
+	Env        map[string]string `field:",long" help:"Environment variables set by the image."`
 }
 
 type imageNamespacesKey struct{}
@@ -98,7 +100,36 @@ func (i Image) Raw() any {
 }
 
 func (i Image) Fields(ctx context.Context) ([]model.Field, error) {
-	return model.FieldsFromStruct(i)
+	result, err := model.FieldsFromStruct(i)
+	if err != nil {
+		return nil, err
+	}
+	linkImageToConsole(ctx, result, i.Ref, i.Digest)
+	return result, nil
+}
+
+// linkImageToConsole is linkToConsole for the ref field of an image. Only
+// images in the organization's namespace of the registry have a page.
+func linkImageToConsole(ctx context.Context, fields []model.Field, ref types.ImageRef, dgst digest.Digest) {
+	profile, _ := config.G(ctx).CurrentProfile()
+	linkFieldToConsole(ctx, fields, "ref", profile, imageConsolePath(profile, ref.Reference(), dgst)...)
+}
+
+func imageConsolePath(profile *config.Profile, ref reference.Reference, dgst digest.Digest) []string {
+	if profile == nil || ref.IsZero() || !images.IsUnikraftRegistry(profile, ref.Domain()) {
+		return nil
+	}
+	repo, ok := strings.CutPrefix(ref.Path(), profile.Organization+"/")
+	if !ok {
+		return nil
+	}
+	if tag := ref.Tag(); tag != "" {
+		return []string{"images", repo, "tag", tag}
+	}
+	if dgst = cmp.Or(ref.Digest(), dgst); dgst != "" {
+		return []string{"images", repo, "sha256", dgst.Encoded()}
+	}
+	return nil
 }
 
 func imageFileFrom(file imagespec.File) *ImageFile {
@@ -147,17 +178,17 @@ func (Image) Get(ctx context.Context, keys []string) ([]model.Model, error) {
 			if err != nil {
 				return fmt.Errorf("parsing image reference %q: %w", key, err)
 			}
-			var imgs []*imagespec.Image
 			res, err := access.Resolve(ctx, src)
-			if err == nil {
-				imgs, err = access.LoadAll(ctx, res, platforms.All)
+			if errdefs.IsNotFound(err) {
+				missing[i] = true
+				return nil
 			}
 			if err != nil {
-				if errdefs.IsNotFound(err) {
-					missing[i] = true
-					return nil
-				}
 				return fmt.Errorf("failed to resolve image %q: %w", key, err)
+			}
+			imgs, err := access.LoadAll(ctx, res, imagespec.Platforms())
+			if err != nil {
+				return fmt.Errorf("failed to load image %q: %w", key, err)
 			}
 			defer func() {
 				for _, img := range imgs {
@@ -179,9 +210,11 @@ func (Image) Get(ctx context.Context, keys []string) ([]model.Model, error) {
 					Ref:    types.NewImageRef(img.Reference),
 					Digest: img.Descriptor.Digest,
 					Config: ImageConfig{
-						Cmd:      config.Config.Cmd,
-						Env:      envs,
-						Platform: types.Platform(config.Platform),
+						Entrypoint: config.Config.Entrypoint,
+						Cmd:        config.Config.Cmd,
+						WorkingDir: config.Config.WorkingDir,
+						Env:        envs,
+						Platform:   types.Platform(config.Platform),
 					},
 					Metadata: ImageMetadata{
 						Author:  meta.Author,
@@ -320,7 +353,12 @@ func (i ImageEntry) Raw() any {
 }
 
 func (i ImageEntry) Fields(ctx context.Context) ([]model.Field, error) {
-	return model.FieldsFromStruct(i)
+	result, err := model.FieldsFromStruct(i)
+	if err != nil {
+		return nil, err
+	}
+	linkImageToConsole(ctx, result, i.Ref, i.Digest)
+	return result, nil
 }
 
 func (ImageEntry) Examples() map[cmd.CmdType][]kingkong.Example {
@@ -831,19 +869,8 @@ func (cmd ImagesCopyCmd) Run(ctx context.Context, partition *model.Partition) er
 	if err != nil {
 		return fmt.Errorf("resolving source image: %w", err)
 	}
-	imgs, err := access.LoadAll(ctx, res, platforms.All)
-	if err != nil {
-		return fmt.Errorf("loading image from source: %w", err)
-	}
-	defer func() {
-		for _, img := range imgs {
-			img.Close()
-		}
-	}()
-
-	_, err = access.Save(ctx, dest, imgs...)
-	if err != nil {
-		return fmt.Errorf("saving image to destination: %w", err)
+	if _, err := access.Copy(ctx, res, dest, nil); err != nil {
+		return fmt.Errorf("copying image: %w", err)
 	}
 
 	if partition != nil && dest.Scheme == schemes.OCI {

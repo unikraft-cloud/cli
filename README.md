@@ -466,7 +466,7 @@ unikraft instances get my-instance -v
 
 `unikraft mcp` lets AI assistants such as Claude Code, Claude Desktop or Cursor manage Unikraft Cloud through the [Model Context Protocol](https://modelcontextprotocol.io).
 Every resource type gets typed tools such as `instance_list` or `volume_create`, instances also get `instance_control` and `instance_logs`, and sandboxes get `sandbox_exec`, `sandbox_read` and `sandbox_write`.
-The tools use the current profile, and the documentation is served as `unikraft://docs` resources.
+The tools use the current profile, and the documentation is served as `unikraft://docs` resources and through the `docs_read` tool.
 
 Register the server with a client as a stdio server:
 

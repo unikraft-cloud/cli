@@ -32,7 +32,9 @@ state:           template
 image:           nginx
 type:            micro
 runtime:
+  entrypoint:
   args:
+  workdir:
   env:
 resources:
   memory:        128MiB
@@ -175,9 +177,19 @@ fra    my-template  template  nginx        128MiB  1      never
     "name": "runtime",
     "subfields": [
       {
+        "name": "entrypoint",
+        "value": null,
+        "verbosity": "long"
+      },
+      {
         "name": "args",
         "value": null,
         "verbosity": "short"
+      },
+      {
+        "name": "workdir",
+        "value": "",
+        "verbosity": "long"
       },
       {
         "name": "env",

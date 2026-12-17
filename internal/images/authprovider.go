@@ -14,7 +14,7 @@ import (
 	"github.com/docker/cli/cli/config/types"
 	"github.com/moby/buildkit/session/auth/authprovider"
 
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 )
 
 func LoadBuildkitAuthConfig(config *dockerconfig.ConfigFile, profile *config.Profile) authprovider.AuthConfigProvider {

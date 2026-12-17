@@ -34,20 +34,24 @@ import (
 	"unikraft.com/x/kraftfile"
 	"unikraft.com/x/log"
 
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 )
 
 // remoteContext is the name the session serves the build context under.
 const remoteContext = "context"
 
-// runRemote builds on the build service at c.Remote, which pushes the image.
+// runRemote builds on the build service, which pushes the image.
 func (c *ImageBuildCmd) runRemote(ctx context.Context, cfg *config.Config, partition *model.Partition) error {
 	profile, err := cfg.CurrentProfile()
 	if err != nil {
 		return err
 	}
-	c.Remote = new(cmp.Or(*c.Remote, os.Getenv("UNIKRAFT_BUILD_URL"), profile.BuildURL, buildapi.DefaultServer))
+	url := cmp.Or(os.Getenv("UNIKRAFT_BUILD_URL"), profile.BuildURL, buildapi.DefaultServer)
+	// The service gets the profile's token, the project and its secrets.
+	if err := checkBuildURL(url); err != nil {
+		return err
+	}
 
 	secrets, err := buildflags.ParseSecretSpecs(c.Secret)
 	if err != nil {
@@ -62,11 +66,11 @@ func (c *ImageBuildCmd) runRemote(ctx context.Context, cfg *config.Config, parti
 		return err
 	}
 
-	client, err := buildapi.New(*c.Remote, buildapi.WithToken(profile.Token))
+	client, err := builderClient(cfg)
 	if err != nil {
 		return err
 	}
-	log.G(ctx).Info().Str("url", *c.Remote).Msg("building remotely")
+	log.G(ctx).Info().Str("url", url).Msg("building remotely")
 
 	s, err := remoteSession(ctx, dir, secrets, ssh)
 	if err != nil {
@@ -153,12 +157,6 @@ func (c *ImageBuildCmd) remoteRequest(secrets []*buildflags.Secret, ssh []*build
 	if c.Insecure != nil {
 		return buildapi.CreateBuildRequest{}, "", errors.New("--insecure does not apply to a remote build")
 	}
-	// The service gets the profile's token, the project and its secrets.
-	if c.Remote != nil {
-		if err := checkBuildURL(*c.Remote); err != nil {
-			return buildapi.CreateBuildRequest{}, "", err
-		}
-	}
 	if c.Output == "" {
 		return buildapi.CreateBuildRequest{}, "", errors.New("a remote build needs --output, the image to push")
 	}
@@ -203,6 +201,9 @@ func (c *ImageBuildCmd) remoteRequest(secrets []*buildflags.Secret, ssh []*build
 	}
 	if len(c.Metro) > 0 {
 		req.Hints = &buildapi.BuildHints{Metros: c.Metro}
+	}
+	if c.Builder != "" {
+		req.Builder = &buildapi.Builder{Name: &c.Builder}
 	}
 	switch {
 	case name == "": // a directory without a Kraftfile builds its Dockerfile

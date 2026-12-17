@@ -15,8 +15,8 @@ import (
 	"unikraft.com/x/log"
 	"unikraft.com/x/ptr"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/httpclient"
+	"unikraft.com/cli/pkg/config"
 )
 
 // ErrNoMetros is returned when the profile has no metros to connect to.
@@ -54,6 +54,7 @@ func NewClient(ctx context.Context) (*group.Group[MetroClient], error) {
 			platform.WithHTTPClient(httpClient),
 			platform.WithToken(profile.Token),
 			platform.WithDefaultMetro(metro.URL()),
+			platform.WithWarningHandler(LogWarningOnce),
 		}
 		g = g.WithClient(
 			metro.Name,

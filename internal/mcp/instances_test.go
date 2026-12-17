@@ -72,6 +72,7 @@ func TestInstanceTools(t *testing.T) {
 	control := session.Tool("instance_control")
 	assert.Equal(t, "Control instances", control.Title)
 	assert.False(t, control.Annotations.ReadOnlyHint)
+	assert.True(t, *control.Annotations.DestructiveHint)
 	assert.ElementsMatch(t, []any{"action", "keys"}, control.InputSchema.(map[string]any)["required"])
 	assert.Equal(t, []any{"start", "stop", "restart", "suspend"}, mcptest.Property(t, control.InputSchema, "action")["enum"])
 	assert.Equal(t, "array", mcptest.Property(t, control.InputSchema, "keys")["type"])

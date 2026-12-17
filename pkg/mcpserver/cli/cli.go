@@ -17,9 +17,21 @@ import (
 
 	"unikraft.com/cli/internal/branding"
 	"unikraft.com/cli/internal/cmd"
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/mcpserver"
 )
+
+type Option func(*options)
+
+type options struct {
+	readOnly bool
+}
+
+func WithReadOnly() Option {
+	return func(o *options) {
+		o.readOnly = true
+	}
+}
 
 // New returns the server of unikraft mcp, with every tool and the
 // documentation as resources. Its tool calls use the profile that WithToken
@@ -27,7 +39,11 @@ import (
 //
 // The callers are not on the machine of the server, thus its tools refuse a
 // ROM of a dir= and image references that are not of a registry.
-func New(ctx context.Context, flags mcpserver.Flags) (*mcpserver.Server, error) {
+func New(ctx context.Context, flags mcpserver.Flags, opts ...Option) (*mcpserver.Server, error) {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
 	if err := flags.Check(); err != nil {
 		return nil, err
 	}
@@ -37,7 +53,7 @@ func New(ctx context.Context, flags mcpserver.Flags) (*mcpserver.Server, error) 
 	if config.G(ctx).CurrentProfileName() == config.EnvProfile {
 		return nil, errors.New("UNIKRAFT_PROFILE_ENV is set, so every tool call would use UKC_TOKEN and not its own token")
 	}
-	srv, err := cmd.NewMCPServer(ctx, os.Stderr, nil, cmd.MCPCmd{DocsURL: branding.DocsURL, Flags: flags})
+	srv, err := cmd.NewMCPServer(ctx, os.Stderr, nil, cmd.MCPCmd{ReadOnly: o.readOnly, DocsURL: branding.DocsURL, Flags: flags})
 	if err != nil {
 		return nil, err
 	}

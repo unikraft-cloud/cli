@@ -13,7 +13,7 @@ import (
 	imagespec "unikraft.com/x/image-spec"
 	"unikraft.com/x/image-spec/reference"
 
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 )
 
 const DefaultRegistry = "unikraft.io"

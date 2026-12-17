@@ -29,16 +29,15 @@ func TestRunRemoteBuildURL(t *testing.T) {
 	cfg, err := loadConfig(path, "")
 	require.NoError(t, err)
 
-	run := func(remote string) error {
-		cmd := ImageBuildCmd{Remote: &remote, Output: "my-org/my-app:1"}
-		return cmd.runRemote(t.Context(), cfg, nil)
+	run := func() error {
+		cmd := ImageBuildCmd{Builder: "default", Output: "my-org/my-app:1"}
+		return cmd.Run(t.Context(), cfg, nil)
 	}
 
 	t.Setenv("UNIKRAFT_BUILD_URL", "")
-	require.ErrorContains(t, run(""), "http://profile.invalid")
+	require.ErrorContains(t, run(), "the build service http://profile.invalid must be https")
 	t.Setenv("UNIKRAFT_BUILD_URL", "http://env.invalid")
-	require.ErrorContains(t, run(""), "http://env.invalid")
-	require.ErrorContains(t, run("http://flag.invalid"), "http://flag.invalid")
+	require.ErrorContains(t, run(), "the build service http://env.invalid must be https")
 }
 
 func TestRemoteRequest(t *testing.T) {
@@ -68,6 +67,7 @@ func TestRemoteRequest(t *testing.T) {
 				Secret:   []string{"id=npm,src=/home/me/.npmrc"},
 				SSH:      []string{"default"},
 				Metro:    []string{"fra"},
+				Builder:  "ci",
 			},
 			want: `{
 				"kraftfile": {"session": "context", "filename": "kraft.yaml"},
@@ -76,6 +76,7 @@ func TestRemoteRequest(t *testing.T) {
 				"build_args": {"VERSION": "1.2.3"},
 				"no_cache": true,
 				"hints": {"metros": ["fra"]},
+				"builder": {"name": "ci"},
 				"secrets": {"npm": {"session": "npm"}},
 				"ssh": {"default": {"session": "default"}},
 				"registries": {"*": {"session": true}},
@@ -142,9 +143,8 @@ func TestRemoteRequest(t *testing.T) {
 	}
 
 	for name, cmd := range map[string]ImageBuildCmd{
-		"an output on disk":    {Output: "oci-archive://app.tar"},
-		"insecure registries":  {Output: "my-org/my-app", Insecure: []string{}},
-		"a plain http service": {Remote: new("http://localhost:8080"), Output: "my-org/my-app"},
+		"an output on disk":   {Output: "oci-archive://app.tar"},
+		"insecure registries": {Output: "my-org/my-app", Insecure: []string{}},
 	} {
 		t.Run("refuses "+name, func(t *testing.T) {
 			t.Parallel()

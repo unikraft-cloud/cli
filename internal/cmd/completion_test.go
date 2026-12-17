@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 )
 
 func TestWithCompletionConfig(t *testing.T) {

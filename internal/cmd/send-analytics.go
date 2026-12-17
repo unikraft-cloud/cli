@@ -8,8 +8,8 @@ package cmd
 import (
 	"context"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/telemetry"
+	"unikraft.com/cli/pkg/config"
 )
 
 type SendAnalyticsCmd struct {

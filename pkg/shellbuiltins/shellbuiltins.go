@@ -22,7 +22,7 @@ import (
 	"unikraft.com/x/shell"
 	xstdio "unikraft.com/x/stdio"
 
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model/cmd"
 	"unikraft.com/cli/pkg/types"
 )

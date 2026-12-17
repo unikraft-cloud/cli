@@ -12,11 +12,11 @@ import (
 	"net/url"
 	"time"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/httpclient"
 	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/internal/types"
 	wsync "unikraft.com/cli/internal/w/sync"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
 	"unikraft.com/cloud/sdk/platform"
@@ -314,6 +314,7 @@ func (q *metroQuotas) Lazy(ctx context.Context) (any, error) {
 		platform.WithHTTPClient(q.httpClient),
 		platform.WithToken(profile.Token),
 		platform.WithDefaultMetro(q.endpoint),
+		platform.WithWarningHandler(multimetro.LogWarningOnce),
 	)
 
 	log.G(ctx).Trace().Str("metro", q.name).Msg("fetching metro quotas")

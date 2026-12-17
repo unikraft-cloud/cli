@@ -19,11 +19,17 @@ state:               running
 image:               https+oci://cdn.example.com/me/app/@sha256:43d3d758e6fba7d4734ac142cfdbf8aa786fcbbfd828017eecaadc5140a4b190
 type:
 runtime:
+  entrypoint:
   args:
+  workdir:
   env:
 resources:
   memory:            256MiB
+  min-memory:
+  max-memory:
   vcpus:             1
+  min-vcpus:
+  max-vcpus:
   gpus:              0
 service:
   name:
@@ -194,6 +200,17 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
     "name": "runtime",
     "subfields": [
       {
+        "name": "entrypoint",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
+        },
+        "edit": {
+          "set": null
+        }
+      },
+      {
         "name": "args",
         "value": null,
         "verbosity": "short",
@@ -202,6 +219,17 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
         },
         "edit": {
           "set": null
+        }
+      },
+      {
+        "name": "workdir",
+        "value": "",
+        "verbosity": "long",
+        "create": {
+          "set": ""
+        },
+        "edit": {
+          "set": ""
         }
       },
       {
@@ -235,6 +263,22 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
         }
       },
       {
+        "name": "min-memory",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
+        }
+      },
+      {
+        "name": "max-memory",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
+        }
+      },
+      {
         "name": "vcpus",
         "value": 1,
         "verbosity": "short",
@@ -243,6 +287,22 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
         },
         "edit": {
           "set": 1
+        }
+      },
+      {
+        "name": "min-vcpus",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
+        }
+      },
+      {
+        "name": "max-vcpus",
+        "value": null,
+        "verbosity": "long",
+        "create": {
+          "set": null
         }
       },
       {

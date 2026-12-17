@@ -11,7 +11,7 @@ import (
 	jujuerrors "github.com/juju/errors"
 	"unikraft.com/x/log"
 
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 )
 
 type LogoutCmd struct{}

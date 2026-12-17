@@ -14,8 +14,8 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/multimetro"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cloud/sdk/platform"
 	"unikraft.com/cloud/sdk/platform/group"
 	"unikraft.com/cloud/sdk/platform/volimport"
@@ -199,6 +199,11 @@ func (t *Tunnel) Run(ctx context.Context, g *group.Group[multimetro.MetroClient]
 			auth:       t.auth,
 			insecure:   metroInsecureMap[metro],
 		}
+		probe := tunnelRelay{
+			remoteAddr: net.JoinHostPort(proxy.fqdn, strconv.FormatUint(uint64(metroTargets[metro][0].exposedProxyPort), 10)),
+			auth:       t.auth,
+			insecure:   metroInsecureMap[metro],
+		}
 		ready := make(chan struct{})
 		eg.Go(func() (err error) {
 			defer func() {
@@ -208,7 +213,7 @@ func (t *Tunnel) Run(ctx context.Context, g *group.Group[multimetro.MetroClient]
 				}
 			}()
 			defer close(ready)
-			if cErr := cr.controlUp(ctx, ready); cErr != nil {
+			if cErr := cr.controlUp(ctx, &probe, ready); cErr != nil {
 				return fmt.Errorf("control relay for metro %q: %w", metro, cErr)
 			}
 			return nil

@@ -14,7 +14,7 @@ import (
 
 	"unikraft.com/cloud/sdk/controlplane"
 
-	"unikraft.com/cli/internal/config"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/mcpserver"
 	"unikraft.com/cli/pkg/mcpserver/mcptest"
 )
@@ -29,6 +29,14 @@ func TestNew(t *testing.T) {
 	t.Setenv("UNIKRAFT_PROFILE_ENV", "true")
 	_, err = New(t.Context(), mcpserver.Flags{})
 	assert.ErrorContains(t, err, "UNIKRAFT_PROFILE_ENV")
+}
+
+func TestWithReadOnly(t *testing.T) {
+	srv, err := New(t.Context(), mcpserver.Flags{}, WithReadOnly())
+	require.NoError(t, err)
+	names := mcptest.ConnectServer(t, t.Context(), srv.MCP()).ToolNames()
+	assert.Contains(t, names, "instance_list")
+	assert.NotContains(t, names, "instance_create")
 }
 
 func TestNewServerFiles(t *testing.T) {

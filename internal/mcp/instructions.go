@@ -23,7 +23,7 @@ A sandbox is an instance with the sandbox plugin loaded, so to create one call i
 
 Results come back as JSON text and as structured content under "resources". Pass fields to limit which field paths are returned.`
 	if docsURL != "" {
-		text += "\n\nThe documentation is available as resources: read " + docsURI + " for the table of contents and " + docsURI + "/<path> for a page, the same content as " + strings.TrimSuffix(docsURL, "/") + "/<path>. The CLI reference lives under " + docsURI + "/cli/unikraft."
+		text += "\n\ndocs_read returns the documentation: call it without a path for the table of contents and with a path for a page, the same content as " + strings.TrimSuffix(docsURL, "/") + "/<path>. The CLI reference lives under cli/unikraft. Read the page of a feature before the first use of that feature, and when a call fails and its error does not say how to fix it, not only when the user asks about the documentation. The same pages are the resources " + docsURI + " and " + docsURI + "/<path>."
 	}
 	if len(resources) > 0 {
 		names := make([]string, 0, len(resources))

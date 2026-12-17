@@ -20,8 +20,8 @@ import (
 
 	"unikraft.com/x/stdio"
 
-	"unikraft.com/cli/internal/config"
 	wkong "unikraft.com/cli/internal/w/kong"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model/cmd"
 	"unikraft.com/cli/pkg/types"
 )

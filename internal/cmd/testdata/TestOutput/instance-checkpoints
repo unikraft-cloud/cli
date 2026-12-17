@@ -44,7 +44,9 @@ state:              checkpoint
 image:              nginx
 type:               micro
 runtime:
+  entrypoint:
   args:             ["arg1", "arg2"]
+  workdir:
   env:
     KEY1:           val1
     KEY2:           val2
@@ -179,12 +181,22 @@ fra    my-checkpoint  checkpoint  nginx  ["arg1", "arg2"]  256MiB  2      never
     "name": "runtime",
     "subfields": [
       {
+        "name": "entrypoint",
+        "value": null,
+        "verbosity": "long"
+      },
+      {
         "name": "args",
         "value": [
           "arg1",
           "arg2"
         ],
         "verbosity": "short"
+      },
+      {
+        "name": "workdir",
+        "value": "",
+        "verbosity": "long"
       },
       {
         "name": "env",

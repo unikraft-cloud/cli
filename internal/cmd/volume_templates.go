@@ -17,10 +17,10 @@ import (
 	"unikraft.com/x/log"
 	"unikraft.com/x/ptr"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/mirror"
 	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/internal/types"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
 )
@@ -77,7 +77,12 @@ func (v VolumeTemplate) Raw() any {
 }
 
 func (v VolumeTemplate) Fields(ctx context.Context) ([]model.Field, error) {
-	return model.FieldsFromStruct(v)
+	result, err := model.FieldsFromStruct(v)
+	if err != nil {
+		return nil, err
+	}
+	linkToConsole(ctx, result, v.Profile, "volumes", "templates", string(v.Metro), v.Name)
+	return result, nil
 }
 
 func (VolumeTemplate) List(ctx context.Context) ([]model.Model, error) {
@@ -225,7 +230,7 @@ func (VolumeTemplate) Edit(ctx context.Context, key string, fields []model.Field
 		for _, ref := range refs {
 			for _, patch := range patches {
 				req := platform.UpdateTemplateVolumesRequestItem{
-					Op:    platform.MutableTemplateVolumeOperation(patch.Op),
+					Op:    new(platform.MutableTemplateVolumeOperation(patch.Op)),
 					Prop:  patch.Prop,
 					Value: new(patch.Value),
 				}

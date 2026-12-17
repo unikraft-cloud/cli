@@ -80,7 +80,7 @@ The CLI follows a model-oriented architecture, where each API resource has a mod
 - **Commands** (`internal/cmd/`) — Kong-based command definitions with subcommand routing
 - **Models** (`pkg/model/`) — Unified interface for API objects with field introspection
 - **Multi-Metro** (`internal/multimetro/`) — Client abstraction for global infrastructure operations
-- **Configuration** (`internal/config/`) — Profile and credential management
+- **Configuration** (`pkg/config/`, a module of its own) — Profile and credential management
 - **Telemetry** (`internal/telemetry/`) — Usage analytics (opt-out via `--no-telemetry`)
 
 ### Key Dependencies

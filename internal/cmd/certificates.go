@@ -16,10 +16,10 @@ import (
 	"unikraft.com/x/kingkong"
 	"unikraft.com/x/log"
 
-	"unikraft.com/cli/internal/config"
 	"unikraft.com/cli/internal/mirror"
 	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/internal/types"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
 )
@@ -80,7 +80,13 @@ func (c Certificate) Raw() any {
 
 func (c Certificate) Fields(ctx context.Context) ([]model.Field, error) {
 	c.Metro = LinkName[Metro](defaultMetro(ctx, string(c.Metro)))
-	return model.FieldsFromStruct(c)
+	result, err := model.FieldsFromStruct(c)
+	if err != nil {
+		return nil, err
+	}
+	profile, _ := config.G(ctx).CurrentProfile()
+	linkToConsole(ctx, result, profile, "certificates", string(c.Metro), c.Name)
+	return result, nil
 }
 
 func (Certificate) List(ctx context.Context) ([]model.Model, error) {
