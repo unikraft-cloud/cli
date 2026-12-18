@@ -34,31 +34,50 @@ func defaultMetro(ctx context.Context, metro string) string {
 	return profile.GetDefaultMetro()
 }
 
-// linkToConsole links the name field to the console page at path.
-// It does nothing when profile is not an organization on Unikraft Cloud.
-func linkToConsole(ctx context.Context, fields []model.Field, profile *config.Profile, path ...string) {
-	linkFieldToConsole(ctx, fields, "name", profile, path...)
+// linkToConsole links the name field to the console page at path, and adds
+// a hidden link field holding the URL. The link is empty when profile is not
+// an organization on Unikraft Cloud.
+func linkToConsole(ctx context.Context, fields []model.Field, profile *config.Profile, path ...string) []model.Field {
+	return linkFieldToConsole(ctx, fields, "name", profile, path...)
 }
 
 // linkFieldToConsole is linkToConsole for a field other than the name.
-func linkFieldToConsole(ctx context.Context, fields []model.Field, name string, profile *config.Profile, path ...string) {
+func linkFieldToConsole(ctx context.Context, fields []model.Field, name string, profile *config.Profile, path ...string) []model.Field {
+	link := consoleLink(ctx, profile, path...)
+	if link != "" {
+		for _, field := range model.GetFieldRefByPathString(fields, name) {
+			field.Hyperlink = link
+		}
+	}
+	pos := 0
+	for i, field := range fields {
+		if field.Name == name || field.Name == "uuid" {
+			pos = i + 1
+		}
+	}
+	return slices.Insert(fields, pos, model.Field{
+		Name:      "link",
+		Value:     link,
+		Verbosity: model.FieldVerbosityHidden,
+		Help:      "Link to the resource in the console.",
+	})
+}
+
+func consoleLink(ctx context.Context, profile *config.Profile, path ...string) string {
 	if profile == nil || profile.ControlPlane == "" {
 		log.G(ctx).Trace().
 			Strs("path", path).
 			Msg("skipping console link: profile is not on Unikraft Cloud")
-		return
+		return ""
 	}
 	if len(path) == 0 || slices.Contains(path, "") || profile.Organization == "" {
 		log.G(ctx).Trace().
 			Strs("path", path).
 			Str("organization", profile.Organization).
 			Msg("skipping console link: path or organization is missing")
-		return
+		return ""
 	}
-	link := "https://console.unikraft.cloud/org/" + profile.Organization + "/" + strings.Join(path, "/")
-	for _, field := range model.GetFieldRefByPathString(fields, name) {
-		field.Hyperlink = link
-	}
+	return "https://console.unikraft.cloud/org/" + profile.Organization + "/" + strings.Join(path, "/")
 }
 
 // matchRef finds the best input ref corresponding to a returned resource.

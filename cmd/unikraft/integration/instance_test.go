@@ -10,6 +10,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -355,30 +356,6 @@ func TestInstances(t *testing.T) {
 		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
 	})
 
-	t.Run("create-vscaling", func(t *testing.T) {
-		r := runner(t, true, []string{staging})
-		instName := uniq()
-
-		r.Run(t, []string{
-			"unikraft", "instance", "create",
-			"--output", "quiet",
-			"--name", "test-" + instName,
-			"--metro", r.MetroName,
-			"--image", "nginx:latest",
-			"--autostart=false",
-			"--memory", "256MiB",
-			"--min-memory", "128MiB",
-			"--max-memory", "512MiB",
-		})
-
-		out := r.Run(t, []string{"unikraft", "instance", "inspect", "test-" + instName})
-		assert.Regexp(t, `(?m)^\s+memory:\s+256MiB`, out)
-		assert.Regexp(t, `min-memory:\s+128MiB`, out)
-		assert.Regexp(t, `max-memory:\s+512MiB`, out)
-
-		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
-	})
-
 	t.Run("create-vscaling-vcpus", func(t *testing.T) {
 		r := runner(t, true, []string{staging})
 		instName := uniq()
@@ -395,10 +372,41 @@ func TestInstances(t *testing.T) {
 			"--max-vcpus", "4",
 		})
 
-		out := r.Run(t, []string{"unikraft", "instance", "inspect", "test-" + instName})
-		assert.Regexp(t, `(?m)^\s+vcpus:\s+2$`, out)
-		assert.Regexp(t, `(?m)min-vcpus:\s+1$`, out)
-		assert.Regexp(t, `(?m)max-vcpus:\s+4$`, out)
+		out := r.Run(t, []string{
+			"unikraft", "instance", "inspect", "test-" + instName,
+			"-f", "resources.vcpus.current,resources.vcpus.min,resources.vcpus.max",
+		})
+		assert.Regexp(t, `current:\s+2`, out)
+		assert.Regexp(t, `min:\s+1`, out)
+		assert.Regexp(t, `max:\s+4`, out)
+
+		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
+	})
+
+	t.Run("create-vscaling-range", func(t *testing.T) {
+		r := runner(t, true, []string{staging})
+		instName := uniq()
+
+		r.Run(t, []string{
+			"unikraft", "instance", "create",
+			"--output", "quiet",
+			"--name", "test-" + instName,
+			"--metro", r.MetroName,
+			"--image", "nginx:latest",
+			"--autostart=false",
+			"--memory", "256MiB-512MiB-1GiB",
+			"--vcpus", "2-4",
+		})
+
+		out := r.Run(t, []string{
+			"unikraft", "instance", "inspect", "test-" + instName,
+			"-f", "resources.memory.current,resources.memory.min,resources.memory.max,resources.vcpus.min,resources.vcpus.max",
+		})
+		assert.Regexp(t, `current:\s+512MiB`, out)
+		assert.Regexp(t, `min:\s+256MiB`, out)
+		assert.Regexp(t, `max:\s+1GiB`, out)
+		assert.Regexp(t, `min:\s+2\n`, out)
+		assert.Regexp(t, `max:\s+4\n`, out)
 
 		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
 	})
@@ -2475,6 +2483,70 @@ cmd: ["cat", "/marker.txt"]
 		assert.Regexp(t, `autokill:`, out)
 		assert.Regexp(t, `time:\s+10s`, out)
 		assert.Regexp(t, `num-requests:\s+100`, out)
+
+		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
+	})
+
+	t.Run("vscaling", func(t *testing.T) {
+		r := runner(t, true, []string{staging})
+		instName := uniq()
+
+		// The image only needs to support vertical scaling once started.
+		out := r.Run(t, []string{
+			"unikraft", "instance", "create",
+			"--name", "test-" + instName,
+			"--metro", r.MetroName,
+			"--image", "nginx:latest",
+			"--set", "autostart=false",
+			"--min-memory", "256MiB",
+			"--max-memory", "1GiB",
+		})
+		assert.Regexp(t, `memory:\s+256MiB\s+\S+\s+256MiB-1GiB`, out)
+
+		r.Run(t, []string{
+			"unikraft", "instance", "edit", "test-" + instName,
+			"--output", "quiet",
+			"--memory", "512MiB",
+		})
+
+		out = r.Run(t, []string{
+			"unikraft", "instance", "inspect", "test-" + instName,
+			"-f", "resources.memory.current,resources.memory.min,resources.memory.max",
+		})
+		assert.Regexp(t, `current:\s+512MiB`, out)
+		assert.Regexp(t, `min:\s+256MiB`, out)
+		assert.Regexp(t, `max:\s+1GiB`, out)
+
+		out = r.Run(t, []string{
+			"unikraft", "instance", "edit", "test-" + instName,
+			"--memory", "2GiB",
+		}, integ.ExpectFail())
+		assert.Contains(t, out, "must be between min and max memory")
+
+		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
+	})
+
+	t.Run("vscaling-start", func(t *testing.T) {
+		r := runner(t, true, []string{staging})
+		// TODO: Hardcode an image once one that supports vertical scaling is
+		// published.
+		image := os.Getenv("UNIKRAFT_X_VSCALING_IMAGE")
+		if image == "" {
+			t.Skip("no image with vertical scaling support")
+		}
+		instName := uniq()
+
+		out := r.Run(t, []string{
+			"unikraft", "instance", "create",
+			"--name", "test-" + instName,
+			"--metro", r.MetroName,
+			"--image", image,
+			"--set", "autostart=true",
+			"--min-memory", "256MiB",
+			"--max-memory", "1GiB",
+		})
+		assert.Regexp(t, `state:\s+running`, out)
+		assert.Regexp(t, `memory:\s+\d+MiB\s+\S+\s+256MiB-1GiB`, out)
 
 		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
 	})

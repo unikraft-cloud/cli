@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"unikraft.com/cli/internal/tui/meter"
 	"unikraft.com/cli/pkg/model/value"
+	"unikraft.com/x/tui/widgets"
 )
 
 // Usage represents a used/limit pair for quota tracking.
@@ -123,7 +123,7 @@ func (u MeterUsage[T]) Render(opts value.RenderOpts) (string, error) {
 		return "", nil
 	}
 
-	bar := meter.Render(u.clampedRatio(), meter.Width())
+	bar := widgets.Render(u.clampedRatio(), widgets.Width())
 
 	// Right-pad the percentage to the width of "100%" so the bar stays on
 	// the same column regardless of how many digits the percentage has.

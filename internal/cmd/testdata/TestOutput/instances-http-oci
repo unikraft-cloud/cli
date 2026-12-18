@@ -12,6 +12,7 @@ resources:
 metro:               fra
 name:                my-instance
 uuid:                a1b2c3d4-e5f6-7890-abcd-ef1234567890
+link:
 node:
 tags:
 annotations:
@@ -25,11 +26,7 @@ runtime:
   env:
 resources:
   memory:            256MiB
-  min-memory:
-  max-memory:
   vcpus:             1
-  min-vcpus:
-  max-vcpus:
   gpus:              0
 service:
   name:
@@ -108,6 +105,11 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
     "name": "uuid",
     "value": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "verbosity": "long"
+  },
+  {
+    "name": "link",
+    "value": "",
+    "verbosity": "hidden"
   },
   {
     "name": "node",
@@ -254,55 +256,77 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
       {
         "name": "memory",
         "value": "256MiB",
+        "subfields": [
+          {
+            "name": "current",
+            "value": "256MiB",
+            "verbosity": "long"
+          },
+          {
+            "name": "min",
+            "value": "0B",
+            "verbosity": "long",
+            "create": {
+              "set": "0B"
+            }
+          },
+          {
+            "name": "max",
+            "value": "0B",
+            "verbosity": "long",
+            "create": {
+              "set": "0B"
+            }
+          }
+        ],
         "verbosity": "short",
         "create": {
-          "set": "256MiB"
+          "set": {
+            "current": "256MiB"
+          }
         },
         "edit": {
-          "set": "256MiB"
-        }
-      },
-      {
-        "name": "min-memory",
-        "value": null,
-        "verbosity": "long",
-        "create": {
-          "set": null
-        }
-      },
-      {
-        "name": "max-memory",
-        "value": null,
-        "verbosity": "long",
-        "create": {
-          "set": null
+          "set": {
+            "current": "256MiB"
+          }
         }
       },
       {
         "name": "vcpus",
         "value": 1,
+        "subfields": [
+          {
+            "name": "current",
+            "value": 1,
+            "verbosity": "long"
+          },
+          {
+            "name": "min",
+            "value": 0,
+            "verbosity": "long",
+            "create": {
+              "set": 0
+            }
+          },
+          {
+            "name": "max",
+            "value": 0,
+            "verbosity": "long",
+            "create": {
+              "set": 0
+            }
+          }
+        ],
         "verbosity": "short",
         "create": {
-          "set": 1
+          "set": {
+            "current": 1
+          }
         },
         "edit": {
-          "set": 1
-        }
-      },
-      {
-        "name": "min-vcpus",
-        "value": null,
-        "verbosity": "long",
-        "create": {
-          "set": null
-        }
-      },
-      {
-        "name": "max-vcpus",
-        "value": null,
-        "verbosity": "long",
-        "create": {
-          "set": null
+          "set": {
+            "current": 1
+          }
         }
       },
       {
