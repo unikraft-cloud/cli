@@ -194,6 +194,7 @@ func imagesHelpTests(t *testing.T, unikraftPath string) {
 		[]string{"unikraft", "image", "get", "--help"},
 		[]string{"unikraft", "image", "list", "--help"},
 		[]string{"unikraft", "image", "copy", "--help"},
+		[]string{"unikraft", "image", "unpack", "--help"},
 	)
 }
 

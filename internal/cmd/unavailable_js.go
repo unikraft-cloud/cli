@@ -34,6 +34,10 @@ func (c *ImageBuildCmd) Run(ctx context.Context, cfg *config.Config, partition *
 	return notAvailable("image build")
 }
 
+func (c *ImagesUnpackCmd) Run(ctx context.Context) error {
+	return notAvailable("image unpack")
+}
+
 func (c *CompletionCmd) Run(ctx *kong.Context) error {
 	return notAvailable("completion")
 }
