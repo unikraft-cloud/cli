@@ -204,11 +204,21 @@ func (c *InstanceCreateCmd) runRollout(ctx context.Context, stdio xstdio.Stdio, 
 		oldKeys[i] = inst.key
 	}
 
-	var running multimetro.Keys
+	var running, stopped multimetro.Keys
 	for _, inst := range old {
-		if inst.State.IsRunning() {
+		state := platform.InstanceState(inst.State)
+		transient := state == platform.InstanceStateDraining || state == platform.InstanceStateStopping
+		notByUser := state == platform.InstanceStateStopped && inst.Stop.Origin != "" && inst.Stop.Origin != "user"
+		if inst.State.IsRunning() || transient || notByUser {
 			running = append(running, inst.key)
+		} else {
+			stopped = append(stopped, inst.key)
 		}
+	}
+	if len(stopped) > 0 {
+		log.G(ctx).Warn().
+			Strs("instances", stopped.Strings()).
+			Msg("the rollout contains stopped instances, so their new instances stay stopped")
 	}
 
 	healthyAfter := time.Duration(opts.HealthyAfter) * time.Second
