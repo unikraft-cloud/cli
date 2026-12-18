@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"unikraft.com/cli/pkg/types"
 )
 
 func TestMirror_BasicExample(t *testing.T) {
@@ -227,4 +229,30 @@ func TestMirror_TimeValue(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, expectedTime, dest.CreatedAt)
+}
+
+func TestMirror_Units(t *testing.T) {
+	source := map[string]any{
+		"memory_mb":    128,
+		"size_bytes":   1234567891,
+		"time_ms":      1500,
+		"boot_time_us": 12000,
+		"created_at":   "2026-01-15T10:00:00Z",
+	}
+
+	type Dest struct {
+		Memory  types.SizeMebibytes `mirror:"memory_mb"`
+		Size    types.SizeBytes     `mirror:"size_bytes"`
+		Time    types.DurationMS    `mirror:"time_ms"`
+		Boot    types.DurationUS    `mirror:"boot_time_us"`
+		Created types.RelativeTime  `mirror:"created_at"`
+	}
+
+	var dest Dest
+	require.NoError(t, Mirror(source, &dest))
+	assert.Equal(t, types.SizeMebibytes(128), dest.Memory)
+	assert.Equal(t, types.SizeBytes(1234567891), dest.Size)
+	assert.Equal(t, types.DurationMS(1500), dest.Time)
+	assert.Equal(t, types.DurationUS(12000), dest.Boot)
+	assert.True(t, time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC).Equal(dest.Created.Time()))
 }

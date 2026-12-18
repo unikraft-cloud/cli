@@ -23,9 +23,9 @@ var gaugeThresholds = widgets.Thresholds{Warning: 0.75, Danger: 0.99}
 // maximum, rendered as a colored gauge. A gauge without a range (Max not
 // above Min) renders as just its current value.
 type Gauge[T numeric] struct {
-	Current T
-	Min     T
-	Max     T
+	Current T `json:"current"`
+	Min     T `json:"min"`
+	Max     T `json:"max"`
 }
 
 func (g Gauge[T]) hasRange() bool {
@@ -66,7 +66,27 @@ func (g Gauge[T]) MarshalText() ([]byte, error) {
 }
 
 func (g Gauge[T]) MarshalJSON() ([]byte, error) {
-	return json.Marshal(g.Current)
+	type gauge Gauge[T]
+	return json.Marshal(gauge(g))
+}
+
+// UnmarshalJSON parses the object MarshalJSON produces, or just the current
+// value, leaving the range unset.
+func (g *Gauge[T]) UnmarshalJSON(data []byte) error {
+	if len(data) != 0 && data[0] == '{' {
+		type gauge Gauge[T]
+		*g = Gauge[T]{}
+		return json.Unmarshal(data, (*gauge)(g))
+	}
+	if len(data) != 0 && data[0] == '"' {
+		var text string
+		if err := json.Unmarshal(data, &text); err != nil {
+			return err
+		}
+		return g.UnmarshalText([]byte(text))
+	}
+	*g = Gauge[T]{}
+	return json.Unmarshal(data, &g.Current)
 }
 
 // UnmarshalText parses the current value, leaving the range unset.

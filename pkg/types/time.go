@@ -23,6 +23,10 @@ func Now() RelativeTime {
 
 func (t *RelativeTime) UnmarshalText(text []byte) error {
 	s := string(text)
+	if s == "" {
+		*t = RelativeTime{}
+		return nil
+	}
 
 	// Try parsing as RFC3339 first
 	if parsed, err := time.Parse(time.RFC3339, s); err == nil {
@@ -46,6 +50,10 @@ func (t *RelativeTime) UnmarshalText(text []byte) error {
 }
 
 func (t *RelativeTime) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		*t = RelativeTime{}
+		return nil
+	}
 	if len(data) != 0 && data[0] == '"' {
 		var text string
 		if err := json.Unmarshal(data, &text); err != nil {
@@ -56,11 +64,18 @@ func (t *RelativeTime) UnmarshalJSON(data []byte) error {
 	return t.UnmarshalText(data)
 }
 
+// MarshalText gives the exact time in RFC 3339, unlike String.
 func (t RelativeTime) MarshalText() ([]byte, error) {
-	return []byte(t.String()), nil
+	if t.IsZero() {
+		return nil, nil
+	}
+	return []byte(time.Time(t).Format(time.RFC3339Nano)), nil
 }
 
 func (t RelativeTime) MarshalJSON() ([]byte, error) {
+	if t.IsZero() {
+		return []byte("null"), nil
+	}
 	text, err := t.MarshalText()
 	if err != nil {
 		return nil, err

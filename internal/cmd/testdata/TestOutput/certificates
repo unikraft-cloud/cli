@@ -131,17 +131,17 @@ fra    my-cert  example.unikraft.app  valid  never    never
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       },
       {
         "name": "not-before",
-        "value": "never",
+        "value": null,
         "verbosity": "long"
       },
       {
         "name": "not-after",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       }
     ],

@@ -139,7 +139,7 @@ func TestJSONRoundTrip(t *testing.T) {
 		},
 		{
 			name:   "InstanceScaleToZero",
-			object: `{"policy":"on","stateful":true,"cooldown-time":500,"notify-time":100}`,
+			object: `{"policy":"on","stateful":true,"cooldown-time":0.5,"notify-time":0.1}`,
 			text:   `"on"`,
 			into:   func() any { return &cmd.InstanceScaleToZero{} },
 			wantObject: &cmd.InstanceScaleToZero{
@@ -805,4 +805,67 @@ func TestVisualRomDir(t *testing.T) {
 		}
 	}
 	t.Fatal("roms not set")
+}
+
+func TestVisualNestedDurations(t *testing.T) {
+	t.Parallel()
+
+	fields, err := cmd.Instance{}.Fields(t.Context())
+	require.NoError(t, err)
+
+	pending, err := patch.PatchedFields(t.Context(), fields, patch.PatchSpec{
+		Create: true,
+		Set: map[string][]string{
+			"metro":         {"fra"},
+			"name":          {"my-instance"},
+			"image":         {"nginx:latest"},
+			"scale-to-zero": {"policy=on,cooldown-time=1500ms"},
+		},
+	})
+	require.NoError(t, err)
+
+	for _, tt := range []struct {
+		name   string
+		edited string
+		want   cmd.InstanceScaleToZero
+	}{
+		{"unchanged", "", cmd.InstanceScaleToZero{Policy: "on", CooldownTime: 1500}},
+		{"with unit", "scale-to-zero:\n  policy: \"on\"\n  cooldown-time: 2s\n", cmd.InstanceScaleToZero{Policy: "on", CooldownTime: 2000}},
+		{"bare number", "scale-to-zero:\n  policy: \"on\"\n  cooldown-time: 500\n", cmd.InstanceScaleToZero{Policy: "on", CooldownTime: 500}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var shown []byte
+			out, err := patch.Create(t.Context(), cmd.Instance{}, fields, pending,
+				func(_ context.Context, data []byte) ([]byte, error) {
+					shown = data
+					if tt.edited == "" {
+						return data, nil
+					}
+					return []byte("metro: fra\nname: my-instance\nimage: nginx\n" + tt.edited), nil
+				})
+			require.NoError(t, err)
+			assert.Contains(t, string(shown), "  cooldown-time: 1.5s\n")
+
+			for path, f := range model.IterFields(out) {
+				if path.String() == "scale-to-zero" {
+					assert.Equal(t, tt.want, f.Create.Set)
+					return
+				}
+			}
+			t.Fatal("scale-to-zero not set")
+		})
+	}
+}
+
+func TestInstanceMemoryUnit(t *testing.T) {
+	t.Parallel()
+
+	var m cmd.InstanceMemory
+	require.NoError(t, json.Unmarshal([]byte(`536870912`), &m))
+	assert.Equal(t, cmd.InstanceMemory{Current: 512}, m)
+
+	text, err := m.MarshalText()
+	require.NoError(t, err)
+	assert.Equal(t, "512MiB", string(text))
+	assert.Equal(t, "bytes", m.Unit())
 }

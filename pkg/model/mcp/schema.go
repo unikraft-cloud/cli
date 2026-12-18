@@ -246,6 +246,9 @@ func describe(path string, field *model.Field, prop *jsonschema.Schema, patch *m
 		help += "."
 	}
 	parts := []string{help}
+	if unit := unitOf(patch); unit != "" {
+		parts = append(parts, "A number is in "+unit+", and a string is read as on the command line.")
+	}
 	if values := kingkong.ParseExamples(field.Example); len(values) > 0 {
 		parts = append(parts, "For example "+quotedList(values[:min(len(values), maxExampleValues)])+".")
 	}
@@ -255,6 +258,20 @@ func describe(path string, field *model.Field, prop *jsonschema.Schema, patch *m
 		}
 	}
 	return strings.Join(parts, " ")
+}
+
+func unitOf(patch *model.Patch) string {
+	if patch == nil {
+		return ""
+	}
+	t := reflect.TypeOf(patch.Set)
+	for t != nil && (t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice) {
+		t = t.Elem()
+	}
+	if t == nil || !t.Implements(unitType) {
+		return ""
+	}
+	return reflect.Zero(t).Interface().(value.Unit).Unit()
 }
 
 func quotedList(values []string) string {
@@ -340,6 +357,7 @@ func schemaType(prop *jsonschema.Schema) string {
 
 var (
 	textUnmarshalerType = reflect.TypeFor[encoding.TextUnmarshaler]()
+	unitType            = reflect.TypeFor[value.Unit]()
 	durationType        = reflect.TypeFor[time.Duration]()
 )
 
@@ -349,6 +367,9 @@ func typeSchema(t reflect.Type) *jsonschema.Schema {
 	}
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
+	}
+	if t.Implements(unitType) {
+		return &jsonschema.Schema{AnyOf: []*jsonschema.Schema{{Type: "number"}, {Type: "string"}}}
 	}
 	if t == durationType || t.Implements(textUnmarshalerType) || reflect.PointerTo(t).Implements(textUnmarshalerType) {
 		return &jsonschema.Schema{Type: "string"}

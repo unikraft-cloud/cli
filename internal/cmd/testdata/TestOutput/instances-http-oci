@@ -255,45 +255,53 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
     "subfields": [
       {
         "name": "memory",
-        "value": "256MiB",
+        "value": {
+          "current": 268435456,
+          "min": 0,
+          "max": 0
+        },
         "subfields": [
           {
             "name": "current",
-            "value": "256MiB",
+            "value": 268435456,
             "verbosity": "long"
           },
           {
             "name": "min",
-            "value": "0B",
+            "value": 0,
             "verbosity": "long",
             "create": {
-              "set": "0B"
+              "set": 0
             }
           },
           {
             "name": "max",
-            "value": "0B",
+            "value": 0,
             "verbosity": "long",
             "create": {
-              "set": "0B"
+              "set": 0
             }
           }
         ],
         "verbosity": "short",
         "create": {
           "set": {
-            "current": "256MiB"
+            "current": 268435456
           }
         },
         "edit": {
           "set": {
-            "current": "256MiB"
+            "current": 268435456
           }
         }
       },
       {
         "name": "vcpus",
-        "value": 1,
+        "value": {
+          "current": 1,
+          "min": 0,
+          "max": 0
+        },
         "subfields": [
           {
             "name": "current",
@@ -443,7 +451,7 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
           "name": "size",
           "verbosity": "invisible",
           "create": {
-            "set": "0B"
+            "set": 0
           }
         }
       ],
@@ -664,17 +672,17 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       },
       {
         "name": "started",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       },
       {
         "name": "stopped",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       }
     ],
@@ -700,12 +708,12 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
       },
       {
         "name": "cooldown-time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       },
       {
         "name": "notify-time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       }
     ],
@@ -722,7 +730,7 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
     "subfields": [
       {
         "name": "time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       },
       {

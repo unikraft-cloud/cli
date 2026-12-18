@@ -7,10 +7,13 @@ package mirror
 
 import (
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"reflect"
 
 	"github.com/tidwall/gjson"
+
+	"unikraft.com/cli/pkg/model/value"
 )
 
 // Mirror copies data from source to destination using gjson path tags
@@ -166,7 +169,8 @@ func setFieldValue(result gjson.Result, destVal reflect.Value) (bool, error) {
 	if !result.Exists() {
 		return false, nil
 	}
-	err := json.Unmarshal([]byte(result.Raw), destVal.Addr().Interface())
+	// API numbers count in each field's own unit (memory_mb), not our JSON's bytes and seconds.
+	err := jsonv2.Unmarshal([]byte(result.Raw), destVal.Addr().Interface(), value.TextOptions)
 	if err != nil {
 		return false, fmt.Errorf("failed to set field value: %w", err)
 	}

@@ -160,7 +160,7 @@ nginx  linux/amd64
       },
       {
         "name": "size",
-        "value": "4MiB",
+        "value": 4194304,
         "verbosity": "long"
       }
     ],
@@ -186,7 +186,7 @@ nginx  linux/amd64
       },
       {
         "name": "size",
-        "value": "8MiB",
+        "value": 8388608,
         "verbosity": "long"
       }
     ],
@@ -212,7 +212,7 @@ nginx  linux/amd64
       },
       {
         "name": "size",
-        "value": "1MiB",
+        "value": 1048576,
         "verbosity": "long"
       }
     ],
@@ -241,7 +241,7 @@ nginx  linux/amd64
           },
           {
             "name": "size",
-            "value": "512KiB",
+            "value": 524288,
             "verbosity": "long"
           }
         ],
@@ -268,7 +268,7 @@ nginx  linux/amd64
         },
         {
           "name": "size",
-          "value": "0B",
+          "value": 0,
           "verbosity": "long"
         }
       ],
