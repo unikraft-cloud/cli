@@ -19,6 +19,8 @@ package jason
 
 import (
 	"encoding/json"
+	"fmt"
+	"reflect"
 	"strings"
 )
 
@@ -42,11 +44,32 @@ func Unmarshal[T any](data []byte, v *Jason[T]) error {
 		_ = json.Unmarshal([]byte("{}"), &v.Value)
 		return nil
 	}
-	jsonData, err := buildNestedJSON(input)
+	items, err := parseItems(input)
 	if err != nil {
 		return err
 	}
-	return json.Unmarshal(jsonData, &v.Value)
+	return UnmarshalItems(items, &v.Value)
+}
+
+// UnmarshalItems decodes parsed nested items into v, which must be a pointer.
+//
+// A literal ('=') value is decoded as a boolean or number when that is what
+// its destination in v holds, so ':=' is only needed where v can't tell. A key
+// that its destination struct in v has no field for, or a literal that isn't
+// the bool or number its destination wants, is an error.
+func UnmarshalItems(items []Item, v any) error {
+	root, err := buildTree(items)
+	if err != nil {
+		return err
+	}
+	if err := validate(root, reflect.TypeOf(v), ""); err != nil {
+		return err
+	}
+	data, err := json.Marshal(coerce(root, reflect.TypeOf(v)))
+	if err != nil {
+		return fmt.Errorf("marshal: %w", err)
+	}
+	return json.Unmarshal(data, v)
 }
 
 // Marshal encodes the wrapped value as JSON.

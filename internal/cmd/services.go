@@ -179,19 +179,19 @@ type ServiceGroup struct {
 		Hard uint64 `mirror:"service_group.hard_limit" field:",long" create:"set" edit:"set" flag:"hard-limit" help:"Maximum concurrent requests per instance, at least the soft limit. Between 1 and 65535, defaults to 65535 on create. Excess requests go to another instance or fail." placeholder:"n" example:"10,100"`
 	} `help:"Concurrent request limits per instance, used for load balancing."`
 
-	Autokill Autokill `field:",embed" mirror:"service_group.autokill" create:"set" edit:"set" flag:"autokill" help:"Autokill options.\n  time: time the group must stay without instances before it is deleted, such as 5m, 0 disables" placeholder:"<key>=<value>" example:"time=5m"`
+	Autokill Autokill `field:",embed" mirror:"service_group.autokill" create:"set" edit:"set" flag:"autokill" type:"jason" help:"Autokill options.\n  time: time the group must stay without instances before it is deleted, such as 5m, 0 disables" placeholder:"<key>=<value>" example:"time=5m"`
 
 	Timestamps struct {
 		Created types.RelativeTime `mirror:"service_group.created_at" field:",short" help:"Creation time."`
 	} `help:"Lifecycle timestamps."`
 
-	Domains []Domain `mirror:"service_group.domains" field:",embed" create:"set" edit:"set,add,del" flag:"domain" sep:"none" help:"Domain for the group.\n  myapp: a bare label becomes a subdomain of the metro\n  example.com: a dotted name is a custom domain, with a certificate issued automatically unless given as fqdn=example.com,certificate=my-cert" placeholder:"fqdn" example:"example.com,myapp"`
+	Domains []Domain `mirror:"service_group.domains" field:",embed" create:"set" edit:"set,add,del" flag:"domain" type:"jason" sep:"none" help:"Domain for the group.\n  myapp: a bare label becomes a subdomain of the metro\n  example.com: a dotted name is a custom domain, with a certificate issued automatically unless given as fqdn=example.com,certificate=my-cert" placeholder:"fqdn" example:"example.com,myapp"`
 
 	Instances []struct {
 		Link[Instance]
 	} `mirror:"service_group.instances" help:"Instances in the group."`
 
-	Services []*Service `mirror:"service_group.services" field:",embed" create:"set,required" edit:"set,add,del" flag:"service" sep:"none" help:"Published port as SOURCE:DESTINATION[/OPTIONS][@IP], with options joined by +. TCP port 80 must use http, port 443 http+tls, and any other port tls only. UDP ports take no handlers and need an IP.\n  http: load balance per HTTP request instead of per TCP connection\n  tls: terminate TLS at the platform\n  redirect: redirect HTTP on port 80 to HTTPS, as in 80:443/http+redirect\n  tcp: publish a TCP port, the default\n  udp: publish a UDP port instead of TCP, as in 53:53/udp@203.0.113.10\n  @IP: public IP assigned to you on the group's node" placeholder:"<src>:<dest>[/<options>][@<ip>]" example:"443:8080/http+tls,80:443/http+redirect,53:53/udp@203.0.113.10"`
+	Services []*Service `mirror:"service_group.services" field:",embed" create:"set,required" edit:"set,add,del" flag:"service" type:"jason" sep:"none" help:"Published port as SOURCE:DESTINATION[/OPTIONS][@IP], with options joined by +. TCP port 80 must use http, port 443 http+tls, and any other port tls only. UDP ports take no handlers and need an IP.\n  http: load balance per HTTP request instead of per TCP connection\n  tls: terminate TLS at the platform\n  redirect: redirect HTTP on port 80 to HTTPS, as in 80:443/http+redirect\n  tcp: publish a TCP port, the default\n  udp: publish a UDP port instead of TCP, as in 53:53/udp@203.0.113.10\n  @IP: public IP assigned to you on the group's node" placeholder:"<src>:<dest>[/<options>][@<ip>]" example:"443:8080/http+tls,80:443/http+redirect,53:53/udp@203.0.113.10"`
 
 	ServiceGroup platform.ServiceGroup `field:"-" json:"service_group"`
 
@@ -338,6 +338,18 @@ func (d *Domain) UnmarshalText(text []byte) error {
 
 	d.Name = str
 	return nil
+}
+
+func (d Domain) createRequest() platform.CreateInstanceRequestDomain {
+	name := d.Name
+	if name == "" {
+		name = d.FQDN + "."
+	}
+	req := platform.CreateInstanceRequestDomain{Name: name}
+	if ref := d.Certificate.Ref(); ref.Name != "" || ref.UUID != "" {
+		req.Certificate = new(ref.NameOrUUID())
+	}
+	return req
 }
 
 func (d *Domain) UnmarshalJSON(data []byte) error {

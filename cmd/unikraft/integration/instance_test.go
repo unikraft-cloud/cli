@@ -253,6 +253,45 @@ func TestInstances(t *testing.T) {
 		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
 	})
 
+	t.Run("create-items", func(t *testing.T) {
+		r := runner(t, true, []string{staging, stable})
+		instName := uniq()
+
+		out := r.Run(t, []string{
+			"unikraft", "instance", "create",
+			"--name", "test-" + instName,
+			"--metro", r.MetroName,
+			"--image", "nginx:latest",
+			"--memory", "128",
+			"--vcpus", "1",
+			"--set", "autostart=false",
+			"-e", "A=1", "B=x,y",
+			"--annotation", "k1=v1", "k2=v2",
+			"--scale-to-zero", "policy=on", "cooldown-time=1s",
+		})
+		assert.Regexp(t, `A:\s+1`, out)
+		assert.Regexp(t, `B:\s+x,y`, out)
+		assert.Regexp(t, `k1:\s+v1`, out)
+		assert.Regexp(t, `k2:\s+v2`, out)
+		assert.Regexp(t, `policy:\s+on`, out)
+
+		r.Run(t, []string{
+			"unikraft", "instance", "edit", "test-" + instName,
+			"--output", "quiet",
+			"--set", "scale-to-zero", "policy=off",
+		})
+		out = r.Run(t, []string{"unikraft", "instance", "inspect", "test-" + instName})
+		assert.Regexp(t, `policy:\s+off`, out)
+
+		out = r.Run(t, []string{
+			"unikraft", "instance", "edit", "test-" + instName,
+			"--set", "scale-to-zero", "polciy=on",
+		}, integ.ExpectFail())
+		assert.Contains(t, out, `unknown field "polciy"`)
+
+		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
+	})
+
 	t.Run("annotations-guest", func(t *testing.T) {
 		r := runner(t, true, []string{staging, stable})
 		instName := uniq()
