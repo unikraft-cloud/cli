@@ -282,16 +282,12 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
         "verbosity": "short",
         "create": {
           "set": {
-            "Current": "256MiB",
-            "Min": "0B",
-            "Max": "0B"
+            "current": "256MiB"
           }
         },
         "edit": {
           "set": {
-            "Current": "256MiB",
-            "Min": "0B",
-            "Max": "0B"
+            "current": "256MiB"
           }
         }
       },
@@ -324,16 +320,12 @@ fra    my-instance  running  https+oci://cdn.example.com/me/app/@sha256:43d3d758
         "verbosity": "short",
         "create": {
           "set": {
-            "Current": 1,
-            "Min": 0,
-            "Max": 0
+            "current": 1
           }
         },
         "edit": {
           "set": {
-            "Current": 1,
-            "Min": 0,
-            "Max": 0
+            "current": 1
           }
         }
       },

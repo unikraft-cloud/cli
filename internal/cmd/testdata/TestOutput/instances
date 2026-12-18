@@ -429,16 +429,12 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
         "verbosity": "short",
         "create": {
           "set": {
-            "Current": "256MiB",
-            "Min": "0B",
-            "Max": "0B"
+            "current": "256MiB"
           }
         },
         "edit": {
           "set": {
-            "Current": "256MiB",
-            "Min": "0B",
-            "Max": "0B"
+            "current": "256MiB"
           }
         }
       },
@@ -471,16 +467,12 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
         "verbosity": "short",
         "create": {
           "set": {
-            "Current": 2,
-            "Min": 0,
-            "Max": 0
+            "current": 2
           }
         },
         "edit": {
           "set": {
-            "Current": 2,
-            "Min": 0,
-            "Max": 0
+            "current": 2
           }
         }
       },
