@@ -92,6 +92,14 @@ func TestJSONRoundTrip(t *testing.T) {
 			wantText:   &cmd.InstanceRom{Name: "my-rom", Image: "myuser/my-rom:latest", At: "/rom"},
 		},
 		{
+			name:       "InstanceRomDir",
+			object:     `{"name":"my-rom","dir":"./mydata","at":"/rom"}`,
+			text:       `"name=my-rom,dir=./mydata,at=/rom"`,
+			into:       func() any { return &cmd.InstanceRom{} },
+			wantObject: &cmd.InstanceRom{Name: "my-rom", Dir: "./mydata", At: "/rom"},
+			wantText:   &cmd.InstanceRom{Name: "my-rom", Dir: "./mydata", At: "/rom"},
+		},
+		{
 			name:       "InstancePlugin",
 			object:     `{"name":"logger","image":"plugins/logger:latest","config":{"level":"debug"}}`,
 			text:       `"name=logger,image=plugins/logger:latest,config={\"level\":\"debug\"}"`,
@@ -765,4 +773,36 @@ func TestVisualEditResourceBounds(t *testing.T) {
 			return []byte("resources:\n  memory:\n    current: 768MiB\n    min: 512MiB\n"), nil
 		})
 	require.ErrorContains(t, err, `unknown field "min"`)
+}
+
+func TestVisualRomDir(t *testing.T) {
+	t.Parallel()
+
+	fields, err := cmd.Instance{}.Fields(t.Context())
+	require.NoError(t, err)
+
+	pending, err := patch.PatchedFields(t.Context(), fields, patch.PatchSpec{
+		Create: true,
+		Set: map[string][]string{
+			"metro": {"fra"},
+			"name":  {"my-instance"},
+			"image": {"nginx:latest"},
+			"roms":  {"name=data,dir=./mydata,at=/rom"},
+		},
+	})
+	require.NoError(t, err)
+
+	out, err := patch.Create(t.Context(), cmd.Instance{}, fields, pending,
+		func(_ context.Context, data []byte) ([]byte, error) {
+			return data, nil
+		})
+	require.NoError(t, err)
+
+	for path, f := range model.IterFields(out) {
+		if path.String() == "roms" {
+			assert.Equal(t, []*cmd.InstanceRom{{Name: "data", Dir: "./mydata", At: "/rom"}}, f.Create.Set)
+			return
+		}
+	}
+	t.Fatal("roms not set")
 }
