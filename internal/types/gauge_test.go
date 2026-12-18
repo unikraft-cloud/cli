@@ -22,7 +22,7 @@ func TestGaugeRender(t *testing.T) {
 	g := Gauge[SizeMebibytes]{Current: 640, Min: 256, Max: 1024}
 	out, err := g.Render(value.RenderOpts{})
 	require.NoError(t, err)
-	assert.Equal(t, "640MiB ┣━╋─┤ 256MiB...1GiB", ansi.Strip(out))
+	assert.Equal(t, "640MiB ┣━╋─┤ 256MiB-1GiB", ansi.Strip(out))
 
 	out, err = g.Render(value.RenderOpts{Short: true})
 	require.NoError(t, err)

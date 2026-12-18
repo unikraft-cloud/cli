@@ -43,7 +43,7 @@ func (g Gauge[T]) String() string {
 }
 
 // Render implements value.Renderer, rendering the current value followed by
-// a gauge and the range, e.g. "768MiB ┣━━━━━━╋───┤ 256MiB...1GiB". In short
+// a gauge and the range, e.g. "768MiB ┣━━━━━━╋───┤ 256MiB-1GiB". In short
 // or quiet mode, or without a range, it renders just the current value.
 func (g Gauge[T]) Render(opts value.RenderOpts) (string, error) {
 	current, err := value.Render(g.Current, opts)
@@ -58,7 +58,7 @@ func (g Gauge[T]) Render(opts value.RenderOpts) (string, error) {
 	gauge := widgets.Gauge(ratio, widgets.Width(), gaugeThresholds)
 
 	// Right-pad the current value so gauges in neighbouring rows line up.
-	return fmt.Sprintf("%-6s %s %v...%v", current, gauge, g.Min, g.Max), nil
+	return fmt.Sprintf("%-6s %s %v-%v", current, gauge, g.Min, g.Max), nil
 }
 
 func (g Gauge[T]) MarshalText() ([]byte, error) {

@@ -130,8 +130,8 @@ type Instance struct {
 	} `help:"Runtime configuration passed to the instance."`
 
 	Resources struct {
-		Memory InstanceMemory `field:",short,embed" create:"set" edit:"set" flag:"memory" short:"m" help:"Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). With vertical scaling, the start allocation between min-memory and max-memory, which defaults to min-memory. Defaults to 128MiB on create." placeholder:"size" example:"128MiB,1GiB"`
-		VCPUs  InstanceVCPUs  `field:"vcpus,short,embed" create:"set" edit:"set" flag:"vcpus" help:"Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). With vertical scaling, the start count between min-vcpus and max-vcpus, which defaults to min-vcpus. Defaults to 1 on create." placeholder:"n" example:"1,2,4"`
+		Memory InstanceMemory `field:",short,embed" create:"set" edit:"set" flag:"memory" short:"m" help:"Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create. On create, MIN-MAX or MIN-SIZE-MAX also sets min-memory and max-memory, which turns on vertical scaling, and SIZE is the start allocation, which defaults to MIN. Leave out MIN or MAX, as in 256MiB-, for its default." placeholder:"size" example:"128MiB,1GiB,256MiB-1GiB,256MiB-512MiB-1GiB"`
+		VCPUs  InstanceVCPUs  `field:"vcpus,short,embed" create:"set" edit:"set" flag:"vcpus" help:"Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create. On create, MIN-MAX or MIN-N-MAX also sets min-vcpus and max-vcpus, which turns on vertical scaling, and N is the start count, which defaults to MIN. Leave out MIN or MAX, as in 1-, for its default." placeholder:"n" example:"1,2,4,1-4,1-2-4"`
 		GPUs   int            `field:"gpus,long" create:"set" flag:"gpus" help:"Number of GPUs to attach, 0 or 1. Requires type full and a plan with GPU support. The instance holds a GPU only while it runs, and gets one of the same model on each start. Cannot be combined with template, branch or checkpoint." placeholder:"n" example:"0,1"`
 	} `help:"Compute resources of the instance."`
 
@@ -241,9 +241,9 @@ func (m *InstanceMemory) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, &m.Current)
 }
 
-func (m *InstanceMemory) UnmarshalText(text []byte) error {
-	*m = InstanceMemory{}
-	return m.Current.UnmarshalText(text)
+func (m *InstanceMemory) UnmarshalText(text []byte) (err error) {
+	m.Current, m.Min, m.Max, err = parseRange(text, (*types.SizeMebibytes).UnmarshalText)
+	return err
 }
 
 type InstanceVCPUs struct {
@@ -288,14 +288,42 @@ func (v *InstanceVCPUs) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, &v.Current)
 }
 
-func (v *InstanceVCPUs) UnmarshalText(text []byte) error {
-	*v = InstanceVCPUs{}
-	n, err := strconv.Atoi(strings.TrimSpace(string(text)))
-	if err != nil {
+func (v *InstanceVCPUs) UnmarshalText(text []byte) (err error) {
+	v.Current, v.Min, v.Max, err = parseRange(text, func(n *int, text []byte) (err error) {
+		*n, err = strconv.Atoi(strings.TrimSpace(string(text)))
 		return err
+	})
+	return err
+}
+
+// parseRange parses VALUE, MIN-MAX or MIN-VALUE-MAX. An empty bound, as in
+// 256MiB- or -1GiB, stays zero so that the platform picks its default.
+func parseRange[T comparable](text []byte, parse func(*T, []byte) error) (current, low, high T, err error) {
+	parts := bytes.Split(text, []byte("-"))
+	var zero T
+	var dsts []*T
+	switch {
+	case len(parts) == 1:
+		dsts = []*T{&current}
+	case len(parts) == 2 && string(text) != "-":
+		dsts = []*T{&low, &high}
+	case len(parts) == 3:
+		dsts = []*T{&low, &current, &high}
+	default:
+		return current, low, high, fmt.Errorf("expected VALUE, MIN-MAX or MIN-VALUE-MAX, got %q", text)
 	}
-	v.Current = n
-	return nil
+	for i, part := range parts {
+		if len(part) == 0 && dsts[i] != &current {
+			continue
+		}
+		if err := parse(dsts[i], part); err != nil {
+			return current, low, high, err
+		}
+		if len(parts) > 1 && *dsts[i] == zero {
+			return current, low, high, fmt.Errorf("a range cannot contain 0, got %q", text)
+		}
+	}
+	return current, low, high, nil
 }
 
 type InstanceNetwork struct {
@@ -1300,9 +1328,17 @@ func instancePatchSpec(ctx context.Context, path string, op patchOp, value any) 
 		}
 		return platform.MutableInstancePropertyEnv, value.(map[string]string), nil
 	case "resources.memory":
-		return platform.MutableInstancePropertyMemoryMb, int64(value.(InstanceMemory).Current), nil
+		mem := value.(InstanceMemory)
+		if mem.Min != 0 || mem.Max != 0 {
+			return zero, nil, fmt.Errorf("the memory range is set on create and cannot change, give a single size")
+		}
+		return platform.MutableInstancePropertyMemoryMb, int64(mem.Current), nil
 	case "resources.vcpus":
-		return platform.MutableInstancePropertyVcpus, value.(InstanceVCPUs).Current, nil
+		vcpus := value.(InstanceVCPUs)
+		if vcpus.Min != 0 || vcpus.Max != 0 {
+			return zero, nil, fmt.Errorf("the vCPU range is set on create and cannot change, give a single count")
+		}
+		return platform.MutableInstancePropertyVcpus, vcpus.Current, nil
 	case "sched-priority":
 		return platform.MutableInstancePropertySchedPriority, string(*value.(*platform.SchedPriority)), nil
 	case "scale-to-zero":
@@ -1437,17 +1473,49 @@ func (Instance) Create(ctx context.Context, fields []model.Field) ([]model.Model
 			}
 		case "runtime.env":
 			req.Env = field.Create.Set.(map[string]string)
+		// A field comes before its subfields, so a bound that is already set
+		// came from a range in --memory or --vcpus.
 		case "resources.memory":
-			req.MemoryMb = new(int64(field.Create.Set.(InstanceMemory).Current))
+			mem := field.Create.Set.(InstanceMemory)
+			if mem.Current != 0 || mem.Min == 0 && mem.Max == 0 {
+				req.MemoryMb = new(int64(mem.Current))
+			}
+			if mem.Min != 0 {
+				req.MinMemoryMb = new(int64(mem.Min))
+			}
+			if mem.Max != 0 {
+				req.MaxMemoryMb = new(int64(mem.Max))
+			}
 		case "resources.memory.min":
+			if req.MinMemoryMb != nil {
+				return nil, fmt.Errorf("--min-memory cannot be used with a minimum in --memory")
+			}
 			req.MinMemoryMb = new(int64(field.Create.Set.(types.SizeMebibytes)))
 		case "resources.memory.max":
+			if req.MaxMemoryMb != nil {
+				return nil, fmt.Errorf("--max-memory cannot be used with a maximum in --memory")
+			}
 			req.MaxMemoryMb = new(int64(field.Create.Set.(types.SizeMebibytes)))
 		case "resources.vcpus":
-			req.Vcpus = new(int32(field.Create.Set.(InstanceVCPUs).Current))
+			vcpus := field.Create.Set.(InstanceVCPUs)
+			if vcpus.Current != 0 || vcpus.Min == 0 && vcpus.Max == 0 {
+				req.Vcpus = new(int32(vcpus.Current))
+			}
+			if vcpus.Min != 0 {
+				req.MinVcpus = new(int32(vcpus.Min))
+			}
+			if vcpus.Max != 0 {
+				req.MaxVcpus = new(int32(vcpus.Max))
+			}
 		case "resources.vcpus.min":
+			if req.MinVcpus != nil {
+				return nil, fmt.Errorf("--min-vcpus cannot be used with a minimum in --vcpus")
+			}
 			req.MinVcpus = new(int32(field.Create.Set.(int)))
 		case "resources.vcpus.max":
+			if req.MaxVcpus != nil {
+				return nil, fmt.Errorf("--max-vcpus cannot be used with a maximum in --vcpus")
+			}
 			req.MaxVcpus = new(int32(field.Create.Set.(int)))
 		case "resources.gpus":
 			gpus := int32(field.Create.Set.(int))

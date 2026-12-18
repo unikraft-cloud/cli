@@ -612,8 +612,8 @@ Create flags:
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
   -m, --memory=<size>
-          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). With vertical scaling, the start allocation between min-memory and max-memory, which defaults to min-memory. Defaults to 128MiB on create.
-          [examples: 128MiB, 1GiB]
+          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create. On create, MIN-MAX or MIN-SIZE-MAX also sets min-memory and max-memory, which turns on vertical scaling, and SIZE is the start allocation, which defaults to MIN. Leave out MIN or MAX, as in 256MiB-, for its default.
+          [examples: 128MiB, 1GiB, 256MiB-1GiB, 256MiB-512MiB-1GiB]
       --min-memory=<size>
           Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 256MiB]
@@ -621,8 +621,8 @@ Create flags:
           Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 2GiB]
       --vcpus=<n>
-          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). With vertical scaling, the start count between min-vcpus and max-vcpus, which defaults to min-vcpus. Defaults to 1 on create.
-          [examples: 1, 2, 4]
+          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create. On create, MIN-MAX or MIN-N-MAX also sets min-vcpus and max-vcpus, which turns on vertical scaling, and N is the start count, which defaults to MIN. Leave out MIN or MAX, as in 1-, for its default.
+          [examples: 1, 2, 4, 1-4, 1-2-4]
       --min-vcpus=<n>
           Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 1]
@@ -911,8 +911,8 @@ Create flags:
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
   -m, --memory=<size>
-          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). With vertical scaling, the start allocation between min-memory and max-memory, which defaults to min-memory. Defaults to 128MiB on create.
-          [examples: 128MiB, 1GiB]
+          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create. On create, MIN-MAX or MIN-SIZE-MAX also sets min-memory and max-memory, which turns on vertical scaling, and SIZE is the start allocation, which defaults to MIN. Leave out MIN or MAX, as in 256MiB-, for its default.
+          [examples: 128MiB, 1GiB, 256MiB-1GiB, 256MiB-512MiB-1GiB]
       --min-memory=<size>
           Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 256MiB]
@@ -920,8 +920,8 @@ Create flags:
           Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 2GiB]
       --vcpus=<n>
-          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). With vertical scaling, the start count between min-vcpus and max-vcpus, which defaults to min-vcpus. Defaults to 1 on create.
-          [examples: 1, 2, 4]
+          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create. On create, MIN-MAX or MIN-N-MAX also sets min-vcpus and max-vcpus, which turns on vertical scaling, and N is the start count, which defaults to MIN. Leave out MIN or MAX, as in 1-, for its default.
+          [examples: 1, 2, 4, 1-4, 1-2-4]
       --min-vcpus=<n>
           Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 1]
@@ -1196,8 +1196,8 @@ Create flags:
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
   -m, --memory=<size>
-          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). With vertical scaling, the start allocation between min-memory and max-memory, which defaults to min-memory. Defaults to 128MiB on create.
-          [examples: 128MiB, 1GiB]
+          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create. On create, MIN-MAX or MIN-SIZE-MAX also sets min-memory and max-memory, which turns on vertical scaling, and SIZE is the start allocation, which defaults to MIN. Leave out MIN or MAX, as in 256MiB-, for its default.
+          [examples: 128MiB, 1GiB, 256MiB-1GiB, 256MiB-512MiB-1GiB]
       --min-memory=<size>
           Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 256MiB]
@@ -1205,8 +1205,8 @@ Create flags:
           Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 2GiB]
       --vcpus=<n>
-          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). With vertical scaling, the start count between min-vcpus and max-vcpus, which defaults to min-vcpus. Defaults to 1 on create.
-          [examples: 1, 2, 4]
+          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create. On create, MIN-MAX or MIN-N-MAX also sets min-vcpus and max-vcpus, which turns on vertical scaling, and N is the start count, which defaults to MIN. Leave out MIN or MAX, as in 1-, for its default.
+          [examples: 1, 2, 4, 1-4, 1-2-4]
       --min-vcpus=<n>
           Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 1]
@@ -1457,11 +1457,11 @@ Edit flags:
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
   -m, --memory=<size>
-          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). With vertical scaling, the start allocation between min-memory and max-memory, which defaults to min-memory. Defaults to 128MiB on create.
-          [examples: 128MiB, 1GiB]
+          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create. On create, MIN-MAX or MIN-SIZE-MAX also sets min-memory and max-memory, which turns on vertical scaling, and SIZE is the start allocation, which defaults to MIN. Leave out MIN or MAX, as in 256MiB-, for its default.
+          [examples: 128MiB, 1GiB, 256MiB-1GiB, 256MiB-512MiB-1GiB]
       --vcpus=<n>
-          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). With vertical scaling, the start count between min-vcpus and max-vcpus, which defaults to min-vcpus. Defaults to 1 on create.
-          [examples: 1, 2, 4]
+          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create. On create, MIN-MAX or MIN-N-MAX also sets min-vcpus and max-vcpus, which turns on vertical scaling, and N is the start count, which defaults to MIN. Leave out MIN or MAX, as in 1-, for its default.
+          [examples: 1, 2, 4, 1-4, 1-2-4]
       --rom=name=<name>,image=<ref>[,pull-policy=<policy>][,headers.<key>=<value>],at=<path> ...
           Read-only ROM device from an image or a local directory. The name uses letters, digits, - and _, and appears as /dev/ukp_rom_NAME in the guest. Add pull-policy=always|if_not_present|never to control when the image is pulled. Add headers.KEY=value for each HTTP header sent when fetching the image; for a value with a comma, use headers={"KEY":"a,b"}.
           [examples: name=my-rom,image=myuser/my-rom:latest,at=/rom0, name=mydata,dir=./mydata,at=/rom]
