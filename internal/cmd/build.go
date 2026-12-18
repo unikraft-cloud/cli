@@ -26,6 +26,8 @@ type ImageBuildCmd struct {
 
 	Builder string   `default:"local" placeholder:"name" help:"Builder that runs the build. 'local' builds on this machine. Any other name builds on that builder of the build service, which pushes the image from there. 'default' is the default builder of the build service. The build service creates a builder that does not exist yet with the default sizes. To set the sizes, use 'unikraft builder create'. The URL of the build service is $UNIKRAFT_BUILD_URL, else the build_url of the profile, else https://controlplane.unikraft.com."`
 	Metro   []string `placeholder:"metro" help:"Metros that a remote build may run in, by name or API URL. Defaults to the build service's choice."`
+
+	Pin []string `placeholder:"metro" completion-predictor:"resource-key-metro" help:"After the push, pull the image on these metros and pin it in their node cache. Needs --output with an image in a registry."`
 }
 
 func (ImageBuildCmd) Examples() []kingkong.Example {
@@ -64,6 +66,12 @@ func (ImageBuildCmd) Examples() []kingkong.Example {
 			Description: "Build for arm64 and publish the image",
 			Commands: []string{
 				"unikraft image build . --arch arm64 --output my-org/my-app:latest",
+			},
+		},
+		{
+			Description: "Build, publish and pin the image on two metros",
+			Commands: []string{
+				"unikraft image build . --output my-org/my-app:latest --pin fra,sfo",
 			},
 		},
 		{
