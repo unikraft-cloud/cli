@@ -6,7 +6,9 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
+	"slices"
 
 	"unikraft.com/cli/pkg/model"
 )
@@ -83,4 +85,26 @@ func SelectFields(fields []model.Field, header bool, verbosity model.FieldVerbos
 	}
 
 	return result, nil
+}
+
+// selectLoadedFields is SelectFields for output that is not a table. It loads
+// the lazy lists that the specs show first, so their elements are selected too.
+func selectLoadedFields(ctx context.Context, fields []model.Field, verbosity model.FieldVerbosity, fieldSpecs []string) ([]model.Field, error) {
+	var lists []model.FieldPath
+	for path, field := range model.IterFields(fields) {
+		if field.Elem != nil && field.ValueCallback != nil {
+			lists = append(lists, path)
+		}
+	}
+	if len(lists) > 0 {
+		if shown, err := SelectFields(fields, true, verbosity, fieldSpecs); err == nil {
+			lists = slices.DeleteFunc(lists, func(path model.FieldPath) bool {
+				return len(model.GetFieldByPath(shown, path)) == 0
+			})
+		}
+		if err := model.ResolveFields(ctx, fields, lists); err != nil {
+			return nil, err
+		}
+	}
+	return SelectFields(fields, false, verbosity, fieldSpecs)
 }

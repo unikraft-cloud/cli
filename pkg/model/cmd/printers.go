@@ -158,7 +158,7 @@ func printKV(ctx context.Context, out io.Writer, specs []string, resources ...mo
 			if err != nil {
 				return err
 			}
-			fields, err = SelectFields(fields, false, model.FieldVerbosityLong, specs)
+			fields, err = selectLoadedFields(ctx, fields, model.FieldVerbosityLong, specs)
 			if err != nil {
 				return err
 			}
@@ -421,7 +421,7 @@ func printQuiet(ctx context.Context, out io.Writer, specs []string, resources ..
 			if err != nil {
 				return err
 			}
-			fields, err = SelectFields(fields, false, model.FieldVerbosityNone, specs)
+			fields, err = selectLoadedFields(ctx, fields, model.FieldVerbosityNone, specs)
 			if err != nil {
 				return err
 			}
@@ -499,7 +499,7 @@ func fieldsToInput(ctx context.Context, specs []string, resources []model.Model)
 			if err != nil {
 				return err
 			}
-			fields, err = SelectFields(fields, false, model.FieldVerbosityLong, specs)
+			fields, err = selectLoadedFields(ctx, fields, model.FieldVerbosityLong, specs)
 			if err != nil {
 				return err
 			}

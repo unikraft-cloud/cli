@@ -8,9 +8,12 @@ package model
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"slices"
 
 	"golang.org/x/sync/errgroup"
+
+	wslices "unikraft.com/cli/internal/w/slices"
 )
 
 // GetFromListable gets the models for keys by listing all of them. Missing keys
@@ -192,21 +195,24 @@ const (
 	FilterPrune
 )
 
-// ResolveFields resolves ValueCallbacks for fields matching the given paths.
-// Results are stored directly into Field.Value, and the callback is cleared.
+// ResolveFields resolves ValueCallbacks for fields matching the given paths, and
+// for lazy lists that hold them. The callbacks are cleared after.
 func ResolveFields(ctx context.Context, fields []Field, targets []FieldPath) error {
 	if len(targets) == 0 {
 		return nil
 	}
 
+	paths, refs := wslices.Collect2(IterFields(fields))
 	eg, ctx := errgroup.WithContext(ctx)
-	for path, field := range IterFields(fields) {
+	for i, field := range refs {
 		if field.ValueCallback == nil {
 			continue
 		}
 
+		path := paths[i]
 		if !slices.ContainsFunc(targets, func(target FieldPath) bool {
-			return path.MatchesParent(target)
+			return path.MatchesParent(target) ||
+				field.Elem != nil && len(target) > len(path) && path.MatchesParent(target[:len(path)])
 		}) {
 			continue
 		}
@@ -216,29 +222,46 @@ func ResolveFields(ctx context.Context, fields []Field, targets []FieldPath) err
 			if err != nil {
 				return fmt.Errorf("resolving %s: %w", path, err)
 			}
-			field.Value = val
-			field.ValueCallback = nil
-			return nil
+			return field.resolve(val)
 		})
 	}
 	return eg.Wait()
 }
 
 func ResolveAllFields(ctx context.Context, fields []Field) error {
+	paths, refs := wslices.Collect2(IterFields(fields))
 	eg, ctx := errgroup.WithContext(ctx)
-	for path, field := range IterFields(fields) {
+	for i, field := range refs {
 		if field.ValueCallback == nil {
 			continue
 		}
 		eg.Go(func() error {
 			val, err := field.ValueCallback(ctx)
 			if err != nil {
-				return fmt.Errorf("resolving %s: %w", path, err)
+				return fmt.Errorf("resolving %s: %w", paths[i], err)
 			}
-			field.Value = val
-			field.ValueCallback = nil
-			return nil
+			return field.resolve(val)
 		})
 	}
 	return eg.Wait()
+}
+
+// resolve stores the value of the callback. A list field takes the elements
+// of a slice value as its subfields.
+func (f *Field) resolve(val any) error {
+	f.ValueCallback = nil
+	if f.Elem == nil {
+		f.Value = val
+		return nil
+	}
+	list, err := fieldFromSlice(nil, reflect.ValueOf(val))
+	if err != nil {
+		return err
+	}
+	if list == nil {
+		f.Value = val
+		return nil
+	}
+	f.Subfields = list.Subfields
+	return nil
 }
