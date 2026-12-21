@@ -6,6 +6,7 @@
 package types
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
@@ -47,4 +48,22 @@ func TestGaugeText(t *testing.T) {
 	assert.Equal(t, "3", string(text))
 
 	assert.Equal(t, -1, Gauge[int]{Current: 1, Max: 9}.Compare(Gauge[int]{Current: 2}))
+}
+
+func TestGaugeJSON(t *testing.T) {
+	want := Gauge[SizeMebibytes]{Current: 640, Min: 256, Max: 1024}
+	data, err := json.Marshal(want)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"current": 671088640, "min": 268435456, "max": 1073741824}`, string(data))
+
+	var got Gauge[SizeMebibytes]
+	require.NoError(t, json.Unmarshal(data, &got))
+	assert.Equal(t, want, got)
+
+	require.NoError(t, json.Unmarshal([]byte(`"1GiB"`), &got))
+	assert.Equal(t, Gauge[SizeMebibytes]{Current: 1024}, got)
+
+	var vcpus Gauge[int]
+	require.NoError(t, json.Unmarshal([]byte(`3`), &vcpus))
+	assert.Equal(t, Gauge[int]{Current: 3}, vcpus)
 }

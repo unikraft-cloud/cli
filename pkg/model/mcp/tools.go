@@ -8,13 +8,16 @@ package mcp
 import (
 	"bytes"
 	"context"
+	"encoding"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
 	"maps"
+	"reflect"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -155,6 +158,7 @@ func (ts *Tools) AddCreateTool[R model.CreatableModel](ctx context.Context, opts
 		prop.Default = raw
 		defaults[path] = raw
 	}
+	setTypes := patchTypes(fields, true, func(p *model.Patch) any { return p.Set })
 	return ts.AddTool(typ.Name, &mcp.Tool{
 		Name:        toolName(typ.Name, "create"),
 		Title:       toolTitle(typ, "create"),
@@ -170,8 +174,12 @@ func (ts *Tools) AddCreateTool[R model.CreatableModel](ctx context.Context, opts
 				args.Set[path] = value
 			}
 		}
+		set, err := patchArgs(args.Set, setTypes)
+		if err != nil {
+			return err
+		}
 		return (&cmd.ModelCreateCmd[R]{
-			Set:        patchArgs(args.Set),
+			Set:        set,
 			DryRun:     args.DryRun,
 			FormatOpts: JSONFormat(),
 		}).Run(ctx, stdio, ts.opts.Partition)
@@ -191,6 +199,9 @@ func (ts *Tools) AddEditTool[R model.EditableModel](ctx context.Context, opts ..
 	if err != nil {
 		return err
 	}
+	setTypes := patchTypes(fields, false, func(p *model.Patch) any { return p.Set })
+	addTypes := patchTypes(fields, false, func(p *model.Patch) any { return p.Add })
+	delTypes := patchTypes(fields, false, func(p *model.Patch) any { return p.Del })
 	return ts.AddTool(typ.Name, &mcp.Tool{
 		Name:        toolName(typ.Name, "edit"),
 		Title:       toolTitle(typ, "edit"),
@@ -198,11 +209,23 @@ func (ts *Tools) AddEditTool[R model.EditableModel](ctx context.Context, opts ..
 		InputSchema: editSchema(typ, fields),
 		Annotations: ModifyingAnnotations(),
 	}, true, func(ctx context.Context, args editArgs, stdio xstdio.Stdio) error {
+		set, err := patchArgs(args.Set, setTypes)
+		if err != nil {
+			return err
+		}
+		add, err := patchArgs(args.Add, addTypes)
+		if err != nil {
+			return err
+		}
+		del, err := patchArgs(args.Del, delTypes)
+		if err != nil {
+			return err
+		}
 		return (&cmd.ModelEditCmd[R]{
 			Target:     args.Key,
-			Set:        patchArgs(args.Set),
-			Add:        patchArgs(args.Add),
-			Del:        patchArgs(args.Del),
+			Set:        set,
+			Add:        add,
+			Del:        del,
 			DryRun:     args.DryRun,
 			FormatOpts: JSONFormat(),
 		}).Run(ctx, stdio, ts.opts.Partition)
@@ -376,33 +399,74 @@ func (ts *Tools) capture(ctx context.Context, structured bool, run func(context.
 
 // patchArgs turns set, add or del arguments into the path=value pairs that
 // the --set, --add and --del flags give, one per array element, in path order.
-func patchArgs(values map[string]jsontext.Value) []map[string]string {
+// A number for a value with a unit is turned into its text, since a bare
+// number on the command line counts the field's own unit instead.
+func patchArgs(values map[string]jsontext.Value, types map[string]reflect.Type) ([]map[string]string, error) {
 	var args []map[string]string
 	for _, path := range slices.Sorted(maps.Keys(values)) {
 		for _, v := range patchValues(values[path]) {
-			args = append(args, map[string]string{path: v})
+			if t := unitElem(types[path]); t != nil && v.Kind() == '0' {
+				text, err := unitText(v, t)
+				if err != nil {
+					return nil, fmt.Errorf("%s: %w", path, err)
+				}
+				v = jsontext.Value(strconv.Quote(text))
+			}
+			args = append(args, map[string]string{path: scalarString(v)})
 		}
 	}
-	return args
+	return args, nil
 }
 
-// patchValues gives the CLI values of one argument: none for null, one per
-// array element, and strings unquoted.
-func patchValues(v jsontext.Value) []string {
+// patchTypes gives the type of the set, add or del value of each field.
+func patchTypes(fields []model.Field, create bool, of func(*model.Patch) any) map[string]reflect.Type {
+	types := make(map[string]reflect.Type)
+	for path, field := range model.IterFields(fields) {
+		patch := field.Edit
+		if create {
+			patch = field.Create
+		}
+		if patch != nil {
+			types[path.String()] = reflect.TypeOf(of(patch))
+		}
+	}
+	return types
+}
+
+func unitElem(t reflect.Type) reflect.Type {
+	for t != nil && (t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice) {
+		t = t.Elem()
+	}
+	if t == nil || !t.Implements(unitType) || !t.Implements(textMarshalerType) {
+		return nil
+	}
+	return t
+}
+
+var textMarshalerType = reflect.TypeFor[encoding.TextMarshaler]()
+
+func unitText(v jsontext.Value, t reflect.Type) (string, error) {
+	target := reflect.New(t)
+	if err := json.Unmarshal(v, target.Interface()); err != nil {
+		return "", err
+	}
+	text, err := target.Elem().Interface().(encoding.TextMarshaler).MarshalText()
+	return string(text), err
+}
+
+// patchValues gives the values of one argument: none for null, and one per
+// array element.
+func patchValues(v jsontext.Value) []jsontext.Value {
 	switch v.Kind() {
 	case 'n':
 		return nil
 	case '[':
 		var items []jsontext.Value
 		if err := json.Unmarshal(v, &items); err == nil {
-			out := make([]string, 0, len(items))
-			for _, item := range items {
-				out = append(out, scalarString(item))
-			}
-			return out
+			return items
 		}
 	}
-	return []string{scalarString(v)}
+	return []jsontext.Value{v}
 }
 
 func scalarString(v jsontext.Value) string {

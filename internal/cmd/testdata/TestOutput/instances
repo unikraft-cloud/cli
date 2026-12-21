@@ -402,45 +402,53 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
     "subfields": [
       {
         "name": "memory",
-        "value": "256MiB",
+        "value": {
+          "current": 268435456,
+          "min": 0,
+          "max": 0
+        },
         "subfields": [
           {
             "name": "current",
-            "value": "256MiB",
+            "value": 268435456,
             "verbosity": "long"
           },
           {
             "name": "min",
-            "value": "0B",
+            "value": 0,
             "verbosity": "long",
             "create": {
-              "set": "0B"
+              "set": 0
             }
           },
           {
             "name": "max",
-            "value": "0B",
+            "value": 0,
             "verbosity": "long",
             "create": {
-              "set": "0B"
+              "set": 0
             }
           }
         ],
         "verbosity": "short",
         "create": {
           "set": {
-            "current": "256MiB"
+            "current": 268435456
           }
         },
         "edit": {
           "set": {
-            "current": "256MiB"
+            "current": 268435456
           }
         }
       },
       {
         "name": "vcpus",
-        "value": 2,
+        "value": {
+          "current": 2,
+          "min": 0,
+          "max": 0
+        },
         "subfields": [
           {
             "name": "current",
@@ -657,7 +665,7 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
             "name": "size",
             "verbosity": "invisible",
             "create": {
-              "set": "0B"
+              "set": 0
             }
           }
         ],
@@ -697,7 +705,7 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
           "name": "size",
           "verbosity": "invisible",
           "create": {
-            "set": "0B"
+            "set": 0
           }
         }
       ],
@@ -1222,17 +1230,17 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       },
       {
         "name": "started",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       },
       {
         "name": "stopped",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       }
     ],
@@ -1258,12 +1266,12 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
       },
       {
         "name": "cooldown-time",
-        "value": "500ms",
+        "value": 0.5,
         "verbosity": "long"
       },
       {
         "name": "notify-time",
-        "value": "100ms",
+        "value": 0.1,
         "verbosity": "long"
       }
     ],
@@ -1272,16 +1280,16 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
       "set": {
         "policy": "on",
         "stateful": true,
-        "cooldown-time": "500ms",
-        "notify-time": "100ms"
+        "cooldown-time": 0.5,
+        "notify-time": 0.1
       }
     },
     "edit": {
       "set": {
         "policy": "on",
         "stateful": true,
-        "cooldown-time": "500ms",
-        "notify-time": "100ms"
+        "cooldown-time": 0.5,
+        "notify-time": 0.1
       }
     }
   },
@@ -1290,7 +1298,7 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
     "subfields": [
       {
         "name": "time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       },
       {
@@ -1312,42 +1320,42 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
     "subfields": [
       {
         "name": "uptime",
-        "value": "1.5s",
+        "value": 1.5,
         "verbosity": "hidden"
       },
       {
         "name": "start-prereq-time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       },
       {
         "name": "vmm-prestart-time",
-        "value": "3ms",
+        "value": 0.003,
         "verbosity": "long"
       },
       {
         "name": "vmm-start-time",
-        "value": "5ms",
+        "value": 0.005,
         "verbosity": "long"
       },
       {
         "name": "vmm-load-time",
-        "value": "20ms",
+        "value": 0.02,
         "verbosity": "long"
       },
       {
         "name": "vmm-ready-time",
-        "value": "30ms",
+        "value": 0.03,
         "verbosity": "long"
       },
       {
         "name": "boot-time",
-        "value": "250ms",
+        "value": 0.25,
         "verbosity": "long"
       },
       {
         "name": "net-time",
-        "value": "100ms",
+        "value": 0.1,
         "verbosity": "hidden"
       }
     ],

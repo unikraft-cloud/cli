@@ -150,7 +150,7 @@ fra    my-checkpoint  checkpoint  nginx  ["arg1", "arg2"]  256MiB  2      never
     "subfields": [
       {
         "name": "time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       }
     ],
@@ -220,7 +220,7 @@ fra    my-checkpoint  checkpoint  nginx  ["arg1", "arg2"]  256MiB  2      never
     "subfields": [
       {
         "name": "memory",
-        "value": "256MiB",
+        "value": 268435456,
         "verbosity": "short"
       },
       {
@@ -311,7 +311,7 @@ fra    my-checkpoint  checkpoint  nginx  ["arg1", "arg2"]  256MiB  2      never
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       }
     ],
@@ -322,17 +322,17 @@ fra    my-checkpoint  checkpoint  nginx  ["arg1", "arg2"]  256MiB  2      never
     "subfields": [
       {
         "name": "boot-time",
-        "value": "12ms",
+        "value": 0.012,
         "verbosity": "long"
       },
       {
         "name": "net-time",
-        "value": "34ms",
+        "value": 0.034,
         "verbosity": "hidden"
       },
       {
         "name": "checkpoint-time",
-        "value": "78ms",
+        "value": 0.078,
         "verbosity": "long"
       }
     ],
@@ -358,12 +358,12 @@ fra    my-checkpoint  checkpoint  nginx  ["arg1", "arg2"]  256MiB  2      never
       },
       {
         "name": "cooldown-time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       },
       {
         "name": "notify-time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       }
     ],

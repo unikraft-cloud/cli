@@ -151,7 +151,7 @@ fra    my-service  true       never    example.unikraft.app  443     8080       
     "subfields": [
       {
         "name": "time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       }
     ],
@@ -168,7 +168,7 @@ fra    my-service  true       never    example.unikraft.app  443     8080       
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       }
     ],

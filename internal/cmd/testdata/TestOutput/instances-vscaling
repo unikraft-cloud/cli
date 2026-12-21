@@ -256,45 +256,53 @@ fra    my-instance  running  nginx        768MiB  4            never
     "subfields": [
       {
         "name": "memory",
-        "value": "768MiB",
+        "value": {
+          "current": 805306368,
+          "min": 268435456,
+          "max": 1073741824
+        },
         "subfields": [
           {
             "name": "current",
-            "value": "768MiB",
+            "value": 805306368,
             "verbosity": "long"
           },
           {
             "name": "min",
-            "value": "256MiB",
+            "value": 268435456,
             "verbosity": "long",
             "create": {
-              "set": "256MiB"
+              "set": 268435456
             }
           },
           {
             "name": "max",
-            "value": "1GiB",
+            "value": 1073741824,
             "verbosity": "long",
             "create": {
-              "set": "1GiB"
+              "set": 1073741824
             }
           }
         ],
         "verbosity": "short",
         "create": {
           "set": {
-            "current": "768MiB"
+            "current": 805306368
           }
         },
         "edit": {
           "set": {
-            "current": "768MiB"
+            "current": 805306368
           }
         }
       },
       {
         "name": "vcpus",
-        "value": 4,
+        "value": {
+          "current": 4,
+          "min": 1,
+          "max": 4
+        },
         "subfields": [
           {
             "name": "current",
@@ -444,7 +452,7 @@ fra    my-instance  running  nginx        768MiB  4            never
           "name": "size",
           "verbosity": "invisible",
           "create": {
-            "set": "0B"
+            "set": 0
           }
         }
       ],
@@ -665,17 +673,17 @@ fra    my-instance  running  nginx        768MiB  4            never
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       },
       {
         "name": "started",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       },
       {
         "name": "stopped",
-        "value": "never",
+        "value": null,
         "verbosity": "hidden"
       }
     ],
@@ -701,12 +709,12 @@ fra    my-instance  running  nginx        768MiB  4            never
       },
       {
         "name": "cooldown-time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       },
       {
         "name": "notify-time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       }
     ],
@@ -723,7 +731,7 @@ fra    my-instance  running  nginx        768MiB  4            never
     "subfields": [
       {
         "name": "time",
-        "value": "0s",
+        "value": 0,
         "verbosity": "long"
       },
       {

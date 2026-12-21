@@ -6,6 +6,7 @@
 package types_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -42,4 +43,44 @@ func TestDurationSRoundsUp(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestDurationMSText(t *testing.T) {
+	for _, d := range []types.DurationMS{0, 1, 999, 1234, 60_001} {
+		text, err := d.MarshalText()
+		require.NoError(t, err)
+		var got types.DurationMS
+		require.NoError(t, got.UnmarshalText(text))
+		assert.Equal(t, d, got, string(text))
+	}
+}
+
+func TestDurationUSText(t *testing.T) {
+	for _, d := range []types.DurationUS{0, 1, 999, 1234, 1_234_567} {
+		text, err := d.MarshalText()
+		require.NoError(t, err)
+		var got types.DurationUS
+		require.NoError(t, got.UnmarshalText(text))
+		assert.Equal(t, d, got, string(text))
+	}
+}
+
+func TestDurationJSON(t *testing.T) {
+	type durations struct {
+		S  types.DurationS  `json:"s"`
+		MS types.DurationMS `json:"ms"`
+		US types.DurationUS `json:"us"`
+	}
+	want := durations{S: 90, MS: 1234, US: 1_234_567}
+
+	data, err := json.Marshal(want)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"s": 90, "ms": 1.234, "us": 1.234567}`, string(data))
+
+	var got durations
+	require.NoError(t, json.Unmarshal(data, &got))
+	assert.Equal(t, want, got)
+
+	require.NoError(t, json.Unmarshal([]byte(`{"s": "1m30s", "ms": "1.234s", "us": "1.234567s"}`), &got))
+	assert.Equal(t, want, got)
 }

@@ -44,15 +44,11 @@ func (p PingLatency) String() string {
 }
 
 func (p PingLatency) MarshalText() ([]byte, error) {
-	return []byte(formatDuration(time.Duration(p))), nil
+	return []byte(time.Duration(p).String()), nil
 }
 
 func (p PingLatency) MarshalJSON() ([]byte, error) {
-	text, err := p.MarshalText()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(string(text))
+	return json.Marshal(time.Duration(p).Seconds())
 }
 
 func (p PingLatency) color() func(...string) string {

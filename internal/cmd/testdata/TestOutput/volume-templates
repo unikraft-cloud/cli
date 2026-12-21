@@ -89,7 +89,7 @@ fra    my-vol-template  available  20MiB  never
   },
   {
     "name": "size",
-    "value": "20MiB",
+    "value": 20971520,
     "verbosity": "short"
   },
   {
@@ -107,7 +107,7 @@ fra    my-vol-template  available  20MiB  never
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       }
     ],

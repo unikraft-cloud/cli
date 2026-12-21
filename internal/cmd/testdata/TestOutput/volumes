@@ -108,23 +108,26 @@ fra    my-volume  available  80%  ⣿⣿⣿⣿⣿⣿⣿⣿⣀⣀  10MiB  50MiB  
   },
   {
     "name": "usage",
-    "value": "40MiB/50MiB",
+    "value": {
+      "used": 41943040,
+      "total": 52428800
+    },
     "verbosity": "short"
   },
   {
     "name": "free",
-    "value": "10MiB",
+    "value": 10485760,
     "verbosity": "short"
   },
   {
     "name": "size",
-    "value": "50MiB",
+    "value": 52428800,
     "verbosity": "short",
     "create": {
-      "set": "50MiB"
+      "set": 52428800
     },
     "edit": {
-      "set": "50MiB"
+      "set": 52428800
     }
   },
   {
@@ -176,7 +179,7 @@ fra    my-volume  available  80%  ⣿⣿⣿⣿⣿⣿⣿⣿⣀⣀  10MiB  50MiB  
     "subfields": [
       {
         "name": "created",
-        "value": "never",
+        "value": null,
         "verbosity": "short"
       }
     ],

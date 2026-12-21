@@ -15,8 +15,10 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"unikraft.com/cli/pkg/model"
+	"unikraft.com/cli/pkg/types"
 )
 
 func TestToolName(t *testing.T) {
@@ -43,6 +45,7 @@ func TestTypeSchema(t *testing.T) {
 		{"bool", false, orString(&jsonschema.Schema{Type: "boolean"})},
 		{"duration", time.Duration(0), str},
 		{"text unmarshaler", time.Time{}, str},
+		{"unit", types.SizeMebibytes(0), &jsonschema.Schema{AnyOf: []*jsonschema.Schema{{Type: "number"}, str}}},
 		{"strings", []string(nil), orString(&jsonschema.Schema{Type: "array", Items: str})},
 		{"int pointers", []*int(nil), orString(&jsonschema.Schema{Type: "array", Items: orString(&jsonschema.Schema{Type: "integer"})})},
 		{"map", map[string]string(nil), orString(&jsonschema.Schema{Type: "object", AdditionalProperties: str})},
@@ -69,17 +72,47 @@ func TestPatchValues(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.in, func(t *testing.T) {
-			assert.Equal(t, tt.want, patchValues(jsontext.Value(tt.in)))
+			var got []string
+			for _, v := range patchValues(jsontext.Value(tt.in)) {
+				got = append(got, scalarString(v))
+			}
+			assert.Equal(t, tt.want, got)
 		})
 	}
 }
 
 func TestPatchArgs(t *testing.T) {
-	args := patchArgs(map[string]jsontext.Value{
+	args, err := patchArgs(map[string]jsontext.Value{
 		"b": jsontext.Value(`["x", "y"]`),
 		"a": jsontext.Value(`1`),
-	})
+	}, nil)
+	require.NoError(t, err)
 	assert.Equal(t, []map[string]string{{"a": "1"}, {"b": "x"}, {"b": "y"}}, args)
+}
+
+func TestPatchArgsUnits(t *testing.T) {
+	args, err := patchArgs(map[string]jsontext.Value{
+		"memory":  jsontext.Value(`536870912`),
+		"string":  jsontext.Value(`"512"`),
+		"timeout": jsontext.Value(`1.5`),
+		"count":   jsontext.Value(`3`),
+	}, map[string]reflect.Type{
+		"memory":  reflect.TypeFor[types.SizeMebibytes](),
+		"string":  reflect.TypeFor[types.SizeMebibytes](),
+		"timeout": reflect.TypeFor[types.DurationMS](),
+		"count":   reflect.TypeFor[int](),
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []map[string]string{
+		{"count": "3"},
+		{"memory": "512MiB"},
+		{"string": "512"},
+		{"timeout": "1.5s"},
+	}, args)
+
+	_, err = patchArgs(map[string]jsontext.Value{"memory": jsontext.Value(`1000`)},
+		map[string]reflect.Type{"memory": reflect.TypeFor[types.SizeMebibytes]()})
+	assert.ErrorContains(t, err, "memory")
 }
 
 func TestPatchSchemaRequired(t *testing.T) {

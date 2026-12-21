@@ -10,6 +10,7 @@ import (
 	"cmp"
 	"context"
 	"encoding"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"reflect"
@@ -18,6 +19,7 @@ import (
 	"sigs.k8s.io/yaml"
 
 	"unikraft.com/cli/pkg/model"
+	"unikraft.com/cli/pkg/model/value"
 )
 
 // EditorFunc is a callback that takes input YAML content and returns edited content.
@@ -129,7 +131,7 @@ func saveFields(res model.Model, fields []model.Field, patches []model.Field, cr
 		}
 	}
 
-	yamlBytes, err := yaml.Marshal(result)
+	yamlBytes, err := marshalYAML(result)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal fields to YAML: %w", err)
 	}
@@ -294,7 +296,7 @@ func objectFields(v any) (map[string]any, error) {
 	if v == nil {
 		return map[string]any{}, nil
 	}
-	data, err := yaml.Marshal(v)
+	data, err := marshalYAML(v)
 	if err != nil {
 		return nil, err
 	}
@@ -364,32 +366,50 @@ func valuesEqual(a, b any) bool {
 	return false
 }
 
-// convertValue converts a value to the target type by round-tripping through YAML.
-// This ensures proper handling of all YAML-supported types.
-func convertValue(value any, targetType reflect.Type) (any, error) {
-	if value == nil {
+// convertValue converts a value to the target type by round-tripping through JSON.
+func convertValue(v any, targetType reflect.Type) (any, error) {
+	if v == nil {
 		return reflect.Zero(targetType).Interface(), nil
 	}
 
-	valueType := reflect.TypeOf(value)
+	valueType := reflect.TypeOf(v)
 	if valueType.AssignableTo(targetType) {
-		return value, nil
+		return v, nil
 	}
-	if valueType.ConvertibleTo(targetType) {
-		return reflect.ValueOf(value).Convert(targetType).Interface(), nil
+	if m, ok := v.(encoding.TextMarshaler); ok && reflect.PointerTo(targetType).Implements(textUnmarshalerType) {
+		text, err := m.MarshalText()
+		if err != nil {
+			return nil, err
+		}
+		target := reflect.New(targetType)
+		if err := target.Interface().(encoding.TextUnmarshaler).UnmarshalText(text); err != nil {
+			return nil, fmt.Errorf("cannot convert %T to %s: %w", v, targetType.String(), err)
+		}
+		return target.Elem().Interface(), nil
+	}
+	if valueType.ConvertibleTo(targetType) && !reflect.PointerTo(targetType).Implements(textUnmarshalerType) {
+		return reflect.ValueOf(v).Convert(targetType).Interface(), nil
 	}
 
-	// Round-trip through YAML for complex type conversions
-	yamlBytes, err := yaml.Marshal(value)
+	data, err := json.Marshal(v, value.TextOptions)
 	if err != nil {
-		return nil, fmt.Errorf("cannot convert %T to %s: failed to marshal: %w", value, targetType.String(), err)
+		return nil, fmt.Errorf("cannot convert %T to %s: failed to marshal: %w", v, targetType.String(), err)
 	}
+	target := reflect.New(targetType)
+	if err := json.Unmarshal(data, target.Interface(), value.TextOptions); err != nil {
+		return nil, fmt.Errorf("cannot convert %T to %s: failed to unmarshal: %w", v, targetType.String(), err)
+	}
+	return target.Elem().Interface(), nil
+}
 
-	target := reflect.New(targetType).Interface()
-	if err := yaml.Unmarshal(yamlBytes, target); err != nil {
-		return nil, fmt.Errorf("cannot convert %T to %s: failed to unmarshal: %w", value, targetType.String(), err)
+var textUnmarshalerType = reflect.TypeFor[encoding.TextUnmarshaler]()
+
+func marshalYAML(v any) ([]byte, error) {
+	data, err := json.Marshal(v, value.TextOptions)
+	if err != nil {
+		return nil, err
 	}
-	return reflect.ValueOf(target).Elem().Interface(), nil
+	return yaml.JSONToYAML(data)
 }
 
 // normalizeValue converts nil slices/maps to empty ones for cleaner YAML output.
