@@ -89,7 +89,7 @@ const sandboxPluginRom = "plugins/sandbox:staging"
 func tunnelProxyUUIDs(t *testing.T, cfg *config.Config, metro string) map[string]struct{} {
 	t.Helper()
 	ctx := config.WithConfig(t.Context(), cfg)
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	require.NoError(t, err)
 
 	uuids := make(map[string]struct{})

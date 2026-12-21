@@ -208,7 +208,7 @@ func lookupInstance(ctx context.Context, partition *model.Partition, target stri
 }
 
 func sandboxTargetFor(ctx context.Context, instance Instance, plugin string) (sandbox.Target, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return sandbox.Target{}, err
 	}

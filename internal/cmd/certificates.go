@@ -90,7 +90,7 @@ func (c Certificate) Fields(ctx context.Context) ([]model.Field, error) {
 }
 
 func (Certificate) List(ctx context.Context) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +117,7 @@ func (Certificate) List(ctx context.Context) ([]model.Model, error) {
 }
 
 func (Certificate) Get(ctx context.Context, keys []string) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +183,7 @@ func (Certificate) load(ref *group.Ref, certificate platform.Certificate, metro 
 func (Certificate) Delete(ctx context.Context, keys []string) error {
 	parsedKeys := multimetro.ParseKeys(keys)
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -234,7 +234,7 @@ func (Certificate) Create(ctx context.Context, fields []model.Field) ([]model.Mo
 		}
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -299,7 +299,7 @@ func (Certificate) Edit(ctx context.Context, key string, fields []model.Field) e
 		ref = found[0].(Certificate).key.Ref()
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
