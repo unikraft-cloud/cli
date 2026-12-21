@@ -1,7 +1,7 @@
 charm.land/bubbles/v2 v2.2.2 h1:lXTAX9eRzW4t92r+pG4qTzkV1vU6rIO6TaIoETFf7v4=
 charm.land/bubbles/v2 v2.2.2/go.mod h1:fuhrxpXZGQ6D+Yl2cr+/72Vyp/JNhpZFqsuIEmUiyLk=
-charm.land/bubbletea/v2 v2.3.0 h1:PYeu9wCUxQpq5rRwcxIOF3Um/ZJTtX5qDQ5q3ckxCOQ=
-charm.land/bubbletea/v2 v2.3.0/go.mod h1:GJzNiZR8969YDfjt6ZXUEgtQqyT1OSzNhazhTvPUPhA=
+charm.land/bubbletea/v2 v2.4.1 h1:ffowP0sl4LYVQ4iTi3EcIStTwveDREAunEGcKowMpbo=
+charm.land/bubbletea/v2 v2.4.1/go.mod h1:GJzNiZR8969YDfjt6ZXUEgtQqyT1OSzNhazhTvPUPhA=
 charm.land/cvt v1.0.0 h1:w+G3wT0fV/nty77xUGJdz8oe4poWadUVgodt5Dpw+ME=
 charm.land/cvt v1.0.0/go.mod h1:OLYWGXOZMWQ4//ZktSScq43CbXduTU/294zdknIrlRI=
 charm.land/fang/v2 v2.0.1 h1:zQCM8JQJ1JnQX/66B5jlCYBUxL2as5JXQZ2KJ6EL0mY=
@@ -82,8 +82,8 @@ github.com/buger/jsonparser v1.1.2 h1:frqHqw7otoVbk5M8LlE/L7HTnIq2v9RX6EJ48i9AxJ
 github.com/buger/jsonparser v1.1.2/go.mod h1:6RYKKt7H4d4+iWqouImQ9R2FZql3VbhNgx27UK13J/0=
 github.com/caarlos0/go-version v0.2.2 h1:5r+nlrg4H2wOVwWjqRqRRIRbZ7ytRmjC9xoMIP0a5kQ=
 github.com/caarlos0/go-version v0.2.2/go.mod h1:X+rI5VAtJDpcjCjeEIXpxGa5+rTcgur1FK66wS0/944=
-github.com/caarlos0/svu/v3 v3.4.1 h1:YWhuxMkvvWBhHv27uQ/E8mBMj+R0LcwwTxriAdHnHGg=
-github.com/caarlos0/svu/v3 v3.4.1/go.mod h1:ArIe333I36pNeEGAPSQRmUwRQtQ8TR03xp23apFPfRs=
+github.com/caarlos0/svu/v3 v3.4.4 h1:8I4xRo+h/j1UKasvMquJwdmtWZ5Jay6tTAcONQkJ6uA=
+github.com/caarlos0/svu/v3 v3.4.4/go.mod h1:hC074fwcJK3A5wbazsJ/nT4QryrFh+Pv7geNTZOdr+U=
 github.com/cenkalti/backoff/v5 v5.0.3 h1:ZN+IMa753KfX5hd8vVaMixjnqRZ3y8CuJKRKj1xcsSM=
 github.com/cenkalti/backoff/v5 v5.0.3/go.mod h1:rkhZdG3JZukswDf7f0cwqPNk4K0sa+F97BxZthm/crw=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
@@ -94,8 +94,8 @@ github.com/charmbracelet/harmonica v0.2.0 h1:8NxJWRWg/bzKqqEaaeFNipOu77YR5t8aSwG
 github.com/charmbracelet/harmonica v0.2.0/go.mod h1:KSri/1RMQOZLbw7AHqgcBycp8pgJnQMYYT8QZRqZ1Ao=
 github.com/charmbracelet/ultraviolet v0.0.0-20261204153200-39a299002c94 h1:Vx75edrbY1oVp92ueld40leyK31NpItdhFiZ96TBUkQ=
 github.com/charmbracelet/ultraviolet v0.0.0-20261204153200-39a299002c94/go.mod h1:aJDVk+WOVM1K04rdc/71PMPoUGfjxjhvXfP3Pjz1Zio=
-github.com/charmbracelet/x/ansi v0.12.0 h1:jnU2i7TOTBWrXQdkkQ8JUEDUkQDIR+ED2zRlh+XqcC0=
-github.com/charmbracelet/x/ansi v0.12.0/go.mod h1:DG/hpOnaI2QJ/KMMqLL2h0KVhluuJLazf8973P+Vy5w=
+github.com/charmbracelet/x/ansi v0.12.1 h1:t526opocejCxlII/OZ3AAwl8VFsg8zyEo9QWJoPkl9U=
+github.com/charmbracelet/x/ansi v0.12.1/go.mod h1:DG/hpOnaI2QJ/KMMqLL2h0KVhluuJLazf8973P+Vy5w=
 github.com/charmbracelet/x/exp/charmtone v0.0.0-20250603201427-c31516f43444 h1:IJDiTgVE56gkAGfq0lBEloWgkXMk4hl/bmuPoicI4R0=
 github.com/charmbracelet/x/exp/charmtone v0.0.0-20250603201427-c31516f43444/go.mod h1:T9jr8CzFpjhFVHjNjKwbAD7KwBNyFnj2pntAO7F2zw0=
 github.com/charmbracelet/x/exp/golden v0.1.0 h1:qgUxGaHX4I8Fg077vD+54+qFmDWrgO19lTCQLblHWko=
@@ -248,8 +248,8 @@ github.com/go-quicktest/qt v1.102.0 h1:HSQxCeh5YZH3EL3W39ixjtyaEhcWSXQHtHnMBzSs4
 github.com/go-quicktest/qt v1.102.0/go.mod h1:p4lGIVX+8Wa6ZPNDvqcxq36XpUDLh42FLetFU7odllI=
 github.com/go-viper/mapstructure/v2 v2.5.0 h1:vM5IJoUAy3d7zRSVtIwQgBj7BiWtMPfmPEgAXnvj1Ro=
 github.com/go-viper/mapstructure/v2 v2.5.0/go.mod h1:oJDH3BJKyqBA2TXFhDsKDGDTlndYOZ6rGS0BRZIxGhM=
-github.com/gobwas/glob v0.2.3 h1:A4xDbljILXROh+kObIiy5kIaPYD8e96x1tgBhUI5J+Y=
-github.com/gobwas/glob v0.2.3/go.mod h1:d3Ez4x06l9bZtSvzIay5+Yzi0fmZzPgnTbPcKjJAkT8=
+github.com/gobwas/glob v1.1.0 h1:CS8tIr7+5fu50N+tKsQy3osOU5jmhjHv0/ildcKAn2Q=
+github.com/gobwas/glob v1.1.0/go.mod h1:5OYLTTNYHcww+D/XwWAjGpmIE8sD41kWneKyzWkK7/k=
 github.com/goccy/go-json v0.10.6 h1:p8HrPJzOakx/mn/bQtjgNjdTcN+/S6FcG2CTtQOrHVU=
 github.com/goccy/go-json v0.10.6/go.mod h1:oq7eo15ShAhp70Anwd5lgX2pLfOS3QCiwU/PULtXL6M=
 github.com/gofrs/flock v0.13.2 h1:9o62TArG4T0f8L46kSf8sLtNUGvJEfiCK9md7/ilko0=
@@ -601,10 +601,10 @@ unikraft.com/cloud/plugins/sandbox v0.0.0-20261125131623-d66f7dd900a2 h1:6+KBOBG
 unikraft.com/cloud/plugins/sandbox v0.0.0-20261125131623-d66f7dd900a2/go.mod h1:FEt8GD8sVIPGfh4taRsjIg0Qi6FctdsAtC2Nmf55Wjg=
 unikraft.com/cloud/sdk v0.5.1-staging.5 h1:OUdAarYFcjIYxfB2zgZw9uDviQ8GPZ5w3xAMKmXqIsc=
 unikraft.com/cloud/sdk v0.5.1-staging.5/go.mod h1:z/KomwKbuhiVJQ7ZLlVXvsH1SykT8YTreS9j3cluFxI=
-unikraft.com/cloud/sdk/build v0.5.1-staging.2 h1:I5iqkSSb26H4nBRmVR0cWWIi5at872n6KwTvYQNWBFY=
-unikraft.com/cloud/sdk/build v0.5.1-staging.2/go.mod h1:Hc6vOMp7HnJmUAazNXwiz3ym3AYVMqyjkU/r9TexGRM=
-unikraft.com/cloud/sdk/plugins/sandbox v0.5.1-staging.2 h1:29INvQlzz3DP2P4V8x+IY8AgfJHj4jjNnzrUp/wjeJE=
-unikraft.com/cloud/sdk/plugins/sandbox v0.5.1-staging.2/go.mod h1:6VzCR9HrTVD1gNzKWMv1UMLyFqcHUS6caXq0vGDMqiQ=
+unikraft.com/cloud/sdk/build v0.5.1-staging.6 h1:JWtiUEGpwWTNbquZZCC999II7U1WnlMeXAkXoWhADtQ=
+unikraft.com/cloud/sdk/build v0.5.1-staging.6/go.mod h1:RkWnSeRRJQ3yGfnlZftXTtW5qYTAWhjny5PcSah00Vg=
+unikraft.com/cloud/sdk/plugins/sandbox v0.5.1-staging.6 h1:gLZ87MkSIXr1H+9Ibc7NN3OaY7mN0uigdbMlZ6LdPBE=
+unikraft.com/cloud/sdk/plugins/sandbox v0.5.1-staging.6/go.mod h1:aKqmiZxppJyfJdYSKDB+qgYtdjylyUBtvhPmk940QJ8=
 unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2 h1:1WeYmz9ALb+7L6LsCzvFY6unRr8GAZikDcPu2HhzaXw=
 unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2/go.mod h1:CcQlxOMpRQ+l518roGxHV9hxl3m6uw+3CBKVDNzKy8A=
 unikraft.com/x/buildkit v0.0.0-20261111120215-5177d0f4c7b6 h1:/7BTbMIFXN81vbpO3oB2Vh/97BBCpYIAJXP/z3d4qao=
