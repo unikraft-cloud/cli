@@ -15,6 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"unikraft.com/cli/pkg/config"
+	"unikraft.com/cli/pkg/model"
+	"unikraft.com/cloud/sdk/platform"
 )
 
 func TestMetroListControlPlane(t *testing.T) {
@@ -45,4 +47,71 @@ func TestMetroListControlPlane(t *testing.T) {
 	assert.Equal(t, "fra", metro.Name)
 	assert.Equal(t, "https://api.fra.example", metro.Endpoint)
 	assert.Equal(t, "fra", metro.Location)
+}
+
+func TestMetroNodes(t *testing.T) {
+	tests := []struct {
+		name    string
+		status  int
+		body    string
+		want    any
+		wantErr string
+	}{
+		{
+			name:   "multiple nodes",
+			status: http.StatusOK,
+			body:   `{"status":"success","data":{"nodes":[{"name":"node-1","state":"ready"},{"name":"node-2","state":"draining"}]}}`,
+			want: []any{
+				map[string]any{"name": "node-1", "state": platform.NodeStateReady},
+				map[string]any{"name": "node-2", "state": platform.NodeStateDraining},
+			},
+		},
+		{
+			name:   "single node",
+			status: http.StatusNotFound,
+			body:   `{"status":"error","message":"No API endpoint","errors":[{"status":404}]}`,
+			want:   []any{},
+		},
+		{
+			name:   "hidden nodes",
+			status: http.StatusNotFound,
+			body:   `{"status":"error","message":"No API endpoint"}`,
+			want:   []any{},
+		},
+		{
+			name:    "server error",
+			status:  http.StatusInternalServerError,
+			body:    `{"status":"error","message":"boom"}`,
+			wantErr: "boom",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, "/v1/nodes", r.URL.Path)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			defer srv.Close()
+
+			cfg := &config.Config{Profiles: map[string]config.Profile{
+				config.DefaultProfile: {Name: config.DefaultProfile, Token: "token"},
+			}}
+			cfg.OverrideCurrentProfile(config.DefaultProfile)
+			ctx := config.WithConfig(t.Context(), cfg)
+
+			fields, err := Metro{Name: "fra", url: srv.URL}.Fields(ctx)
+			require.NoError(t, err)
+			nodes := model.GetFieldByPathString(fields, "nodes")
+			err = model.ResolveAllFields(ctx, nodes)
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, model.FieldsToMap(nodes)["nodes"])
+		})
+	}
 }

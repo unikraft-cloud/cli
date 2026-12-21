@@ -6,6 +6,7 @@
 package cmd
 
 import (
+	"cmp"
 	"context"
 	"net"
 	"net/http"
@@ -80,6 +81,49 @@ func (i Metro) Fields(ctx context.Context) ([]model.Field, error) {
 		Verbosity: model.FieldVerbosityLong,
 		Subfields: quotaFields,
 	})
+
+	nodeFields, err := model.FieldsFromStruct(struct {
+		Nodes []metroNode `field:",long,embed" help:"Nodes of a metro that spans multiple nodes."`
+	}{})
+	if err != nil {
+		return nil, err
+	}
+	nodes := nodeFields[0]
+	nodes.ValueCallback = wsync.OnceCtxValues(func(ctx context.Context) (any, error) {
+		profile, err := config.G(ctx).CurrentProfile()
+		if err != nil {
+			return nil, err
+		}
+
+		transport := &statusTransport{next: cmp.Or(baseClient.Transport, http.DefaultTransport)}
+		httpClient := *baseClient
+		httpClient.Transport = transport
+		client := platform.NewClient(
+			platform.WithHTTPClient(&httpClient),
+			platform.WithToken(profile.Token),
+			platform.WithDefaultMetro(i.url),
+			platform.WithWarningHandler(multimetro.LogWarningOnce),
+		)
+
+		log.G(ctx).Trace().Str("metro", i.Name).Msg("fetching metro nodes")
+		resp, err := client.GetNodes(ctx)
+		if transport.status == http.StatusNotFound {
+			return []metroNode(nil), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if resp.Data == nil {
+			return []metroNode(nil), nil
+		}
+
+		result := make([]metroNode, 0, len(resp.Data.Nodes))
+		for _, node := range resp.Data.Nodes {
+			result = append(result, metroNode{Name: node.Name, State: node.State})
+		}
+		return result, nil
+	})
+	fields = append(fields, nodes)
 
 	u, _ := url.Parse(i.url)
 	host := ""
@@ -269,8 +313,32 @@ func (Metro) Examples() map[cmd.CmdType][]kingkong.Example {
 				Description: "List metros with quota usage",
 				Commands:    []string{"unikraft metro list -f +quotas"},
 			},
+			{
+				Description: "List metros with their nodes",
+				Commands:    []string{"unikraft metro list -f +nodes"},
+			},
 		},
 	}
+}
+
+// metroNode is a node of a metro that spans multiple nodes.
+type metroNode struct {
+	Name  string             `field:",long" help:"Name of the node."`
+	State platform.NodeState `field:",long" help:"State of the node: ready, unavailable, cordoned, draining or unknown."`
+}
+
+// statusTransport keeps the status code of the last response it gets.
+type statusTransport struct {
+	next   http.RoundTripper
+	status int
+}
+
+func (t *statusTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := t.next.RoundTrip(req)
+	if resp != nil {
+		t.status = resp.StatusCode
+	}
+	return resp, err
 }
 
 type metroQuotas struct {
