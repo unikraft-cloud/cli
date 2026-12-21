@@ -1775,15 +1775,18 @@ cmd: ["cat", "/marker.txt"]
 			"--output", "template={{ .image }}", controlName,
 		}))
 
-		// A dry run shows the recreate patches and the old set, and changes nothing.
+		// A dry run shows the recreate patches and the old set, warns about the stopped one, and changes nothing.
+		r.Run(t, []string{"unikraft", "instance", "stop", before[0]})
+		r.Run(t, []string{"unikraft", "--timeout", "30s", "instance", "wait", "--until", "state==stopped", before[0]})
 		out := r.Run(t, append([]string{
-			"unikraft", "--log-level=error", "instance", "create",
+			"unikraft", "--log-level=warn", "instance", "create",
 			"--image", "nginx:1.25",
 			"--service", svcName,
 			"--autostart",
 			"--rollout=type=recreate",
 			"--dry-run",
 		}, common...))
+		assert.Regexp(t, `the rollout contains stopped instances.*`+before[0], out)
 		assert.Regexp(t, `replicas\s+:= 1`, out)
 		assert.Regexp(t, `autostart\s+:= false`, out)
 		for _, name := range before {
@@ -1807,7 +1810,6 @@ cmd: ["cat", "/marker.txt"]
 
 		// A rolling rollout replaces one instance at a time and keeps each new one up for healthy-after first.
 		// A stopped old instance gets a stopped new one.
-		r.Run(t, []string{"unikraft", "instance", "stop", before[0]})
 		rolled := strings.Fields(r.Run(t, append([]string{
 			"unikraft", "--log-level=error", "instance", "run",
 			"--output", "template={{ .name }}",
@@ -2039,6 +2041,48 @@ cmd: ["cat", "/marker.txt"]
 		assert.ElementsMatch(t, rolled, strings.Fields(members))
 
 		r.Run(t, append([]string{"unikraft", "instance", "delete"}, rolled...))
+		r.Run(t, []string{"unikraft", "service", "delete", svcName})
+	})
+
+	t.Run("rollout-app-exit", func(t *testing.T) {
+		r := runner(t, true, []string{staging, stable})
+		svcName := "test-" + uniq()
+		common := []string{
+			"--metro", r.MetroName,
+			"--memory", "128",
+			"--vcpus", "1",
+		}
+
+		r.Run(t, []string{
+			"unikraft", "service", "create",
+			"--output", "quiet",
+			"--name", svcName,
+			"--metro", r.MetroName,
+			"--service", "443:8080/http+tls",
+		})
+		before := strings.TrimSpace(r.Run(t, append([]string{
+			"unikraft", "instance", "create",
+			"--output", "template={{ .name }}",
+			"--name", "test-" + uniq(),
+			"--image", "nginx:latest",
+			"--args", "/usr/bin/nginx -v",
+			"--service", svcName,
+			"--autostart",
+		}, common...)))
+		r.Run(t, []string{"unikraft", "--timeout", "30s", "instance", "wait", "--until", "state==stopped", before})
+
+		// An old instance that stops without a user request gets a new one that runs.
+		rolled := strings.TrimSpace(r.Run(t, append([]string{
+			"unikraft", "--log-level=error", "instance", "create",
+			"--output", "template={{ .name }}",
+			"--image", "nginx:latest",
+			"--service", svcName,
+			"--autostart",
+			"--rollout",
+		}, common...)))
+		assert.Regexp(t, `state:\s+running`, r.Run(t, []string{"unikraft", "instance", "inspect", rolled}))
+
+		r.Run(t, []string{"unikraft", "instance", "delete", rolled})
 		r.Run(t, []string{"unikraft", "service", "delete", svcName})
 	})
 
