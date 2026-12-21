@@ -10,18 +10,17 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"math"
 	"strings"
 	"time"
 
 	"charm.land/lipgloss/v2"
-	"charm.land/lipgloss/v2/compat"
 	"github.com/docker/go-units"
 	"golang.org/x/sync/errgroup"
 
 	"unikraft.com/cli/internal/kvwriter"
 	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/internal/tui/styles"
+	"unikraft.com/cli/internal/types"
 	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cloud/sdk/platform"
 	"unikraft.com/cloud/sdk/platform/group"
@@ -102,7 +101,7 @@ func renderQuotaSections(data map[string]*platform.Quotas, errors map[string]err
 			fmt.Fprintf(&b, "metro: %s\n\n", tab)
 		}
 		if q != nil {
-			b.WriteString(renderQuotaView(q, userName, defaultQuotaBarWidth))
+			b.WriteString(renderQuotaView(q, userName, types.QuotaBarWidth))
 		} else if err := errors[tab]; err != nil {
 			b.WriteString(styles.Error.Render(err.Error()))
 			b.WriteString("\n")
@@ -124,11 +123,6 @@ type multiMetroResult struct {
 	userName string
 	err      error
 }
-
-const (
-	defaultQuotaBarWidth = 36
-	minQuotaBarWidth     = 10
-)
 
 func renderQuotaView(q *platform.Quotas, userName string, barWidth int) string {
 	var b strings.Builder
@@ -186,20 +180,7 @@ func renderQuotaView(q *platform.Quotas, userName string, barWidth int) string {
 }
 
 func writeMetricRow(out io.Writer, label string, used, limit int64, isMB bool, barWidth int) {
-	emptyStyle := lipgloss.NewStyle().Background(compat.AdaptiveColor{Light: colors.Slate300, Dark: colors.Slate700})
-	fullStyle := lipgloss.NewStyle().Foreground(colors.Primary)
-
-	var renderBar string
-	if limit <= 0 {
-		renderBar = emptyStyle.Render(strings.Repeat(" ", barWidth))
-	} else {
-		filled := int(math.Floor(float64(used) / float64(limit) * float64(barWidth)))
-		filled = max(0, min(filled, barWidth))
-		bar := fullStyle.Render(strings.Repeat("█", filled))
-		empty := emptyStyle.Render(strings.Repeat(" ", barWidth-filled))
-		renderBar = bar + empty
-	}
-
+	renderBar := types.QuotaBar(used, limit, barWidth)
 	if isMB {
 		fmt.Fprintf(out, "%s: %s  %s/%s\n", label, renderBar, quotaFormatSizeMB(used), quotaFormatSizeMB(limit))
 		return

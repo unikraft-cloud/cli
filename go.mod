@@ -64,6 +64,7 @@ require (
 	unikraft.com/x/colors v0.0.0-20261217091724-7c8901082cbb
 	unikraft.com/x/filters v0.0.0-20261111120215-5177d0f4c7b6
 	unikraft.com/x/fingerprint v0.0.0-20261111120215-5177d0f4c7b6
+	unikraft.com/x/guesstermwidth v0.0.0-20261214091856-0e2c8f36abea
 	unikraft.com/x/image-spec v0.0.0-20261203171700-d95355207820
 	unikraft.com/x/io v0.0.0-20261126143640-3a5ba07339c1
 	unikraft.com/x/joinerrgroup v0.0.0-20261111120215-5177d0f4c7b6
@@ -215,7 +216,6 @@ require (
 	tailscale.com v1.104.5 // indirect
 	unikraft.com/x/compress v0.0.0-20261203140600-7a0ed6347860 // indirect
 	unikraft.com/x/dockerfile v0.0.0-20261118100745-28172ae5f28c // indirect
-	unikraft.com/x/guesstermwidth v0.0.0-20261214091856-0e2c8f36abea // indirect
 	unikraft.com/x/mergefs v0.0.0-20261203153008-4de844191334 // indirect
 )
 
