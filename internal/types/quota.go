@@ -9,16 +9,48 @@ import (
 	"cmp"
 	"fmt"
 	"math"
+	"os"
 	"strconv"
 	"strings"
 
+	"charm.land/lipgloss/v2"
+	"charm.land/lipgloss/v2/compat"
+
 	"unikraft.com/cli/pkg/model/value"
+	"unikraft.com/x/colors"
+	"unikraft.com/x/guesstermwidth"
 	"unikraft.com/x/tui/widgets"
 )
 
+// QuotaBarWidth is the largest width of a quota bar, in cells.
+const QuotaBarWidth = 36
+
+// QuotaBarWidthFor gives the width of a quota bar that fits on a terminal of
+// termWidth columns. An unknown termWidth gives QuotaBarWidth.
+func QuotaBarWidthFor(termWidth int) int {
+	if termWidth <= 0 {
+		return QuotaBarWidth
+	}
+	const reserved, minWidth = 42, 10
+	return max(minWidth, min(termWidth-reserved, QuotaBarWidth))
+}
+
+// QuotaBar renders used out of limit as a bar of width cells. A limit of zero
+// or less gives an empty bar.
+func QuotaBar[T numeric](used, limit T, width int) string {
+	emptyStyle := lipgloss.NewStyle().Background(compat.AdaptiveColor{Light: colors.Slate300, Dark: colors.Slate700})
+	if limit <= 0 {
+		return emptyStyle.Render(strings.Repeat(" ", width))
+	}
+	fullStyle := lipgloss.NewStyle().Foreground(colors.Primary)
+	filled := int(math.Floor(float64(used) / float64(limit) * float64(width)))
+	filled = max(0, min(filled, width))
+	return fullStyle.Render(strings.Repeat("█", filled)) + emptyStyle.Render(strings.Repeat(" ", width-filled))
+}
+
 // Usage represents a used/limit pair for quota tracking.
 // It marshals to text as "used/limit".
-type Usage[T any] struct {
+type Usage[T numeric] struct {
 	Used  T `field:",long" help:"Amount in use."`
 	Limit T `field:",long" help:"Maximum allowed."`
 }
@@ -29,6 +61,34 @@ func (u Usage[T]) MarshalText() ([]byte, error) {
 
 func (u Usage[T]) String() string {
 	return fmt.Sprintf("%v/%v", u.Used, u.Limit)
+}
+
+// Render implements value.Renderer. It shows "used/limit", padded to align the
+// quota bar that follows it. Short and quiet output show only "used/limit".
+func (u Usage[T]) Render(opts value.RenderOpts) (string, error) {
+	if opts.Short || opts.Quiet {
+		return u.String(), nil
+	}
+	width := QuotaBarWidthFor(guesstermwidth.GuessTermWidth(os.Stdout))
+	return fmt.Sprintf("%-17s %s", u.String(), QuotaBar(u.Used, u.Limit, width)), nil
+}
+
+// UnmarshalText parses the "used/limit" form that MarshalText gives.
+func (u *Usage[T]) UnmarshalText(text []byte) error {
+	used, limit, ok := strings.Cut(string(text), "/")
+	if !ok {
+		return fmt.Errorf("invalid usage %q: expected used/limit", text)
+	}
+	usedVal, err := value.Parse[T]([]string{strings.TrimSpace(used)})
+	if err != nil {
+		return err
+	}
+	limitVal, err := value.Parse[T]([]string{strings.TrimSpace(limit)})
+	if err != nil {
+		return err
+	}
+	u.Used, u.Limit = usedVal, limitVal
+	return nil
 }
 
 func (u Usage[T]) Value() any {
