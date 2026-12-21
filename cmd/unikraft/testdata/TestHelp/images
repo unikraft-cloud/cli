@@ -283,3 +283,43 @@ Global flags:
           [default: true]
       --timeout=<duration> ($UNIKRAFT_TIMEOUT)
           Set a deadline for the command (e.g. 30s, 5m, 1h).
+
+$ unikraft image unpack --help
+
+Unpack the root filesystem of an image to a directory.
+
+Usage:
+  unikraft images unpack <source> <dest> [flags]
+
+Arguments:
+  <source>
+          Source image reference.
+  <dest>
+          Directory to unpack the root filesystem into.
+
+Examples:
+  # Unpack the root filesystem of an image to explore it
+  unikraft image unpack alpine:latest ./alpine-rootfs
+
+Flags:
+      --insecure
+          Allow insecure (HTTP/unverified TLS) connections to registries. Specify hostnames to restrict, or omit to apply to all.
+
+Global flags:
+  -h, --help
+          Show context-sensitive help.
+      --config=<file> ($UNIKRAFT_CONFIG)
+          Path to the configuration file.
+      --log-level=<level> ($UNIKRAFT_LOG_LEVEL)
+          Set the logging level.
+          [default: info, choices: trace, debug, info, warn, error, fatal]
+      --log-type=<type> ($UNIKRAFT_LOG_TYPE)
+          Set the log type.
+          [default: text, choices: text, json]
+      --profile=<name> ($UNIKRAFT_PROFILE)
+          Set the current profile.
+      --[no-]telemetry ($UNIKRAFT_TELEMETRY)
+          Toggle usage analytics.
+          [default: true]
+      --timeout=<duration> ($UNIKRAFT_TIMEOUT)
+          Set a deadline for the command (e.g. 30s, 5m, 1h).
