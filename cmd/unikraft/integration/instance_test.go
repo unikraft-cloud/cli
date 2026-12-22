@@ -10,7 +10,6 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
-	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -2572,19 +2571,13 @@ cmd: ["cat", "/marker.txt"]
 
 	t.Run("vscaling-start", func(t *testing.T) {
 		r := runner(t, true, []string{staging})
-		// TODO: Hardcode an image once one that supports vertical scaling is
-		// published.
-		image := os.Getenv("UNIKRAFT_X_VSCALING_IMAGE")
-		if image == "" {
-			t.Skip("no image with vertical scaling support")
-		}
 		instName := uniq()
 
 		out := r.Run(t, []string{
 			"unikraft", "instance", "create",
 			"--name", "test-" + instName,
 			"--metro", r.MetroName,
-			"--image", image,
+			"--image", "alpine:latest",
 			"--set", "autostart=true",
 			"--min-memory", "256MiB",
 			"--max-memory", "1GiB",
