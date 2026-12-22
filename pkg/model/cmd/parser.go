@@ -6,6 +6,8 @@
 package cmd
 
 import (
+	"reflect"
+
 	"github.com/alecthomas/kong"
 	"unikraft.com/x/kingkong"
 
@@ -61,6 +63,21 @@ func NewParser(cli any, version string, groups []kong.Group, opts ...kong.Option
 	}, opts...)
 
 	return kong.New(cli, append(opts, kong.PostBuild(func(k *kong.Kong) error {
-		return AttachGeneratedFlags(k, opts...)
+		if err := AttachGeneratedFlags(k, opts...); err != nil {
+			return err
+		}
+		return kong.Visit(k.Model.Node, func(node kong.Visitable, next kong.Next) error {
+			if n, ok := node.(*kong.Node); ok && n.Target.IsValid() && n.Target.CanAddr() {
+				if e, ok := reflect.TypeAssert[flagEditor](n.Target.Addr()); ok {
+					e.editFlags(n.Flags)
+				}
+			}
+			return next(nil)
+		})
 	}))...)
+}
+
+// flagEditor is a command that changes its flags for its resource type.
+type flagEditor interface {
+	editFlags(flags []*kong.Flag)
 }

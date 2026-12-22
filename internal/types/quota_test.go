@@ -53,3 +53,11 @@ func TestUsageText(t *testing.T) {
 	require.ErrorContains(t, count.UnmarshalText([]byte("11")), "expected used/limit")
 	require.Error(t, count.UnmarshalText([]byte("11.9/1280")))
 }
+
+func TestMeterUsageQuantity(t *testing.T) {
+	v, _, ok := MeterUsage[int]{Used: 1, Total: 4}.Quantity()
+	assert.True(t, ok)
+	assert.InDelta(t, 0.25, v, 1e-12)
+	_, _, ok = MeterUsage[int]{Used: 1}.Quantity()
+	assert.False(t, ok, "a zero total has no value")
+}
