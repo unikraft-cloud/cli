@@ -77,6 +77,7 @@ stop:
 metro:               fra
 name:                my-instance
 uuid:                7b79b250-0658-4d10-8dc0-d854399d7e74
+link:
 node:
 tags:                ["env-prod", "team-core"]
 annotations:
@@ -94,11 +95,7 @@ runtime:
     KEY2:            val2
 resources:
   memory:            256MiB
-  min-memory:
-  max-memory:
   vcpus:             2
-  min-vcpus:
-  max-vcpus:
   gpus:              1
 service:
   name:              my-service
@@ -219,6 +216,11 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
     "name": "uuid",
     "value": "7b79b250-0658-4d10-8dc0-d854399d7e74",
     "verbosity": "long"
+  },
+  {
+    "name": "link",
+    "value": "",
+    "verbosity": "hidden"
   },
   {
     "name": "node",
@@ -401,55 +403,77 @@ fra    my-instance  running  nginx  ["arg1", "arg2"]  256MiB  2      example.uni
       {
         "name": "memory",
         "value": "256MiB",
+        "subfields": [
+          {
+            "name": "current",
+            "value": "256MiB",
+            "verbosity": "long"
+          },
+          {
+            "name": "min",
+            "value": "0B",
+            "verbosity": "long",
+            "create": {
+              "set": "0B"
+            }
+          },
+          {
+            "name": "max",
+            "value": "0B",
+            "verbosity": "long",
+            "create": {
+              "set": "0B"
+            }
+          }
+        ],
         "verbosity": "short",
         "create": {
-          "set": "256MiB"
+          "set": {
+            "current": "256MiB"
+          }
         },
         "edit": {
-          "set": "256MiB"
-        }
-      },
-      {
-        "name": "min-memory",
-        "value": null,
-        "verbosity": "long",
-        "create": {
-          "set": null
-        }
-      },
-      {
-        "name": "max-memory",
-        "value": null,
-        "verbosity": "long",
-        "create": {
-          "set": null
+          "set": {
+            "current": "256MiB"
+          }
         }
       },
       {
         "name": "vcpus",
         "value": 2,
+        "subfields": [
+          {
+            "name": "current",
+            "value": 2,
+            "verbosity": "long"
+          },
+          {
+            "name": "min",
+            "value": 0,
+            "verbosity": "long",
+            "create": {
+              "set": 0
+            }
+          },
+          {
+            "name": "max",
+            "value": 0,
+            "verbosity": "long",
+            "create": {
+              "set": 0
+            }
+          }
+        ],
         "verbosity": "short",
         "create": {
-          "set": 2
+          "set": {
+            "current": 2
+          }
         },
         "edit": {
-          "set": 2
-        }
-      },
-      {
-        "name": "min-vcpus",
-        "value": null,
-        "verbosity": "long",
-        "create": {
-          "set": null
-        }
-      },
-      {
-        "name": "max-vcpus",
-        "value": null,
-        "verbosity": "long",
-        "create": {
-          "set": null
+          "set": {
+            "current": 2
+          }
         }
       },
       {

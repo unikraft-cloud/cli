@@ -6,6 +6,7 @@
 package cmd
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/base64"
@@ -129,13 +130,9 @@ type Instance struct {
 	} `help:"Runtime configuration passed to the instance."`
 
 	Resources struct {
-		Memory    types.SizeMebibytes  `mirror:"instance.memory_mb" field:",short" create:"set" edit:"set" flag:"memory" short:"m" help:"Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create." placeholder:"size" example:"128MiB,1GiB"`
-		MinMemory *types.SizeMebibytes `mirror:"instance.min_memory_mb" field:"min-memory,long" create:"set" flag:"min-memory" help:"Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory, and memory sets the start allocation, which defaults to min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"size" example:"256MiB"`
-		MaxMemory *types.SizeMebibytes `mirror:"instance.max_memory_mb" field:"max-memory,long" create:"set" flag:"max-memory" help:"Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"size" example:"2GiB"`
-		VCPUs     int                  `mirror:"instance.vcpus" field:"vcpus,short" create:"set" edit:"set" flag:"vcpus" help:"Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create." placeholder:"n" example:"1,2,4"`
-		MinVCPUs  *int                 `mirror:"instance.min_vcpus" field:"min-vcpus,long" create:"set" flag:"min-vcpus" help:"Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus, and vcpus sets the start count, which defaults to min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"n" example:"1"`
-		MaxVCPUs  *int                 `mirror:"instance.max_vcpus" field:"max-vcpus,long" create:"set" flag:"max-vcpus" help:"Upper bound of vCPU vertical scaling. Setting it or min-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. Must be above min-vcpus, and defaults to the maximum the plan allows (see quotas.limits.vcpus on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"n" example:"4"`
-		GPUs      int                  `field:"gpus,long" create:"set" flag:"gpus" help:"Number of GPUs to attach, 0 or 1. Requires type full and a plan with GPU support. The instance holds a GPU only while it runs, and gets one of the same model on each start. Cannot be combined with template, branch or checkpoint." placeholder:"n" example:"0,1"`
+		Memory InstanceMemory `field:",short,embed" create:"set" edit:"set" flag:"memory" short:"m" help:"Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create. On create, MIN-MAX or MIN-SIZE-MAX also sets min-memory and max-memory, which turns on vertical scaling, and SIZE is the start allocation, which defaults to MIN. Leave out MIN or MAX, as in 256MiB-, for its default." placeholder:"size" example:"128MiB,1GiB,256MiB-1GiB,256MiB-512MiB-1GiB"`
+		VCPUs  InstanceVCPUs  `field:"vcpus,short,embed" create:"set" edit:"set" flag:"vcpus" help:"Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create. On create, MIN-MAX or MIN-N-MAX also sets min-vcpus and max-vcpus, which turns on vertical scaling, and N is the start count, which defaults to MIN. Leave out MIN or MAX, as in 1-, for its default." placeholder:"n" example:"1,2,4,1-4,1-2-4"`
+		GPUs   int            `field:"gpus,long" create:"set" flag:"gpus" help:"Number of GPUs to attach, 0 or 1. Requires type full and a plan with GPU support. The instance holds a GPU only while it runs, and gets one of the same model on each start. Cannot be combined with template, branch or checkpoint." placeholder:"n" example:"0,1"`
 	} `help:"Compute resources of the instance."`
 
 	Service *InstanceService  `mirror:"instance.service_group" field:",embed" create:"set" flag:"service" help:"Service group to join, by name or UUID. Leave unset and give service.services or service.domains to create a group owned by the instance. Without any service the instance is reachable only privately." placeholder:"name"`
@@ -200,6 +197,133 @@ type Instance struct {
 	key multimetro.Key
 
 	DeleteLock bool `mirror:"instance.delete_lock" field:"delete-lock,long" edit:"set" flag:"delete-lock" help:"Prevent deletion until the lock is removed. Also pauses autokill."`
+}
+
+type InstanceMemory struct {
+	Current types.SizeMebibytes `json:"current" mirror:"instance.memory_mb" field:",long"`
+	Min     types.SizeMebibytes `json:"-" mirror:"instance.min_memory_mb" field:",long" create:"set" flag:"min-memory" help:"Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"size" example:"256MiB"`
+	Max     types.SizeMebibytes `json:"-" mirror:"instance.max_memory_mb" field:",long" create:"set" flag:"max-memory" help:"Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"size" example:"2GiB"`
+}
+
+func (m InstanceMemory) Value() any {
+	return types.Gauge[types.SizeMebibytes]{Current: m.Current, Min: m.Min, Max: m.Max}
+}
+
+// MarshalText gives the current value, the only part that create and edit
+// take from it.
+func (m InstanceMemory) MarshalText() ([]byte, error) {
+	return m.Current.MarshalText()
+}
+
+func (m InstanceMemory) MarshalJSON() ([]byte, error) {
+	type memory InstanceMemory
+	return json.Marshal(memory(m))
+}
+
+// UnmarshalJSON reads {"current": ...} or just the current value. Min and
+// max are left to their own fields, which only create can set.
+func (m *InstanceMemory) UnmarshalJSON(data []byte) error {
+	switch {
+	case len(data) != 0 && data[0] == '{':
+		type memory InstanceMemory
+		*m = InstanceMemory{}
+		dec := json.NewDecoder(bytes.NewReader(data))
+		dec.DisallowUnknownFields()
+		return dec.Decode((*memory)(m))
+	case len(data) != 0 && data[0] == '"':
+		var text string
+		if err := json.Unmarshal(data, &text); err != nil {
+			return err
+		}
+		return m.UnmarshalText([]byte(text))
+	}
+	*m = InstanceMemory{}
+	return json.Unmarshal(data, &m.Current)
+}
+
+func (m *InstanceMemory) UnmarshalText(text []byte) (err error) {
+	m.Current, m.Min, m.Max, err = parseRange(text, (*types.SizeMebibytes).UnmarshalText)
+	return err
+}
+
+type InstanceVCPUs struct {
+	Current int `json:"current" mirror:"instance.vcpus" field:",long"`
+	Min     int `json:"-" mirror:"instance.min_vcpus" field:",long" create:"set" flag:"min-vcpus" help:"Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"n" example:"1"`
+	Max     int `json:"-" mirror:"instance.max_vcpus" field:",long" create:"set" flag:"max-vcpus" help:"Upper bound of vCPU vertical scaling. Setting it or min-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. Must be above min-vcpus, and defaults to the maximum the plan allows (see quotas.limits.vcpus on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot." placeholder:"n" example:"4"`
+}
+
+func (v InstanceVCPUs) Value() any {
+	return types.Gauge[int]{Current: v.Current, Min: v.Min, Max: v.Max}
+}
+
+// MarshalText gives the current value, the only part that create and edit
+// take from it.
+func (v InstanceVCPUs) MarshalText() ([]byte, error) {
+	return []byte(strconv.Itoa(v.Current)), nil
+}
+
+func (v InstanceVCPUs) MarshalJSON() ([]byte, error) {
+	type vcpus InstanceVCPUs
+	return json.Marshal(vcpus(v))
+}
+
+// UnmarshalJSON reads {"current": ...} or just the current value. Min and
+// max are left to their own fields, which only create can set.
+func (v *InstanceVCPUs) UnmarshalJSON(data []byte) error {
+	switch {
+	case len(data) != 0 && data[0] == '{':
+		type vcpus InstanceVCPUs
+		*v = InstanceVCPUs{}
+		dec := json.NewDecoder(bytes.NewReader(data))
+		dec.DisallowUnknownFields()
+		return dec.Decode((*vcpus)(v))
+	case len(data) != 0 && data[0] == '"':
+		var text string
+		if err := json.Unmarshal(data, &text); err != nil {
+			return err
+		}
+		return v.UnmarshalText([]byte(text))
+	}
+	*v = InstanceVCPUs{}
+	return json.Unmarshal(data, &v.Current)
+}
+
+func (v *InstanceVCPUs) UnmarshalText(text []byte) (err error) {
+	v.Current, v.Min, v.Max, err = parseRange(text, func(n *int, text []byte) (err error) {
+		*n, err = strconv.Atoi(strings.TrimSpace(string(text)))
+		return err
+	})
+	return err
+}
+
+// parseRange parses VALUE, MIN-MAX or MIN-VALUE-MAX. An empty bound, as in
+// 256MiB- or -1GiB, stays zero so that the platform picks its default.
+func parseRange[T comparable](text []byte, parse func(*T, []byte) error) (current, low, high T, err error) {
+	parts := bytes.Split(text, []byte("-"))
+	var zero T
+	var dsts []*T
+	switch {
+	case len(parts) == 1:
+		dsts = []*T{&current}
+	case len(parts) == 2 && string(text) != "-":
+		dsts = []*T{&low, &high}
+	case len(parts) == 3:
+		dsts = []*T{&low, &current, &high}
+	default:
+		return current, low, high, fmt.Errorf("expected VALUE, MIN-MAX or MIN-VALUE-MAX, got %q", text)
+	}
+	for i, part := range parts {
+		if len(part) == 0 && dsts[i] != &current {
+			continue
+		}
+		if err := parse(dsts[i], part); err != nil {
+			return current, low, high, err
+		}
+		if len(parts) > 1 && *dsts[i] == zero {
+			return current, low, high, fmt.Errorf("a range cannot contain 0, got %q", text)
+		}
+	}
+	return current, low, high, nil
 }
 
 type InstanceNetwork struct {
@@ -429,7 +553,7 @@ type InstanceRom struct {
 	Image      string               `name:"image" mirror:"image" json:"image,omitempty" field:",long" help:"Image the ROM is loaded from. Cannot be combined with dir."`
 	PullPolicy *platform.PullPolicy `name:"pull-policy" mirror:"-" json:"pull-policy,omitempty" field:"pull-policy,invisible,long" help:"When to pull the image relative to the node's cache: always, if_not_present or never."`
 	Headers    map[string]string    `name:"headers" mirror:"-" json:"headers,omitempty" field:"headers,invisible,long" help:"HTTP headers sent when fetching the image, as headers.KEY=value, up to 16."`
-	Dir        string               `name:"dir" json:"-" field:"dir,invisible,long" help:"Local directory packed into the ROM instead of an image."`
+	Dir        string               `name:"dir" json:"dir,omitempty" field:"dir,invisible,long" help:"Local directory packed into the ROM instead of an image."`
 	At         string               `name:"at" mirror:"at" json:"at,omitempty" field:",long" help:"Path the ROM is mounted at inside the instance. When omitted, the guest mounts the raw device itself."`
 }
 
@@ -843,7 +967,7 @@ func (i Instance) Fields(ctx context.Context) ([]model.Field, error) {
 	if err != nil {
 		return nil, err
 	}
-	linkToConsole(ctx, result, i.Profile, "instances", string(i.Metro), i.Name)
+	result = linkToConsole(ctx, result, i.Profile, "instances", string(i.Metro), i.Name)
 	return result, nil
 }
 
@@ -1204,9 +1328,17 @@ func instancePatchSpec(ctx context.Context, path string, op patchOp, value any) 
 		}
 		return platform.MutableInstancePropertyEnv, value.(map[string]string), nil
 	case "resources.memory":
-		return platform.MutableInstancePropertyMemoryMb, int64(value.(types.SizeMebibytes)), nil
+		mem := value.(InstanceMemory)
+		if mem.Min != 0 || mem.Max != 0 {
+			return zero, nil, fmt.Errorf("the memory range is set on create and cannot change, give a single size")
+		}
+		return platform.MutableInstancePropertyMemoryMb, int64(mem.Current), nil
 	case "resources.vcpus":
-		return platform.MutableInstancePropertyVcpus, value.(int), nil
+		vcpus := value.(InstanceVCPUs)
+		if vcpus.Min != 0 || vcpus.Max != 0 {
+			return zero, nil, fmt.Errorf("the vCPU range is set on create and cannot change, give a single count")
+		}
+		return platform.MutableInstancePropertyVcpus, vcpus.Current, nil
 	case "sched-priority":
 		return platform.MutableInstancePropertySchedPriority, string(*value.(*platform.SchedPriority)), nil
 	case "scale-to-zero":
@@ -1341,20 +1473,50 @@ func (Instance) Create(ctx context.Context, fields []model.Field) ([]model.Model
 			}
 		case "runtime.env":
 			req.Env = field.Create.Set.(map[string]string)
+		// A field comes before its subfields, so a bound that is already set
+		// came from a range in --memory or --vcpus.
 		case "resources.memory":
-			mem := int64(field.Create.Set.(types.SizeMebibytes))
-			req.MemoryMb = &mem
-		case "resources.min-memory":
-			req.MinMemoryMb = new(int64(*field.Create.Set.(*types.SizeMebibytes)))
-		case "resources.max-memory":
-			req.MaxMemoryMb = new(int64(*field.Create.Set.(*types.SizeMebibytes)))
+			mem := field.Create.Set.(InstanceMemory)
+			if mem.Current != 0 || mem.Min == 0 && mem.Max == 0 {
+				req.MemoryMb = new(int64(mem.Current))
+			}
+			if mem.Min != 0 {
+				req.MinMemoryMb = new(int64(mem.Min))
+			}
+			if mem.Max != 0 {
+				req.MaxMemoryMb = new(int64(mem.Max))
+			}
+		case "resources.memory.min":
+			if req.MinMemoryMb != nil {
+				return nil, fmt.Errorf("--min-memory cannot be used with a minimum in --memory")
+			}
+			req.MinMemoryMb = new(int64(field.Create.Set.(types.SizeMebibytes)))
+		case "resources.memory.max":
+			if req.MaxMemoryMb != nil {
+				return nil, fmt.Errorf("--max-memory cannot be used with a maximum in --memory")
+			}
+			req.MaxMemoryMb = new(int64(field.Create.Set.(types.SizeMebibytes)))
 		case "resources.vcpus":
-			vcpus := int32(field.Create.Set.(int))
-			req.Vcpus = &vcpus
-		case "resources.min-vcpus":
-			req.MinVcpus = new(int32(*field.Create.Set.(*int)))
-		case "resources.max-vcpus":
-			req.MaxVcpus = new(int32(*field.Create.Set.(*int)))
+			vcpus := field.Create.Set.(InstanceVCPUs)
+			if vcpus.Current != 0 || vcpus.Min == 0 && vcpus.Max == 0 {
+				req.Vcpus = new(int32(vcpus.Current))
+			}
+			if vcpus.Min != 0 {
+				req.MinVcpus = new(int32(vcpus.Min))
+			}
+			if vcpus.Max != 0 {
+				req.MaxVcpus = new(int32(vcpus.Max))
+			}
+		case "resources.vcpus.min":
+			if req.MinVcpus != nil {
+				return nil, fmt.Errorf("--min-vcpus cannot be used with a minimum in --vcpus")
+			}
+			req.MinVcpus = new(int32(field.Create.Set.(int)))
+		case "resources.vcpus.max":
+			if req.MaxVcpus != nil {
+				return nil, fmt.Errorf("--max-vcpus cannot be used with a maximum in --vcpus")
+			}
+			req.MaxVcpus = new(int32(field.Create.Set.(int)))
 		case "resources.gpus":
 			gpus := int32(field.Create.Set.(int))
 			req.Gpus = &gpus

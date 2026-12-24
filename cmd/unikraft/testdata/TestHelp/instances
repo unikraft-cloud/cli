@@ -57,6 +57,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -66,8 +67,9 @@ Fields:
   image-headers
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
-  resources, resources.memory, resources.min-memory, resources.max-memory,
-  resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
+  resources, resources.memory, resources.memory.current, resources.memory.min,
+  resources.memory.max, resources.vcpus, resources.vcpus.current,
+  resources.vcpus.min, resources.vcpus.max, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
   service.domains.*.certificate.name, service.domains.*.certificate.uuid,
@@ -142,6 +144,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -151,8 +154,9 @@ Fields:
   image-headers
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
-  resources, resources.memory, resources.min-memory, resources.max-memory,
-  resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
+  resources, resources.memory, resources.memory.current, resources.memory.min,
+  resources.memory.max, resources.vcpus, resources.vcpus.current,
+  resources.vcpus.min, resources.vcpus.max, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
   service.domains.*.certificate.name, service.domains.*.certificate.uuid,
@@ -235,6 +239,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -244,8 +249,9 @@ Fields:
   image-headers
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
-  resources, resources.memory, resources.min-memory, resources.max-memory,
-  resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
+  resources, resources.memory, resources.memory.current, resources.memory.min,
+  resources.memory.max, resources.vcpus, resources.vcpus.current,
+  resources.vcpus.min, resources.vcpus.max, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
   service.domains.*.certificate.name, service.domains.*.certificate.uuid,
@@ -332,6 +338,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -341,8 +348,9 @@ Fields:
   image-headers
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
-  resources, resources.memory, resources.min-memory, resources.max-memory,
-  resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
+  resources, resources.memory, resources.memory.current, resources.memory.min,
+  resources.memory.max, resources.vcpus, resources.vcpus.current,
+  resources.vcpus.min, resources.vcpus.max, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
   service.domains.*.certificate.name, service.domains.*.certificate.uuid,
@@ -479,6 +487,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -488,8 +497,9 @@ Fields:
   image-headers
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
-  resources, resources.memory, resources.min-memory, resources.max-memory,
-  resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
+  resources, resources.memory, resources.memory.current, resources.memory.min,
+  resources.memory.max, resources.vcpus, resources.vcpus.current,
+  resources.vcpus.min, resources.vcpus.max, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
   service.domains.*.certificate.name, service.domains.*.certificate.uuid,
@@ -602,19 +612,19 @@ Create flags:
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
   -m, --memory=<size>
-          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create.
-          [examples: 128MiB, 1GiB]
+          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create. On create, MIN-MAX or MIN-SIZE-MAX also sets min-memory and max-memory, which turns on vertical scaling, and SIZE is the start allocation, which defaults to MIN. Leave out MIN or MAX, as in 256MiB-, for its default.
+          [examples: 128MiB, 1GiB, 256MiB-1GiB, 256MiB-512MiB-1GiB]
       --min-memory=<size>
-          Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory, and memory sets the start allocation, which defaults to min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot.
+          Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 256MiB]
       --max-memory=<size>
           Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 2GiB]
       --vcpus=<n>
-          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create.
-          [examples: 1, 2, 4]
+          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create. On create, MIN-MAX or MIN-N-MAX also sets min-vcpus and max-vcpus, which turns on vertical scaling, and N is the start count, which defaults to MIN. Leave out MIN or MAX, as in 1-, for its default.
+          [examples: 1, 2, 4, 1-4, 1-2-4]
       --min-vcpus=<n>
-          Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus, and vcpus sets the start count, which defaults to min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot.
+          Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 1]
       --max-vcpus=<n>
           Upper bound of vCPU vertical scaling. Setting it or min-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. Must be above min-vcpus, and defaults to the maximum the plan allows (see quotas.limits.vcpus on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot.
@@ -776,6 +786,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -785,8 +796,9 @@ Fields:
   image-headers
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
-  resources, resources.memory, resources.min-memory, resources.max-memory,
-  resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
+  resources, resources.memory, resources.memory.current, resources.memory.min,
+  resources.memory.max, resources.vcpus, resources.vcpus.current,
+  resources.vcpus.min, resources.vcpus.max, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
   service.domains.*.certificate.name, service.domains.*.certificate.uuid,
@@ -899,19 +911,19 @@ Create flags:
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
   -m, --memory=<size>
-          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create.
-          [examples: 128MiB, 1GiB]
+          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create. On create, MIN-MAX or MIN-SIZE-MAX also sets min-memory and max-memory, which turns on vertical scaling, and SIZE is the start allocation, which defaults to MIN. Leave out MIN or MAX, as in 256MiB-, for its default.
+          [examples: 128MiB, 1GiB, 256MiB-1GiB, 256MiB-512MiB-1GiB]
       --min-memory=<size>
-          Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory, and memory sets the start allocation, which defaults to min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot.
+          Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 256MiB]
       --max-memory=<size>
           Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 2GiB]
       --vcpus=<n>
-          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create.
-          [examples: 1, 2, 4]
+          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create. On create, MIN-MAX or MIN-N-MAX also sets min-vcpus and max-vcpus, which turns on vertical scaling, and N is the start count, which defaults to MIN. Leave out MIN or MAX, as in 1-, for its default.
+          [examples: 1, 2, 4, 1-4, 1-2-4]
       --min-vcpus=<n>
-          Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus, and vcpus sets the start count, which defaults to min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot.
+          Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 1]
       --max-vcpus=<n>
           Upper bound of vCPU vertical scaling. Setting it or min-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. Must be above min-vcpus, and defaults to the maximum the plan allows (see quotas.limits.vcpus on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot.
@@ -1057,6 +1069,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1066,8 +1079,9 @@ Fields:
   image-headers
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
-  resources, resources.memory, resources.min-memory, resources.max-memory,
-  resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
+  resources, resources.memory, resources.memory.current, resources.memory.min,
+  resources.memory.max, resources.vcpus, resources.vcpus.current,
+  resources.vcpus.min, resources.vcpus.max, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
   service.domains.*.certificate.name, service.domains.*.certificate.uuid,
@@ -1182,19 +1196,19 @@ Create flags:
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
   -m, --memory=<size>
-          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create.
-          [examples: 128MiB, 1GiB]
+          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create. On create, MIN-MAX or MIN-SIZE-MAX also sets min-memory and max-memory, which turns on vertical scaling, and SIZE is the start allocation, which defaults to MIN. Leave out MIN or MAX, as in 256MiB-, for its default.
+          [examples: 128MiB, 1GiB, 256MiB-1GiB, 256MiB-512MiB-1GiB]
       --min-memory=<size>
-          Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory, and memory sets the start allocation, which defaults to min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot.
+          Lower bound of memory vertical scaling. Setting it or max-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. The instance boots with min-memory. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 256MiB]
       --max-memory=<size>
           Upper bound of memory vertical scaling. Setting it or min-memory turns on vertical scaling, only for type micro. The image must support vertical scaling. Must be above min-memory, and defaults to the maximum the plan allows (see quotas.limits.memory on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 2GiB]
       --vcpus=<n>
-          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create.
-          [examples: 1, 2, 4]
+          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create. On create, MIN-MAX or MIN-N-MAX also sets min-vcpus and max-vcpus, which turns on vertical scaling, and N is the start count, which defaults to MIN. Leave out MIN or MAX, as in 1-, for its default.
+          [examples: 1, 2, 4, 1-4, 1-2-4]
       --min-vcpus=<n>
-          Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus, and vcpus sets the start count, which defaults to min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot.
+          Lower bound of vCPU vertical scaling. Setting it or max-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. The instance boots with min-vcpus. Cannot be combined with branch, checkpoint or a template that has a snapshot.
           [example: 1]
       --max-vcpus=<n>
           Upper bound of vCPU vertical scaling. Setting it or min-vcpus turns on vertical scaling, only for type micro and not yet on arm64. The image must support vertical scaling. Must be above min-vcpus, and defaults to the maximum the plan allows (see quotas.limits.vcpus on the metro). Cannot be combined with branch, checkpoint or a template that has a snapshot.
@@ -1326,6 +1340,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1335,8 +1350,9 @@ Fields:
   image-headers
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
-  resources, resources.memory, resources.min-memory, resources.max-memory,
-  resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
+  resources, resources.memory, resources.memory.current, resources.memory.min,
+  resources.memory.max, resources.vcpus, resources.vcpus.current,
+  resources.vcpus.min, resources.vcpus.max, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
   service.domains.*.certificate.name, service.domains.*.certificate.uuid,
@@ -1441,11 +1457,11 @@ Edit flags:
           Environment variable as KEY=value. With -e, a KEY with no value takes it from the local environment.
           [example: DEBUG=true]
   -m, --memory=<size>
-          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create.
-          [examples: 128MiB, 1GiB]
+          Memory for the instance, within the range the plan allows (see quotas.limits.memory on the metro). Defaults to 128MiB on create. On create, MIN-MAX or MIN-SIZE-MAX also sets min-memory and max-memory, which turns on vertical scaling, and SIZE is the start allocation, which defaults to MIN. Leave out MIN or MAX, as in 256MiB-, for its default.
+          [examples: 128MiB, 1GiB, 256MiB-1GiB, 256MiB-512MiB-1GiB]
       --vcpus=<n>
-          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create.
-          [examples: 1, 2, 4]
+          Number of vCPUs, within the range the plan allows (see quotas.limits.vcpus on the metro). Defaults to 1 on create. On create, MIN-MAX or MIN-N-MAX also sets min-vcpus and max-vcpus, which turns on vertical scaling, and N is the start count, which defaults to MIN. Leave out MIN or MAX, as in 1-, for its default.
+          [examples: 1, 2, 4, 1-4, 1-2-4]
       --rom=name=<name>,image=<ref>[,pull-policy=<policy>][,headers.<key>=<value>],at=<path> ...
           Read-only ROM device from an image or a local directory. The name uses letters, digits, - and _, and appears as /dev/ukp_rom_NAME in the guest. Add pull-policy=always|if_not_present|never to control when the image is pulled. Add headers.KEY=value for each HTTP header sent when fetching the image; for a value with a comma, use headers={"KEY":"a,b"}.
           [examples: name=my-rom,image=myuser/my-rom:latest,at=/rom0, name=mydata,dir=./mydata,at=/rom]
@@ -1489,6 +1505,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1498,8 +1515,9 @@ Fields:
   image-headers
   type
   runtime, runtime.entrypoint, runtime.args, runtime.workdir, runtime.env
-  resources, resources.memory, resources.min-memory, resources.max-memory,
-  resources.vcpus, resources.min-vcpus, resources.max-vcpus, resources.gpus
+  resources, resources.memory, resources.memory.current, resources.memory.min,
+  resources.memory.max, resources.vcpus, resources.vcpus.current,
+  resources.vcpus.min, resources.vcpus.max, resources.gpus
   service, service.name, service.uuid, service.services, service.domains,
   service.domains.*, service.domains.*.fqdn, service.domains.*.certificate,
   service.domains.*.certificate.name, service.domains.*.certificate.uuid,
@@ -1593,6 +1611,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1653,6 +1672,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1721,6 +1741,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1797,6 +1818,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1883,6 +1905,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -1983,6 +2006,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2123,6 +2147,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2181,6 +2206,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2247,6 +2273,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2317,6 +2344,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2387,6 +2415,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2467,6 +2496,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations
@@ -2556,6 +2586,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   tags
   annotations

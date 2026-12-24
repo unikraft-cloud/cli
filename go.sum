@@ -540,8 +540,8 @@ go4.org/mem v0.0.0-20240501181205-ae6ca9944745 h1:Tl++JLUCe4sxGu8cTpDzRLd3tN7US4
 go4.org/mem v0.0.0-20240501181205-ae6ca9944745/go.mod h1:reUoABIJ9ikfM5sgtSF3Wushcza7+WeD01VB9Lirh3g=
 golang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=
 golang.org/x/crypto v0.59.0/go.mod h1:veDyUwATGs3c+vN3VfTbzViMGXeTBk3WyhBOkn+F/4U=
-golang.org/x/exp v0.0.0-20260908205506-85c1c2202aba h1:Ck8QetSgk912qxWLMCKxd0in+aiyBQyDSMae6e/xmpU=
-golang.org/x/exp v0.0.0-20260908205506-85c1c2202aba/go.mod h1:50RgIsmK7OwqzTTeqcSXQW8SswW0o8fRcDxmqGluJ8E=
+golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 h1:lfvjMWyv5q5oJgIhGfBDf7Szvu8POtgSpMy2XbXlEFs=
+golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4/go.mod h1:J3U+E8RzytcGvwz+uJuAP4zULJ2TkAQBnmPZMexpdXs=
 golang.org/x/mod v0.44.0 h1:hg0fDBZ88WVX4qybWUskhnZCKlW/QT+FsC6RL0a8DhQ=
 golang.org/x/mod v0.44.0/go.mod h1:xvLutBHi5/CniiRvjdOQFmiqkA+6W75eqB/YrRpUnVo=
 golang.org/x/net v0.63.0 h1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=
@@ -609,8 +609,8 @@ unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2 h1:1WeYmz9ALb+7L6LsCzvFY
 unikraft.com/x/build v0.0.0-20261208141256-60ce1d3250b2/go.mod h1:CcQlxOMpRQ+l518roGxHV9hxl3m6uw+3CBKVDNzKy8A=
 unikraft.com/x/buildkit v0.0.0-20261111120215-5177d0f4c7b6 h1:/7BTbMIFXN81vbpO3oB2Vh/97BBCpYIAJXP/z3d4qao=
 unikraft.com/x/buildkit v0.0.0-20261111120215-5177d0f4c7b6/go.mod h1:wOWsRBT0lyV3uWHiQX3Tbr3bzwtfQmZN9SUnyKQNi38=
-unikraft.com/x/colors v0.0.0-20261111120215-5177d0f4c7b6 h1:HnCSAluQGFRfZ01FK6pjoK3sYWUjDYA9Rs9ZjTw7juM=
-unikraft.com/x/colors v0.0.0-20261111120215-5177d0f4c7b6/go.mod h1:udM/yr1HbZbG9qs33/kqZZ/B9LVdTgcFy/TTS3szEMw=
+unikraft.com/x/colors v0.0.0-20261217091724-7c8901082cbb h1:CsNOUc+OgilAbGeHB3MfVCrwINMP9JamSICIfGB7+LI=
+unikraft.com/x/colors v0.0.0-20261217091724-7c8901082cbb/go.mod h1:n8/jYhL9HYgl04KyM4yRjsLT0O7PC1qtgS8+Dz6Z044=
 unikraft.com/x/compress v0.0.0-20261203140600-7a0ed6347860 h1:B56Rj2/lrUJvHtO7w7jm1+TDoZS58GEr/iCE+/9fio0=
 unikraft.com/x/compress v0.0.0-20261203140600-7a0ed6347860/go.mod h1:PVkwQ+9+/KaZAB2/JeugHIkts8V4UTI1FkYoSgPpw/w=
 unikraft.com/x/dockerfile v0.0.0-20261118100745-28172ae5f28c h1:rAUIn2lBKfT2LawKOzXQFcRZArKnXmhCqD4lmZmz1U8=
@@ -619,8 +619,8 @@ unikraft.com/x/filters v0.0.0-20261111120215-5177d0f4c7b6 h1:cbbVGw1wGf7AlkUgO8H
 unikraft.com/x/filters v0.0.0-20261111120215-5177d0f4c7b6/go.mod h1:l01AijxdrSNT6W3tREzUbHZVMxfX+b2UK/B16FOII30=
 unikraft.com/x/fingerprint v0.0.0-20261111120215-5177d0f4c7b6 h1:ZJ3Pzaej6zNGKQ61Z7EvVIMYzH0S+4Z6smP8ohVcLHg=
 unikraft.com/x/fingerprint v0.0.0-20261111120215-5177d0f4c7b6/go.mod h1:A49h7MGEJpnhuqXONsNMI7OMHgz2HpD4o3UmJnrM8i4=
-unikraft.com/x/guesstermwidth v0.0.0-20261111120215-5177d0f4c7b6 h1:9XUQLejScr6+iKixqZFMPg+NmGYQJCc8O8BFjzcfpns=
-unikraft.com/x/guesstermwidth v0.0.0-20261111120215-5177d0f4c7b6/go.mod h1:Ottq5zN7Zuge2ySDoWllICAVudREPmCvv00d0FPx35w=
+unikraft.com/x/guesstermwidth v0.0.0-20261214091856-0e2c8f36abea h1:Z7qZZAJs+WhT989F/w3iL3mv+yONrCEvyL+03FeOg1c=
+unikraft.com/x/guesstermwidth v0.0.0-20261214091856-0e2c8f36abea/go.mod h1:d0nvKr0qUjYRmHcjUIDKnM3B+hxX7tx/5Tr26JUBL98=
 unikraft.com/x/image-spec v0.0.0-20261203171700-d95355207820 h1:Eu5ADEySb9nHR01WC6K5+17/bAMfjskwZto0okETWGQ=
 unikraft.com/x/image-spec v0.0.0-20261203171700-d95355207820/go.mod h1:mAwR/olqHBjn/N7pyZM4mJtiPpRbW5ENzAnj1zDJ+pk=
 unikraft.com/x/integration v0.0.0-20261029083025-f2d161e6abc8 h1:R48wpvUv46CfArM0GdTKWxhDlkagFnRtAaFmRu45O7g=
@@ -645,5 +645,7 @@ unikraft.com/x/signal v0.0.0-20261111120215-5177d0f4c7b6 h1:dYBrChU3VwjOHXAbOsVT
 unikraft.com/x/signal v0.0.0-20261111120215-5177d0f4c7b6/go.mod h1:BemdputO8Po0JUUXCoOKVQ/Kbd2fPcz3AATOE2Uy3bU=
 unikraft.com/x/stdio v0.0.0-20261111120215-5177d0f4c7b6 h1:rL7uxbhJeZrSFhg/TXLIn//cVoUMAIt7+Z0yIHks9Pw=
 unikraft.com/x/stdio v0.0.0-20261111120215-5177d0f4c7b6/go.mod h1:S08Uknixb3IS9SXvjedo2uf0Qxk7nJxuLMluackgRnM=
+unikraft.com/x/tui v0.0.0-20261217105851-b45f57840d90 h1:Hz8zAfQ7yA0bgVwN06LcG2gTGhecFVIh2N6ExALhRJ0=
+unikraft.com/x/tui v0.0.0-20261217105851-b45f57840d90/go.mod h1:JEfJjyvhJLtBe1PQk/sXdPWRRP5fbCVDN6FuDyidyhk=
 unikraft.com/x/version v0.0.0-20261111120215-5177d0f4c7b6 h1:IkKnz/kV1Td0wKJ1BiyAhWmlDgQ0C+s175hmo1Wx4eI=
 unikraft.com/x/version v0.0.0-20261111120215-5177d0f4c7b6/go.mod h1:PYOso6zecJokzvfN1Cs7qiylneIw0kKjNOzxr7/MJ1Q=
