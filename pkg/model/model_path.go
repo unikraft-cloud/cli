@@ -199,14 +199,15 @@ func filterFieldsByPath(field Field, specs []FieldPath, strict bool) (result Fie
 				// (we'll go grab those later)
 				result.Value = field.Value
 				result.ValueCallback = field.ValueCallback
-			} else {
+			}
+			if !strict && field.Elem != nil && field.Value == nil {
+				elem := *field.Elem
+				elem.Name = "*"
+				elem = mergeElem(elem)
+				result.Subfields = append(result.Subfields, elem)
+			}
+			if field.Value == nil && field.ValueCallback == nil {
 				// if we don't, then recursively include all subfields
-				if !strict && field.Elem != nil {
-					elem := *field.Elem
-					elem.Name = "*"
-					elem = mergeElem(elem)
-					result.Subfields = append(result.Subfields, elem)
-				}
 				for _, subfield := range field.Subfields {
 					if !strict {
 						subfield = mergeElem(subfield)

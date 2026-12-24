@@ -272,6 +272,7 @@ Fields:
   quotas.limits.memory.max, quotas.limits.volume, quotas.limits.volume.min,
   quotas.limits.volume.max, quotas.limits.autoscale,
   quotas.limits.autoscale.min, quotas.limits.autoscale.max
+  nodes, nodes.*, nodes.*.name, nodes.*.state
   status, status.ip, status.ping, status.online
 
 Global flags:
@@ -330,6 +331,7 @@ Fields:
   quotas.limits.memory.max, quotas.limits.volume, quotas.limits.volume.min,
   quotas.limits.volume.max, quotas.limits.autoscale,
   quotas.limits.autoscale.min, quotas.limits.autoscale.max
+  nodes, nodes.*, nodes.*.name, nodes.*.state
   status, status.ip, status.ping, status.online
 
 Flags:
@@ -380,6 +382,9 @@ Examples:
   # List metros with quota usage
   unikraft metro list -f +quotas
 
+  # List metros with their nodes
+  unikraft metro list -f +nodes
+
 Fields:
   name
   link
@@ -402,6 +407,7 @@ Fields:
   quotas.limits.memory.max, quotas.limits.volume, quotas.limits.volume.min,
   quotas.limits.volume.max, quotas.limits.autoscale,
   quotas.limits.autoscale.min, quotas.limits.autoscale.max
+  nodes, nodes.*, nodes.*.name, nodes.*.state
   status, status.ip, status.ping, status.online
 
 Flags:

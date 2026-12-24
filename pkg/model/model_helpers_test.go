@@ -6,6 +6,7 @@
 package model_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -30,4 +31,36 @@ func TestGetFromListable(t *testing.T) {
 	notFound, ok := errors.AsType[model.ErrNotFound](err)
 	require.True(t, ok)
 	assert.Equal(t, []model.Key{model.StringKey("nope")}, notFound.Keys)
+}
+
+func TestResolveFieldsLazyList(t *testing.T) {
+	type node struct {
+		Name string `field:",long"`
+	}
+
+	tests := []struct {
+		target string
+		want   int
+	}{
+		{target: "nodes.1.name", want: 2},
+		{target: "*.*.name", want: 2},
+		{target: "other.1.name", want: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.target, func(t *testing.T) {
+			fields, err := model.FieldsFromStruct(struct {
+				Name  string `field:",short"`
+				Nodes []node `field:",long,embed"`
+			}{})
+			require.NoError(t, err)
+			fields[1].ValueCallback = func(context.Context) (any, error) {
+				return []node{{Name: "node-1"}, {Name: "node-2"}}, nil
+			}
+
+			err = model.ResolveFields(t.Context(), fields, []model.FieldPath{model.ParseFieldPath(tt.target)})
+			require.NoError(t, err)
+			assert.Len(t, fields[1].Subfields, tt.want)
+		})
+	}
 }
