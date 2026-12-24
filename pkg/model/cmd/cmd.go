@@ -737,6 +737,9 @@ func (cmd *ModelEditCmd[R]) Run(ctx context.Context, stdio xstdio.Stdio, partiti
 	for k := range spec.Set {
 		allFields[k]++
 	}
+	for k := range spec.SetItems {
+		allFields[k]++
+	}
 	for k := range spec.Add {
 		allFields[k]++
 	}

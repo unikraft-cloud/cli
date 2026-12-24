@@ -129,7 +129,11 @@ func (i ShellInstance) Volumes(ctx context.Context, stdio xstdio.Stdio, format c
 }
 
 func (i ShellInstance) Edit(ctx context.Context, stdio xstdio.Stdio, set map[string]string) error {
-	return (&cmd.ModelEditCmd[Instance]{Target: i.Key, Set: []map[string]string{set}}).Run(ctx, stdio, i.Partition)
+	var values cmd.SetValues
+	for k, v := range set {
+		values = append(values, cmd.SetValue{Key: k, Value: v})
+	}
+	return (&cmd.ModelEditCmd[Instance]{Target: i.Key, Set: values}).Run(ctx, stdio, i.Partition)
 }
 
 func (i ShellInstance) Attach(ctx context.Context, stdio xstdio.Stdio, volume, at string, readonly bool) error {
