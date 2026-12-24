@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -18,15 +19,15 @@ import (
 
 const maxArrayIndex = 10_000
 
-// parsedItem stores one parsed nested-item entry.
-type parsedItem struct {
-	// path holds the bracketed segments.
-	path []string
-	// value holds the right-hand side.
-	value string
-	// isRaw reports whether the value came from ':=' and should be decoded
-	// as JSON.
-	isRaw bool
+// Item stores one parsed nested-item entry.
+type Item struct {
+	// Path holds the bracketed segments.
+	Path []string
+	// Value holds the right-hand side.
+	Value string
+	// Raw reports whether the value came from ':=', or is a root JSON
+	// literal, and should be decoded as JSON.
+	Raw bool
 }
 
 // buildNestedJSON converts nested-item input into JSON bytes.
@@ -39,18 +40,23 @@ func buildNestedJSON(input string) ([]byte, error) {
 		return nil, err
 	}
 
-	parsed := make([]parsedItem, 0, len(items))
-	hasArrayRoot := false
+	parsed := make([]Item, 0, len(items))
 	for _, item := range items {
-		p, err := parseItem(item)
+		p, err := ParseItem(item)
 		if err != nil {
 			return nil, err
 		}
-		if len(p.path) > 0 && p.path[0] == "" {
-			hasArrayRoot = true
-		}
 		parsed = append(parsed, p)
 	}
+	return buildJSON(parsed)
+}
+
+// buildJSON assigns every item into a JSON document, merging root-level JSON
+// literals when needed.
+func buildJSON(parsed []Item) ([]byte, error) {
+	hasArrayRoot := slices.ContainsFunc(parsed, func(p Item) bool {
+		return len(p.Path) > 0 && p.Path[0] == ""
+	})
 
 	var root any
 	if hasArrayRoot {
@@ -61,14 +67,14 @@ func buildNestedJSON(input string) ([]byte, error) {
 
 	for _, p := range parsed {
 		var val any
-		if p.isRaw {
-			if err := json.Unmarshal([]byte(p.value), &val); err != nil {
-				return nil, fmt.Errorf("invalid raw JSON value %q: %w", p.value, err)
+		if p.Raw {
+			if err := json.Unmarshal([]byte(p.Value), &val); err != nil {
+				return nil, fmt.Errorf("invalid raw JSON value %q: %w", p.Value, err)
 			}
 		} else {
-			val = p.value
+			val = p.Value
 		}
-		path := p.path
+		path := p.Path
 		if len(path) > 0 && path[0] == "" {
 			path = path[1:]
 		}
@@ -77,7 +83,7 @@ func buildNestedJSON(input string) ([]byte, error) {
 		if len(path) == 0 {
 			if m, ok := val.(map[string]any); ok {
 				if hasArrayRoot {
-					return nil, fmt.Errorf("cannot merge a JSON object literal into an array-rooted body: %q", p.value)
+					return nil, fmt.Errorf("cannot merge a JSON object literal into an array-rooted body: %q", p.Value)
 				}
 				rootMap, ok := root.(map[string]any)
 				if !ok {
@@ -149,7 +155,7 @@ func splitItems(s string) ([]string, error) {
 			s = rest
 			continue
 		}
-		if _, err := parseItem(s); err != nil {
+		if _, err := ParseItem(s); err != nil {
 			return nil, err
 		}
 		return append(items, s), nil
@@ -166,7 +172,7 @@ func splitItemPrefix(s string) (item string, rest string, ok bool) {
 		if unicode.IsSpace(r) {
 			candidate := s[:i]
 			if candidate != "" {
-				if p, err := parseItem(candidate); err == nil && isCompleteCandidate(p) {
+				if p, err := ParseItem(candidate); err == nil && isCompleteCandidate(p) {
 					next := trimLeftIndex(s, i)
 					if next >= len(s) || startsItem(s[next:]) {
 						return candidate, s[next:], true
@@ -196,11 +202,11 @@ func splitItemPrefix(s string) (item string, rest string, ok bool) {
 // later token happens to look like the start of a new item — otherwise a
 // value like `data:={"a": 1 , "b": 2}` can be split apart at the interior
 // space before the comma.
-func isCompleteCandidate(p parsedItem) bool {
-	if !p.isRaw {
+func isCompleteCandidate(p Item) bool {
+	if !p.Raw {
 		return true
 	}
-	return json.Valid([]byte(p.value))
+	return json.Valid([]byte(p.Value))
 }
 
 // startsItem reports whether s begins with a valid nested-item input.
@@ -215,7 +221,7 @@ func startsItem(s string) bool {
 	if i := strings.IndexFunc(s, unicode.IsSpace); i >= 0 {
 		s = s[:i]
 	}
-	_, err := parseItem(s)
+	_, err := ParseItem(s)
 	return err == nil
 }
 
@@ -293,7 +299,7 @@ func parseAssignmentOp(item string, pos int) (isRaw bool, valuePos int, err erro
 	}
 }
 
-// parseItem splits a single item string into path segments and value.
+// ParseItem splits a single item string into path segments and value.
 // Input forms:
 //
 //	foo=bar           → path=["foo"],          value="bar",   isRaw=false
@@ -303,34 +309,34 @@ func parseAssignmentOp(item string, pos int) (isRaw bool, valuePos int, err erro
 //	{"key":"val"}     → path=[],               value=JSON,    isRaw=true
 //	[1,2,3]           → path=[],               value=JSON,    isRaw=true
 //
-// parseItem splits one nested-item string into path segments and a value.
+// ParseItem splits one nested-item string into path segments and a value.
 //
 // Supported forms include:
 //   - key=value for literal strings
 //   - key:=value for raw JSON values
 //   - key[sub]=value for nested objects and arrays
 //   - standalone JSON objects or arrays at the root
-func parseItem(item string) (parsedItem, error) {
+func ParseItem(item string) (Item, error) {
 	trimmed := strings.TrimSpace(item)
 	if isJSONLiteral(trimmed) {
-		return parsedItem{
-			path:  nil,
-			value: trimmed,
-			isRaw: true,
+		return Item{
+			Path:  nil,
+			Value: trimmed,
+			Raw:   true,
 		}, nil
 	}
 
 	segments, pos, err := parsePathSegments(item)
 	if err != nil {
-		return parsedItem{}, err
+		return Item{}, err
 	}
 
 	isRaw, valuePos, err := parseAssignmentOp(item, pos)
 	if err != nil {
-		return parsedItem{}, err
+		return Item{}, err
 	}
 
-	return parsedItem{path: segments, value: item[valuePos:], isRaw: isRaw}, nil
+	return Item{Path: segments, Value: item[valuePos:], Raw: isRaw}, nil
 }
 
 // assignAtPath walks path and assigns val at the leaf container.

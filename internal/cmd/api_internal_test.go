@@ -129,3 +129,66 @@ func TestAPICmd_ResolveBody_NoSources(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, body)
 }
+
+func TestAPICmd_ResolveBody_OneItemPerArgument(t *testing.T) {
+	tests := []struct {
+		args []string
+		want string
+	}{
+		{[]string{"text=head -1 x"}, `{"text":"head -1 x"}`},
+		{[]string{"text=a true null 5"}, `{"text":"a true null 5"}`},
+		{[]string{"text=a b=c"}, `{"text":"a b=c"}`},
+		{[]string{"text=a {\"x\":1}"}, `{"text":"a {\"x\":1}"}`},
+		{[]string{"text=a", "b=c"}, `{"b":"c","text":"a"}`},
+		{[]string{"text=line\nnext"}, `{"text":"line\nnext"}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.args[0], func(t *testing.T) {
+			c := &APICmd{Args: tt.args}
+			body, err := c.resolveBody(context.Background(), testStdio())
+			require.NoError(t, err)
+			assert.JSONEq(t, tt.want, string(body))
+		})
+	}
+}
+
+func TestAPICmd_ResolveBody_AtFileIsTheRawBody(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "body.txt")
+	require.NoError(t, os.WriteFile(path, []byte("a=1 b=2"), 0o644))
+
+	c := &APICmd{Args: []string{"@" + path}}
+	body, err := c.resolveBody(context.Background(), testStdio())
+	require.NoError(t, err)
+	assert.Equal(t, "a=1 b=2", string(body))
+}
+
+func TestAPICmd_ResolveBody_AtFileThatIsNotAnObjectRejectsItems(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "body.json")
+	require.NoError(t, os.WriteFile(path, []byte(`[1,2]`), 0o644))
+
+	c := &APICmd{Args: []string{"@" + path, "name=val"}}
+	_, err := c.resolveBody(context.Background(), testStdio())
+	require.ErrorContains(t, err, "only a JSON object body")
+}
+
+func TestAPICmd_ResolveBody_OnlyOneBody(t *testing.T) {
+	stdio := testStdio()
+	stdio.Stdin = strings.NewReader(`{}`)
+
+	c := &APICmd{Data: `{}`, Args: []string{"@-"}}
+	_, err := c.resolveBody(context.Background(), stdio)
+	require.ErrorContains(t, err, "already given by -d")
+}
+
+func TestAPICmd_ResolveBody_ItemFromFile(t *testing.T) {
+	dir := t.TempDir()
+	text := filepath.Join(dir, "text.txt")
+	obj := filepath.Join(dir, "obj.json")
+	require.NoError(t, os.WriteFile(text, []byte("hello -1\nworld"), 0o644))
+	require.NoError(t, os.WriteFile(obj, []byte(`{"a":1}`), 0o644))
+
+	c := &APICmd{Args: []string{"text=@" + text, "obj:=@" + obj, `at=\@home`}}
+	body, err := c.resolveBody(context.Background(), testStdio())
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"text":"hello -1\nworld","obj":{"a":1},"at":"@home"}`, string(body))
+}
