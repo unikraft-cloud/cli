@@ -10,13 +10,19 @@ REQUEST BODY SYNTAX
 The request body can be specified as positional arguments. Each argument is
 one of:
 
-  @file        Read the body from a file on disk.
-  @-           Read the body from standard input (stdin).
+  @file        Send a file on disk as the body.
+  @-           Send standard input (stdin) as the body.
   {...}        Inline JSON object (merges with other arguments).
   [...]        Inline JSON array (replaces the entire body).
   key=value    Set a key to a literal string value.
   key:=raw     Set a key to a raw JSON value (number, boolean, null, object,
                or array constructed from raw JSON).
+  key=@file    Set a key to the text of a file.
+  key:=@file   Set a key to the JSON of a file.
+
+Each argument is exactly one item, even if it contains spaces. The body from
+@file or @- is sent as it is, and can only be combined with other arguments if
+it is a JSON object, which they then extend.
 
 NESTED JSON SYNTAX
 
@@ -88,12 +94,12 @@ Special characters in key names can be escaped with a backslash:
   key[\\]=value       Literal backslash in key name.
   key[\1]=value       Force a numeric segment to be treated as a string map
                       key instead of an array index.
+  key=\@value         Literal @ at the start of a value.
 
 MULTIPLE ARGUMENTS
 
-Multiple body arguments can be passed on a single line or across multiple
-lines. Arguments are processed in order; later values overwrite earlier ones at
-the same path.
+Arguments are processed in order; later values overwrite earlier ones at the
+same path.
 
 WHITESPACE IN VALUES
 

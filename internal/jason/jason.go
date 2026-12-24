@@ -49,6 +49,15 @@ func Unmarshal[T any](data []byte, v *Jason[T]) error {
 	return json.Unmarshal(jsonData, &v.Value)
 }
 
+// UnmarshalItems decodes parsed nested items into v, which must be a pointer.
+func UnmarshalItems(items []Item, v any) error {
+	data, err := buildJSON(items)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(data, v)
+}
+
 // Marshal encodes the wrapped value as JSON.
 func Marshal[T any](v Jason[T]) ([]byte, error) {
 	return json.Marshal(v.Value)
