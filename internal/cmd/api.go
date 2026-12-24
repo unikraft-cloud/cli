@@ -188,10 +188,15 @@ func (c *APICmd) Run(ctx context.Context, stdio xstdio.Stdio) error {
 	return nil
 }
 
+// resolveBody builds the request body. Each argument is one item, while -d,
+// @file and @- are the whole body, which items can only extend when it is a
+// JSON object.
 func (c *APICmd) resolveBody(ctx context.Context, stdio xstdio.Stdio) ([]byte, error) {
-	var body bytes.Buffer
-	var wroteSource bool
-	legacyOnly := c.Data != "" && len(c.Args) == 0
+	var (
+		body     []byte
+		bodyFrom string
+		items    []string
+	)
 
 	if c.Data != "" {
 		log.G(ctx).Warn().Msg("-d/--data is deprecated; use positional arguments instead")
@@ -199,34 +204,41 @@ func (c *APICmd) resolveBody(ctx context.Context, stdio xstdio.Stdio) ([]byte, e
 		if err != nil {
 			return nil, err
 		}
-		body.Write(raw)
-		wroteSource = true
+		body, bodyFrom = raw, "-d"
 	}
 
 	for _, arg := range c.Args {
+		if !strings.HasPrefix(arg, "@") {
+			items = append(items, arg)
+			continue
+		}
+		if body != nil {
+			return nil, fmt.Errorf("%s: the body is already given by %s", arg, bodyFrom)
+		}
 		raw, err := readBodySource(arg, stdio)
 		if err != nil {
 			return nil, err
 		}
-		if wroteSource {
-			body.WriteByte('\n')
-		}
-		body.Write(raw)
-		wroteSource = true
+		body, bodyFrom = raw, arg
 	}
 
-	if !wroteSource {
-		return nil, nil
+	if len(items) == 0 {
+		return body, nil
 	}
 
-	var bodyData jason.Jason[any]
-	if err := jason.Unmarshal(body.Bytes(), &bodyData); err != nil {
-		if legacyOnly {
-			return body.Bytes(), nil
+	if body != nil {
+		var obj map[string]any
+		if json.Unmarshal(body, &obj) != nil {
+			return nil, fmt.Errorf("%s: only a JSON object body can be combined with items", bodyFrom)
 		}
+		items = append([]string{string(body)}, items...)
+	}
+
+	var data jason.Jason[any]
+	if err := jason.UnmarshalArgs(items, &data); err != nil {
 		return nil, err
 	}
-	return jason.Marshal(bodyData)
+	return jason.Marshal(data)
 }
 
 // readBodySource reads a body source from stdin, file, or inline text
@@ -260,13 +272,19 @@ REQUEST BODY SYNTAX
 The request body can be specified as positional arguments. Each argument is
 one of:
 
-  @file        Read the body from a file on disk.
-  @-           Read the body from standard input (stdin).
+  @file        Send a file on disk as the body.
+  @-           Send standard input (stdin) as the body.
   {...}        Inline JSON object (merges with other arguments).
   [...]        Inline JSON array (replaces the entire body).
   key=value    Set a key to a literal string value.
   key:=raw     Set a key to a raw JSON value (number, boolean, null, object,
                or array constructed from raw JSON).
+  key=@file    Set a key to the text of a file.
+  key:=@file   Set a key to the JSON of a file.
+
+Each argument is exactly one item, even if it contains spaces. The body from
+@file or @- is sent as it is, and can only be combined with other arguments if
+it is a JSON object, which they then extend.
 
 NESTED JSON SYNTAX
 
@@ -336,12 +354,12 @@ Special characters in key names can be escaped with a backslash:
   key[\\]=value       Literal backslash in key name.
   key[\1]=value       Force a numeric segment to be treated as a string map
                       key instead of an array index.
+  key=\@value         Literal @ at the start of a value.
 
 MULTIPLE ARGUMENTS
 
-Multiple body arguments can be passed on a single line or across multiple
-lines. Arguments are processed in order; later values overwrite earlier ones at
-the same path.
+Arguments are processed in order; later values overwrite earlier ones at the
+same path.
 
 WHITESPACE IN VALUES
 

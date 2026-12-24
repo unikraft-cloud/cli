@@ -30,7 +30,7 @@ func FuzzParseItem(f *testing.F) {
 	})
 }
 
-func FuzzBuildNestedJSON(f *testing.F) {
+func FuzzBuildJSON(f *testing.F) {
 	seeds := []string{
 		"name=HTTPie\nstars:=54000\napps[]=Terminal",
 		"name=HTTPie CLI stars:=54000",
@@ -44,14 +44,26 @@ func FuzzBuildNestedJSON(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, input string) {
-		data, err := buildNestedJSON(input)
+		items, err := splitItems(input)
+		if err != nil {
+			return
+		}
+		parsed := make([]parsedItem, 0, len(items))
+		for _, item := range items {
+			p, err := parseItem(item)
+			if err != nil {
+				return
+			}
+			parsed = append(parsed, p)
+		}
+		data, err := buildJSON(parsed)
 		if err != nil {
 			return
 		}
 
 		var value any
 		if err := json.Unmarshal(data, &value); err != nil {
-			t.Fatalf("buildNestedJSON produced invalid JSON: %v\ninput: %q\noutput: %s", err, input, data)
+			t.Fatalf("buildJSON produced invalid JSON: %v\ninput: %q\noutput: %s", err, input, data)
 		}
 	})
 }

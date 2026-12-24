@@ -19,7 +19,6 @@ package jason
 
 import (
 	"encoding/json"
-	"strings"
 )
 
 // Jason holds a value of type T and can populate it from either standard JSON
@@ -34,19 +33,39 @@ func Unmarshal[T any](data []byte, v *Jason[T]) error {
 	if err := json.Unmarshal(data, &v.Value); err == nil {
 		return nil
 	}
-	input := strings.TrimSpace(string(data))
-	if input == "" {
+	items, err := splitItems(string(data))
+	if err != nil {
+		return err
+	}
+	return UnmarshalArgs(items, v)
+}
+
+// UnmarshalArgs decodes command-line arguments into v. Each argument is
+// exactly one item, and key=@file or key:=@file reads its value from a file.
+func UnmarshalArgs[T any](args []string, v *Jason[T]) error {
+	if len(args) == 0 {
 		// Best-effort: T may not be object-shaped (e.g. a slice or scalar),
 		// in which case this fails without touching v.Value, leaving it at
 		// its zero value.
 		_ = json.Unmarshal([]byte("{}"), &v.Value)
 		return nil
 	}
-	jsonData, err := buildNestedJSON(input)
+	parsed := make([]parsedItem, 0, len(args))
+	for _, arg := range args {
+		p, err := parseItem(arg)
+		if err != nil {
+			return err
+		}
+		if p, err = readValueFile(p); err != nil {
+			return err
+		}
+		parsed = append(parsed, p)
+	}
+	data, err := buildJSON(parsed)
 	if err != nil {
 		return err
 	}
-	return json.Unmarshal(jsonData, &v.Value)
+	return json.Unmarshal(data, &v.Value)
 }
 
 // Marshal encodes the wrapped value as JSON.

@@ -10,6 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -29,28 +31,12 @@ type parsedItem struct {
 	isRaw bool
 }
 
-// buildNestedJSON converts nested-item input into JSON bytes.
-//
-// It builds an intermediate tree, merges root-level JSON literals when needed,
-// and returns JSON that can be unmarshaled into the target value.
-func buildNestedJSON(input string) ([]byte, error) {
-	items, err := splitItems(input)
-	if err != nil {
-		return nil, err
-	}
-
-	parsed := make([]parsedItem, 0, len(items))
-	hasArrayRoot := false
-	for _, item := range items {
-		p, err := parseItem(item)
-		if err != nil {
-			return nil, err
-		}
-		if len(p.path) > 0 && p.path[0] == "" {
-			hasArrayRoot = true
-		}
-		parsed = append(parsed, p)
-	}
+// buildJSON assigns every item into a JSON document, merging root-level JSON
+// literals when needed.
+func buildJSON(parsed []parsedItem) ([]byte, error) {
+	hasArrayRoot := slices.ContainsFunc(parsed, func(p parsedItem) bool {
+		return len(p.path) > 0 && p.path[0] == ""
+	})
 
 	var root any
 	if hasArrayRoot {
@@ -331,6 +317,23 @@ func parseItem(item string) (parsedItem, error) {
 	}
 
 	return parsedItem{path: segments, value: item[valuePos:], isRaw: isRaw}, nil
+}
+
+// readValueFile replaces the value of key=@file and key:=@file with the
+// content of the file; key=\@ keeps a literal @.
+func readValueFile(p parsedItem) (parsedItem, error) {
+	switch {
+	case p.path == nil:
+	case strings.HasPrefix(p.value, `\@`):
+		p.value = p.value[1:]
+	case strings.HasPrefix(p.value, "@"):
+		data, err := os.ReadFile(p.value[1:])
+		if err != nil {
+			return p, fmt.Errorf("reading %s: %w", p.value, err)
+		}
+		p.value = string(data)
+	}
+	return p, nil
 }
 
 // assignAtPath walks path and assigns val at the leaf container.
