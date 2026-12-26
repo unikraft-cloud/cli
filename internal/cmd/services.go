@@ -37,6 +37,7 @@ import (
 type ServicesCmd struct {
 	cmd.ModelCmd[ServiceGroup]
 	cmd.GettableModelCmd[ServiceGroup]
+	cmd.GraphableModelCmd[ServiceGroup]
 	cmd.WaitableModelCmd[ServiceGroup]
 	cmd.ListableModelCmd[ServiceGroup]
 

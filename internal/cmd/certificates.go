@@ -27,6 +27,7 @@ import (
 type CertificatesCmd struct {
 	cmd.ModelCmd[Certificate]
 	cmd.GettableModelCmd[Certificate]
+	cmd.GraphableModelCmd[Certificate]
 	cmd.WaitableModelCmd[Certificate]
 	cmd.ListableModelCmd[Certificate]
 	cmd.BulkDeletableModelCmd[Certificate]

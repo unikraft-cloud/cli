@@ -19,6 +19,7 @@ import (
 	"unikraft.com/cli/pkg/model/value"
 	"unikraft.com/x/colors"
 	"unikraft.com/x/guesstermwidth"
+	"unikraft.com/x/series"
 	"unikraft.com/x/tui/widgets"
 )
 
@@ -161,6 +162,12 @@ func (u MeterUsage[T]) clampedRatio() float64 {
 		return 0
 	}
 	return ratio
+}
+
+// Quantity returns the used part of the total, for graphs. A zero total has
+// no value.
+func (u MeterUsage[T]) Quantity() (float64, series.Unit, bool) {
+	return u.ratio(), series.Unit{Base: series.Ratio}, u.Total != 0
 }
 
 // String returns the used/total ratio as a raw percentage, e.g. "80%", or

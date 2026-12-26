@@ -12,6 +12,7 @@ import (
 	"fmt"
 
 	"unikraft.com/cli/pkg/model/value"
+	"unikraft.com/x/series"
 	"unikraft.com/x/tui/widgets"
 )
 
@@ -36,6 +37,12 @@ func (g Gauge[T]) hasRange() bool {
 // per the same contract as cmp.Compare.
 func (g Gauge[T]) Compare(other Gauge[T]) int {
 	return cmp.Compare(g.Current, other.Current)
+}
+
+// Quantity returns the current value, for graphs.
+func (g Gauge[T]) Quantity() (float64, series.Unit, bool) {
+	v, ok, err := series.ValueOf(g.Current)
+	return v.V, v.Unit, ok && err == nil
 }
 
 func (g Gauge[T]) String() string {

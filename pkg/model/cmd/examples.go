@@ -17,6 +17,7 @@ const (
 	CmdTypeCreate CmdType = "create"
 	CmdTypeEdit   CmdType = "edit"
 	CmdTypeDelete CmdType = "delete"
+	CmdTypeGraph  CmdType = "graph"
 )
 
 type ExampledModel interface {

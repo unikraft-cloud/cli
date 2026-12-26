@@ -30,6 +30,7 @@ import (
 type InstanceTemplatesCmd struct {
 	cmd.ModelCmd[InstanceTemplate]
 	cmd.GettableModelCmd[InstanceTemplate]
+	cmd.GraphableModelCmd[InstanceTemplate]
 	cmd.ListableModelCmd[InstanceTemplate]
 	cmd.BulkDeletableModelCmd[InstanceTemplate]
 

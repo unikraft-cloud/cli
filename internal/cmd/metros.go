@@ -28,6 +28,7 @@ import (
 type MetrosCmd struct {
 	cmd.ModelCmd[Metro]
 	cmd.GettableModelCmd[Metro]
+	cmd.GraphableModelCmd[Metro]
 	cmd.ListableModelCmd[Metro]
 }
 
@@ -250,6 +251,12 @@ func (Metro) Get(ctx context.Context, keys []string) ([]model.Model, error) {
 
 func (Metro) Examples() map[cmd.CmdType][]kingkong.Example {
 	return map[cmd.CmdType][]kingkong.Example{
+		cmd.CmdTypeGraph: {
+			{
+				Description: "Graph the latency to two metros",
+				Commands:    []string{"unikraft metro graph fra dal -f status.ping"},
+			},
+		},
 		cmd.CmdTypeGet: {
 			{
 				Description: "Inspect a metro by name",

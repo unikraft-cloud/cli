@@ -28,6 +28,7 @@ import (
 type VolumeTemplatesCmd struct {
 	cmd.ModelCmd[VolumeTemplate]
 	cmd.GettableModelCmd[VolumeTemplate]
+	cmd.GraphableModelCmd[VolumeTemplate]
 	cmd.ListableModelCmd[VolumeTemplate]
 	cmd.BulkDeletableModelCmd[VolumeTemplate]
 

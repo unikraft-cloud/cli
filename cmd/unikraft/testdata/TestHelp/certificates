@@ -8,6 +8,8 @@ Usage:
 Resources:
   get, inspect, show
           Inspect a certificate.
+  graph
+          Graph fields of certificates over time.
   wait
           Wait for certificates to match a filter.
   list, ls

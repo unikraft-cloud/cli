@@ -247,6 +247,8 @@ Usage:
 Resources:
   get, inspect, show
           Inspect a metro.
+  graph
+          Graph fields of metros over time.
   list, ls
           List metros.
 

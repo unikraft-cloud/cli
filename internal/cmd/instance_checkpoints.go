@@ -30,6 +30,7 @@ import (
 type InstanceCheckpointsCmd struct {
 	cmd.ModelCmd[InstanceCheckpoint]
 	cmd.GettableModelCmd[InstanceCheckpoint]
+	cmd.GraphableModelCmd[InstanceCheckpoint]
 	cmd.ListableModelCmd[InstanceCheckpoint]
 	cmd.WaitableModelCmd[InstanceCheckpoint]
 	cmd.BulkDeletableModelCmd[InstanceCheckpoint]

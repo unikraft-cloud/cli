@@ -83,6 +83,7 @@ unikraft run [flags] <image> [<args>...]
 unikraft instances list                 # List all instances
 unikraft instances get <name|uuid>      # Inspect instance details
 unikraft instances logs <name|uuid>     # View instance logs
+unikraft instances graph <name|uuid>    # Graph instance metrics over time (-p cpu|memory|memory-percent|rx|tx|conns|reqs|queued|handled or -f "rate(metrics.rx)", -t line|spark|bar|histogram)
 unikraft instances stop <name|uuid>     # Stop an instance
 unikraft instances start <name|uuid>    # Start a stopped instance
 unikraft instances restart <name|uuid>  # Restart an instance

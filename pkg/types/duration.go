@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"strconv"
 	"time"
+
+	"unikraft.com/x/series"
 )
 
 // DurationS is a time wrapper that represents a duration in seconds.
@@ -58,6 +60,11 @@ func (d DurationS) MarshalJSON() ([]byte, error) {
 	return json.Marshal(string(text))
 }
 
+// Quantity returns the duration in seconds, for graphs.
+func (d DurationS) Quantity() (float64, series.Unit, bool) {
+	return float64(d), series.Unit{Base: series.Seconds}, true
+}
+
 func (d DurationS) String() string {
 	return (time.Duration(d) * time.Second).String()
 }
@@ -99,6 +106,11 @@ func (d DurationMS) MarshalJSON() ([]byte, error) {
 		return nil, err
 	}
 	return json.Marshal(string(text))
+}
+
+// Quantity returns the duration in seconds, for graphs.
+func (d DurationMS) Quantity() (float64, series.Unit, bool) {
+	return float64(d) / 1e3, series.Unit{Base: series.Seconds}, true
 }
 
 func (d DurationMS) String() string {
@@ -146,6 +158,11 @@ func (d DurationUS) MarshalJSON() ([]byte, error) {
 		return nil, err
 	}
 	return json.Marshal(string(text))
+}
+
+// Quantity returns the duration in seconds, for graphs.
+func (d DurationUS) Quantity() (float64, series.Unit, bool) {
+	return float64(d) / 1e6, series.Unit{Base: series.Seconds}, true
 }
 
 func (d DurationUS) String() string {

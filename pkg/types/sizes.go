@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"github.com/docker/go-units"
+	"unikraft.com/x/series"
 )
 
 // SizeMebibytes is a size wrapper that represents a size in mebibytes.
@@ -49,6 +50,11 @@ func (m SizeMebibytes) MarshalJSON() ([]byte, error) {
 		return nil, err
 	}
 	return json.Marshal(string(text))
+}
+
+// Quantity returns the size in bytes, for graphs.
+func (m SizeMebibytes) Quantity() (float64, series.Unit, bool) {
+	return float64(m) * (1 << 20), series.Unit{Base: series.Bytes}, true
 }
 
 func (m SizeMebibytes) String() string {
@@ -92,6 +98,11 @@ func (b SizeBytes) MarshalJSON() ([]byte, error) {
 		return nil, err
 	}
 	return json.Marshal(string(text))
+}
+
+// Quantity returns the size in bytes, for graphs.
+func (b SizeBytes) Quantity() (float64, series.Unit, bool) {
+	return float64(b), series.Unit{Base: series.Bytes}, true
 }
 
 func (b SizeBytes) String() string {
