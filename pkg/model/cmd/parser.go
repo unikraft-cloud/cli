@@ -58,6 +58,7 @@ func NewParser(cli any, version string, groups []kong.Group, opts ...kong.Option
 		kong.ExplicitGroups(append(flagGroups, groups...)),
 		kong.NamedMapper("optional", wkong.Optional()),
 		kong.NamedMapper("hostenv", wkong.HostEnv()),
+		kong.NamedMapper("jason", wkong.Jason()),
 	}, opts...)
 
 	return kong.New(cli, append(opts, kong.PostBuild(func(k *kong.Kong) error {

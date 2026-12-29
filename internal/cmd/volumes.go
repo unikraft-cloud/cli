@@ -26,6 +26,7 @@ import (
 	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/internal/types"
 	"unikraft.com/cli/pkg/config"
+	"unikraft.com/cli/pkg/jason"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
 	"unikraft.com/cli/pkg/model/patch"
@@ -73,6 +74,20 @@ func (VolumesCloneCmd) Examples() []kingkong.Example {
 	}
 }
 
+func cloneSetValue[T any](spec patch.PatchSpec, key string) (T, error) {
+	var v T
+	if items, ok := spec.SetItems[key]; ok {
+		if _, ok := spec.Set[key]; ok {
+			return v, fmt.Errorf("failed to unpack set value for %s: cannot mix <name>=<value> with items", key)
+		}
+		if err := jason.UnmarshalItems(items, &v); err != nil {
+			return v, fmt.Errorf("failed to unpack set value for %s: %w", key, err)
+		}
+		return v, nil
+	}
+	return value.Parse[T](spec.Set[key])
+}
+
 func (c *VolumesCloneCmd) Run(ctx context.Context, stdio xstdio.Stdio, partition *model.Partition) error {
 	spec := patch.PatchSpec{
 		Set: make(map[string][]string),
@@ -86,10 +101,10 @@ func (c *VolumesCloneCmd) Run(ctx context.Context, stdio xstdio.Stdio, partition
 	}
 	req.Tags = c.Tag
 	var unknownFields []string
-	for key, values := range spec.Set {
+	for key := range spec.Keys() {
 		switch key {
 		case "name":
-			name, err := value.Parse[string](values)
+			name, err := cloneSetValue[string](spec, key)
 			if err != nil {
 				return err
 			}
@@ -97,7 +112,7 @@ func (c *VolumesCloneCmd) Run(ctx context.Context, stdio xstdio.Stdio, partition
 				req.VolName = new(name)
 			}
 		case "tags":
-			tags, err := value.Parse[[]string](values)
+			tags, err := cloneSetValue[[]string](spec, key)
 			if err != nil {
 				return err
 			}

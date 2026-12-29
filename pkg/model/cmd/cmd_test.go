@@ -696,7 +696,7 @@ func TestPartialResultsPrintedBeforeError(t *testing.T) {
 
 		var out bytes.Buffer
 		cmd := &ModelCreateCmd[modelt.TestModel]{
-			Set:    []map[string]string{{"name": "created"}},
+			Set:    SetValues{{Key: "name", Value: "created"}},
 			Output: Printer{Type: PrinterTypeQuiet},
 		}
 		err := cmd.Run(ctx, testStdio(&out), nil)
@@ -869,7 +869,7 @@ func TestPartialResultsOrderWhenCallerPrintsError(t *testing.T) {
 
 		var out bytes.Buffer
 		cmd := &ModelCreateCmd[modelt.TestModel]{
-			Set:    []map[string]string{{"name": "created"}},
+			Set:    SetValues{{Key: "name", Value: "created"}},
 			Output: Printer{Type: PrinterTypeKeyValue},
 		}
 		err := cmd.Run(ctx, testStdio(&out), nil)
@@ -1201,10 +1201,10 @@ func TestCreateOutput(t *testing.T) {
 		t.Helper()
 		var out bytes.Buffer
 		cmd := &ModelCreateCmd[modelt.TestModel]{
-			Set: []map[string]string{
-				{"name": "test-output"},
-				{"settings.foo": "100"},
-				{"settings.bar": "created"},
+			Set: SetValues{
+				{Key: "name", Value: "test-output"},
+				{Key: "settings.foo", Value: "100"},
+				{Key: "settings.bar", Value: "created"},
 			},
 			Output: printer,
 		}
@@ -1229,10 +1229,10 @@ func TestCreateDryRun(t *testing.T) {
 	var out bytes.Buffer
 	cmd := &ModelCreateCmd[modelt.TestModel]{
 		DryRun: true,
-		Set: []map[string]string{
-			{"name": "test-dry"},
-			{"settings.foo": "100"},
-			{"settings.bar": "created"},
+		Set: SetValues{
+			{Key: "name", Value: "test-dry"},
+			{Key: "settings.foo", Value: "100"},
+			{Key: "settings.bar", Value: "created"},
 		},
 	}
 	err := cmd.Run(ctx, testStdio(&out), partition)
@@ -1263,7 +1263,7 @@ func TestCreateDryRunWithGeneratedZeroValues(t *testing.T) {
 
 		cmd := &ModelCreateCmd[modelt.TestModel]{
 			DryRun: true,
-			Set:    []map[string]string{{"name": name}},
+			Set:    SetValues{{Key: "name", Value: name}},
 		}
 		set, err := cmd.BuildFlags()
 		require.NoError(t, err)
@@ -1299,7 +1299,7 @@ func TestCreatePatchSpecFileArgs(t *testing.T) {
 	setTextFile := tempFile(t, " created\n")
 
 	cmd := &ModelCreateCmd[modelt.TestModel]{
-		Set: []map[string]string{{"name": "test-inline"}},
+		Set: SetValues{{Key: "name", Value: "test-inline"}},
 		SetFile: []map[string]string{
 			{"name": nameFile},
 			{"settings.foo": setFile},
@@ -1413,8 +1413,8 @@ func TestEditOutput(t *testing.T) {
 		var out bytes.Buffer
 		cmd := &ModelEditCmd[modelt.TestModel]{
 			Target: "test-edit",
-			Set: []map[string]string{
-				{"settings.foo": "999"},
+			Set: SetValues{
+				{Key: "settings.foo", Value: "999"},
 			},
 			Output: printer,
 		}
@@ -1449,9 +1449,9 @@ func TestEditDryRun(t *testing.T) {
 	cmd := &ModelEditCmd[modelt.TestModel]{
 		Target: "test-edit",
 		DryRun: true,
-		Set: []map[string]string{
-			{"settings.foo": "999"},
-			{"settings.bar": "modified"},
+		Set: SetValues{
+			{Key: "settings.foo", Value: "999"},
+			{Key: "settings.bar", Value: "modified"},
 		},
 	}
 	err := cmd.Run(ctx, testStdio(&out), partition)
@@ -1545,7 +1545,7 @@ func TestEditPatchSpecFileArgs(t *testing.T) {
 	delFile := tempFile(t, " old-entry\n")
 
 	cmd := &ModelEditCmd[modelt.TestModel]{
-		Set:     []map[string]string{{"settings.bar": "inline"}},
+		Set:     SetValues{{Key: "settings.bar", Value: "inline"}},
 		SetFile: []map[string]string{{"settings.foo": setFile}},
 		Add:     []map[string]string{{"authors": "inline-entry"}},
 		AddFile: []map[string]string{{"authors": addFile}},
@@ -2327,9 +2327,9 @@ func TestCreateWithChangedFields(t *testing.T) {
 
 	var out bytes.Buffer
 	cmd := &ModelCreateCmd[modelt.TestModel]{
-		Set: []map[string]string{
-			{"name": "test-wrapped"},
-			{"settings.foo": "100"},
+		Set: SetValues{
+			{Key: "name", Value: "test-wrapped"},
+			{Key: "settings.foo", Value: "100"},
 		},
 		Output: Printer{Type: PrinterTypeQuiet},
 	}

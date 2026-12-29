@@ -22,8 +22,8 @@ import (
 	"unikraft.com/x/ptr"
 
 	"unikraft.com/cli/internal/httpclient"
-	"unikraft.com/cli/internal/jason"
 	"unikraft.com/cli/pkg/config"
+	"unikraft.com/cli/pkg/jason"
 	xstdio "unikraft.com/x/stdio"
 )
 

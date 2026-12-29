@@ -108,7 +108,8 @@ func TestOptional(t *testing.T) {
 
 func TestHostEnv(t *testing.T) {
 	type CLI struct {
-		Env map[string]string `short:"e" type:"hostenv"`
+		Env  map[string]string `short:"e" type:"hostenv"`
+		Args []string          `arg:"" optional:""`
 	}
 	t.Setenv("UNIKRAFT_TEST_HOST", "from-host")
 	t.Setenv("UNIKRAFT_TEST_EMPTY", "")
@@ -123,6 +124,11 @@ func TestHostEnv(t *testing.T) {
 			name: "key from the local environment",
 			args: []string{"-e", "UNIKRAFT_TEST_HOST", "-e", "UNIKRAFT_TEST_EMPTY", "-e", "A=1", "-e", "EMPTY="},
 			want: map[string]string{"UNIKRAFT_TEST_HOST": "from-host", "UNIKRAFT_TEST_EMPTY": "", "A": "1", "EMPTY": ""},
+		},
+		{
+			name: "several values after one flag",
+			args: []string{"-e", "UNIKRAFT_TEST_HOST", "A=1", "B=x,y", "-e", "C=2", "positional"},
+			want: map[string]string{"UNIKRAFT_TEST_HOST": "from-host", "A": "1", "B": "x,y", "C": "2"},
 		},
 		{
 			name:    "key not in the local environment",

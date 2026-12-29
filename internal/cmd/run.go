@@ -8,11 +8,13 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"unikraft.com/x/kingkong"
 
 	"unikraft.com/cli/pkg/model"
+	"unikraft.com/cli/pkg/model/cmd"
 	xstdio "unikraft.com/x/stdio"
 )
 
@@ -105,8 +107,14 @@ func (InstanceRunCmd) Examples() []kingkong.Example {
 
 func (c *InstanceRunCmd) Run(ctx context.Context, stdio xstdio.Stdio, partition *model.Partition) error {
 	// Unlike create, run starts the instance unless told otherwise.
-	if !c.GeneratedFlags().IsSet("autostart") {
-		c.Set = append(c.Set, map[string]string{"autostart": "true"})
+	setsAutostart := slices.ContainsFunc(c.Set, func(s cmd.SetValue) bool {
+		return s.Key == "autostart"
+	}) || slices.ContainsFunc(c.SetFile, func(m map[string]string) bool {
+		_, ok := m["autostart"]
+		return ok
+	})
+	if !c.GeneratedFlags().IsSet("autostart") && !setsAutostart {
+		c.Set = append(c.Set, cmd.SetValue{Key: "autostart", Value: "true"})
 	}
 	created, err := c.RunModels(ctx, stdio, partition)
 	if err != nil {
