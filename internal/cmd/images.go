@@ -44,6 +44,7 @@ type ImagesCmd struct {
 	Delete ImagesDeleteCmd `cmd:"" help:"Remove an image." aliases:"rm,remove"`
 	Copy   ImagesCopyCmd   `cmd:"" help:"Copy images."`
 	List   ImagesListCmd   `cmd:"" help:"List images." aliases:"ls"`
+	Unpack ImagesUnpackCmd `cmd:"" help:"Unpack the root filesystem of an image to a directory." hidden:""`
 }
 
 type Image struct {
@@ -878,6 +879,24 @@ func (cmd ImagesCopyCmd) Run(ctx context.Context, partition *model.Partition) er
 	}
 
 	return nil
+}
+
+type ImagesUnpackCmd struct {
+	Source string `arg:"" help:"Source image reference."`
+	Dest   string `arg:"" help:"Directory to unpack the root filesystem into."`
+
+	Insecure []string `help:"Allow insecure (HTTP/unverified TLS) connections to registries. Specify hostnames to restrict, or omit to apply to all." type:"optional"`
+}
+
+func (ImagesUnpackCmd) Examples() []kingkong.Example {
+	return []kingkong.Example{
+		{
+			Description: "Unpack the root filesystem of an image to explore it",
+			Commands: []string{
+				"unikraft image unpack alpine:latest ./alpine-rootfs",
+			},
+		},
+	}
 }
 
 type ImagesListCmd struct {

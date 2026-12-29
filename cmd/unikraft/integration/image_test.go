@@ -7,6 +7,7 @@ package integration
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"testing"
@@ -137,6 +138,46 @@ func TestImages(t *testing.T) {
 		assert.NotRegexp(t, `platform:\s+kraftcloud/x86_64`, out)
 
 		r.Run(t, []string{"unikraft", "image", "delete", imageName})
+	})
+
+	t.Run("unpack", func(t *testing.T) {
+		for _, format := range []string{"cpio", "erofs"} {
+			t.Run(format, func(t *testing.T) {
+				r := runner(t, true, []string{staging, stable})
+				image := r.Profile.Organization + "/unpack-" + format + "-e2e:" + uniq()
+
+				dir := t.TempDir()
+				require.NoError(t, fstest.Apply(
+					fstest.CreateFile("Dockerfile", []byte(`
+FROM busybox:latest
+RUN mkdir -p /app && echo "unpack-e2e" > /app/hello.txt
+`), 0o644),
+					fstest.CreateFile("Kraftfile", fmt.Appendf(nil, `
+spec: v0.7
+name: unpack-%s-e2e
+runtime: base-compat:latest
+rootfs:
+  format: %s
+  source: ./Dockerfile
+cmd: ["sh"]
+`, format, format), 0o644),
+				).Apply(dir))
+
+				r.Run(t, []string{"unikraft", "build", ".", "--output", image}, integ.WithWorkDir(dir))
+
+				out := t.TempDir()
+				r.Run(t, []string{"unikraft", "image", "unpack", image, out})
+
+				got, err := os.ReadFile(filepath.Join(out, "app", "hello.txt"))
+				require.NoError(t, err)
+				assert.Equal(t, "unpack-e2e\n", string(got))
+
+				msg := r.Run(t, []string{"unikraft", "image", "unpack", image, out}, integ.ExpectFail())
+				assert.Contains(t, msg, "is not empty")
+
+				r.Run(t, []string{"unikraft", "image", "delete", image})
+			})
+		}
 	})
 }
 
