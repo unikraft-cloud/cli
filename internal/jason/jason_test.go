@@ -8,6 +8,8 @@ package jason
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -842,7 +844,7 @@ func TestFromNestedJSON_JSONArrayInMiddleReplacedByPath(t *testing.T) {
 
 // --- Regression: array-root vs. shallow key/raw conflicts ---
 //
-// buildNestedJSON used to strip every item's leading path segment whenever
+// buildJSON used to strip every item's leading path segment whenever
 // ANY item in the batch triggered array-root mode, instead of only stripping
 // items that themselves started with a bracket. A plain "key=value" mixed
 // into an array-rooted body would fall through the "empty path" branch and
@@ -1411,4 +1413,38 @@ func Example_debugTree() {
 	//   "name": "HTTPie",
 	//   "stars": 54000
 	// }
+}
+
+func TestUnmarshalArgs(t *testing.T) {
+	dir := t.TempDir()
+	text := filepath.Join(dir, "text.txt")
+	obj := filepath.Join(dir, "obj.json")
+	require.NoError(t, os.WriteFile(text, []byte("hello -1\nworld"), 0o644))
+	require.NoError(t, os.WriteFile(obj, []byte(`{"a":1}`), 0o644))
+
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"one item per argument", []string{"text=head -1 x", "b=c d=e"}, `{"text":"head -1 x","b":"c d=e"}`},
+		{"a root JSON literal", []string{`{"a":1}`, "b=2"}, `{"a":1,"b":"2"}`},
+		{"a text file", []string{"text=@" + text}, `{"text":"hello -1\nworld"}`},
+		{"a JSON file", []string{"obj:=@" + obj}, `{"obj":{"a":1}}`},
+		{"an escaped @", []string{`at=\@home`}, `{"at":"@home"}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got Jason[any]
+			require.NoError(t, UnmarshalArgs(tt.args, &got))
+			data, err := Marshal(got)
+			require.NoError(t, err)
+			assert.JSONEq(t, tt.want, string(data))
+		})
+	}
+
+	t.Run("a missing file", func(t *testing.T) {
+		var got Jason[any]
+		require.ErrorContains(t, UnmarshalArgs([]string{"a=@" + filepath.Join(dir, "nope")}, &got), "reading @")
+	})
 }
