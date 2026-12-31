@@ -22,7 +22,7 @@ one of:
 
 Each argument is exactly one item, even if it contains spaces. The body from
 @file or @- is sent as it is, and can only be combined with other arguments if
-it is a JSON object, which they then extend.
+it is a JSON object, which merges with them like an inline one.
 
 NESTED JSON SYNTAX
 

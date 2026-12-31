@@ -192,3 +192,29 @@ func TestAPICmd_ResolveBody_ItemFromFile(t *testing.T) {
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"text":"hello -1\nworld","obj":{"a":1},"at":"@home"}`, string(body))
 }
+
+func TestAPICmd_ResolveBody_LaterArgumentWins(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		args []string
+		want string
+	}{
+		{[]string{"@-", "name=item"}, `{"name":"item","size_mb":256}`},
+		{[]string{"name=item", "@-"}, `{"name":"stdin","size_mb":256}`},
+		{[]string{"size_mb:=1", "@-", "name=item"}, `{"name":"item","size_mb":256}`},
+	}
+	for _, tt := range tests {
+		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
+			t.Parallel()
+
+			stdio := testStdio()
+			stdio.Stdin = strings.NewReader(`{"name":"stdin","size_mb":256}`)
+
+			c := &APICmd{Args: tt.args}
+			body, err := c.resolveBody(t.Context(), stdio)
+			require.NoError(t, err)
+			assert.JSONEq(t, tt.want, string(body))
+		})
+	}
+}

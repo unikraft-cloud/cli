@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 
 	jujuerrors "github.com/juju/errors"
@@ -189,12 +190,13 @@ func (c *APICmd) Run(ctx context.Context, stdio xstdio.Stdio) error {
 }
 
 // resolveBody builds the request body. Each argument is one item, while -d,
-// @file and @- are the whole body, which items can only extend when it is a
-// JSON object.
+// @file and @- are the whole body, which can only be combined with items when
+// it is a JSON object. Later arguments overwrite earlier ones.
 func (c *APICmd) resolveBody(ctx context.Context, stdio xstdio.Stdio) ([]byte, error) {
 	var (
 		body     []byte
 		bodyFrom string
+		bodyPos  int
 		items    []string
 	)
 
@@ -219,7 +221,7 @@ func (c *APICmd) resolveBody(ctx context.Context, stdio xstdio.Stdio) ([]byte, e
 		if err != nil {
 			return nil, err
 		}
-		body, bodyFrom = raw, arg
+		body, bodyFrom, bodyPos = raw, arg, len(items)
 	}
 
 	if len(items) == 0 {
@@ -231,7 +233,7 @@ func (c *APICmd) resolveBody(ctx context.Context, stdio xstdio.Stdio) ([]byte, e
 		if json.Unmarshal(body, &obj) != nil {
 			return nil, fmt.Errorf("%s: only a JSON object body can be combined with items", bodyFrom)
 		}
-		items = append([]string{string(body)}, items...)
+		items = slices.Insert(items, bodyPos, string(body))
 	}
 
 	var data jason.Jason[any]
@@ -284,7 +286,7 @@ one of:
 
 Each argument is exactly one item, even if it contains spaces. The body from
 @file or @- is sent as it is, and can only be combined with other arguments if
-it is a JSON object, which they then extend.
+it is a JSON object, which merges with them like an inline one.
 
 NESTED JSON SYNTAX
 
