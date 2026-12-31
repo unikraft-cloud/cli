@@ -1512,3 +1512,24 @@ func TestUnmarshal_DoesNotReadFiles(t *testing.T) {
 	require.NoError(t, Unmarshal([]byte("a=@"+path), &got))
 	assert.Equal(t, map[string]string{"a": "@" + path}, got.Value)
 }
+
+func TestUnmarshalArgs_LeadingBrace(t *testing.T) {
+	t.Parallel()
+
+	for _, arg := range []string{`{"a":1} b=2`, `{existing:a=b}`, `{"a":"b=c",}`} {
+		t.Run(arg, func(t *testing.T) {
+			t.Parallel()
+
+			var got Jason[any]
+			require.ErrorContains(t, UnmarshalArgs([]string{arg}, &got), "invalid JSON object")
+		})
+	}
+
+	t.Run("an escaped brace starts a key", func(t *testing.T) {
+		t.Parallel()
+
+		var got Jason[map[string]string]
+		require.NoError(t, UnmarshalArgs([]string{`\{a=b`}, &got))
+		assert.Equal(t, map[string]string{"{a": "b"}, got.Value)
+	})
+}

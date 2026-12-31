@@ -19,6 +19,8 @@ package jason
 
 import (
 	"encoding/json"
+	"fmt"
+	"strings"
 )
 
 // Jason holds a value of type T and can populate it from either standard JSON
@@ -53,6 +55,11 @@ func Unmarshal[T any](data []byte, v *Jason[T]) error {
 func UnmarshalArgs[T any](args []string, v *Jason[T]) error {
 	parsed := make([]parsedItem, 0, len(args))
 	for _, arg := range args {
+		if s := strings.TrimSpace(arg); strings.HasPrefix(s, "{") {
+			if err := json.Unmarshal([]byte(s), new(json.RawMessage)); err != nil {
+				return fmt.Errorf("invalid JSON object: %w", err)
+			}
+		}
 		p, err := parseItem(arg)
 		if err != nil {
 			return err
