@@ -11,5 +11,6 @@ permissions:
 jobs:
   promote:
     uses: unikraft-cloud/x/.github/workflows/promote.yaml@prod-staging
-    secrets:
-      gh_pat: ${{ secrets.GH_PAT }}
+    permissions:
+      contents: read
+      id-token: write
