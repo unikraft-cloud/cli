@@ -1501,3 +1501,14 @@ func TestUnmarshalArgs_RejectsUnusableFiles(t *testing.T) {
 		})
 	}
 }
+
+func TestUnmarshal_DoesNotReadFiles(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "secret.txt")
+	require.NoError(t, os.WriteFile(path, []byte("hunter2"), 0o600))
+
+	var got Jason[map[string]string]
+	require.NoError(t, Unmarshal([]byte("a=@"+path), &got))
+	assert.Equal(t, map[string]string{"a": "@" + path}, got.Value)
+}
