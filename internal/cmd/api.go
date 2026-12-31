@@ -436,7 +436,7 @@ func (APICmd) Examples() []kingkong.Example {
 		{
 			Description: "Merge an inline JSON object with key=value arguments",
 			Commands: []string{
-				`unikraft api /v1/volumes {"existing":"value"} name=new-volume`,
+				`unikraft api /v1/volumes '{"existing":"value"}' name=new-volume`,
 			},
 		},
 		{

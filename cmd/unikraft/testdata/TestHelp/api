@@ -152,7 +152,7 @@ Examples:
   unikraft api /v1/config errors[0]=first errors[2]=third
 
   # Merge an inline JSON object with key=value arguments
-  unikraft api /v1/volumes {"existing":"value"} name=new-volume
+  unikraft api /v1/volumes '{"existing":"value"}' name=new-volume
 
   # Pass a full JSON literal as the request body
   unikraft api /v1/volumes '{"name":"test","size_mb":256}'
