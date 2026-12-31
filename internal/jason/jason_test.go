@@ -188,7 +188,7 @@ func TestFromNestedJSON_EmptyItems(t *testing.T) {
 func TestFromNestedJSON_NoEqualSign(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"foobar"})
-	require.EqualError(t, err, "invalid item: foobar")
+	require.EqualError(t, err, "no = or := after the key")
 }
 
 func TestFromNestedJSON_InvalidRawJSON(t *testing.T) {
@@ -200,7 +200,7 @@ func TestFromNestedJSON_InvalidRawJSON(t *testing.T) {
 func TestFromNestedJSON_UnclosedBracket(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"foo[baz][quux=FAIL"})
-	require.EqualError(t, err, `invalid path in "foo[baz][quux=FAIL": unclosed bracket`)
+	require.EqualError(t, err, "unclosed bracket in the key")
 }
 
 func TestFromNestedJSON_TypeSafetyArrayObjectConflict(t *testing.T) {
@@ -1277,7 +1277,7 @@ func TestFromNestedJSON_EmptyRawValueErrorsCleanly(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"foo:="})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), `invalid raw JSON value ""`)
+	assert.Contains(t, err.Error(), `invalid raw JSON value for "foo"`)
 }
 
 func TestFromNestedJSON_EmptyLiteralValueSucceeds(t *testing.T) {
@@ -1293,19 +1293,19 @@ func TestFromNestedJSON_EmptyLiteralValueSucceeds(t *testing.T) {
 func TestFromNestedJSON_MinimalUnclosedBracketAtEOF(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"foo["})
-	require.EqualError(t, err, `invalid path in "foo[": unclosed bracket`)
+	require.EqualError(t, err, "unclosed bracket in the key")
 }
 
 func TestFromNestedJSON_LoneOpenBracket(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"["})
-	require.EqualError(t, err, `invalid path in "[": unclosed bracket`)
+	require.EqualError(t, err, "unclosed bracket in the key")
 }
 
 func TestFromNestedJSON_LoneCloseBracket(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"]"})
-	require.EqualError(t, err, "invalid item: ]")
+	require.EqualError(t, err, "no = or := after the key")
 }
 
 // --- Unmarshal: empty/whitespace input against non-object target types ---
@@ -1464,6 +1464,11 @@ func TestUnmarshalArgs_ErrorsHideContent(t *testing.T) {
 	}{
 		{"a broken JSON file", []string{"config:=@" + path}, "reading @" + path + ": invalid JSON"},
 		{"an object in an array", []string{`{"password":"hunter2"}`, "[]=x"}, "array-rooted body"},
+		{"a broken JSON value", []string{`env[PW]:={"password":"hunter2",}`}, `invalid raw JSON value for "env[PW]"`},
+		{"a broken JSON object", []string{`{"password":"hunter2",}`}, "item 1: invalid JSON object"},
+		{"a value without a key", []string{"password=my", "hunter2"}, "item 2: no = or := after the key"},
+		{"an unclosed bracket", []string{"env[PW=hunter2"}, "item 1: unclosed bracket in the key"},
+		{"a value that is not a file", []string{"env[PW]=@hunter2"}, `reading @file of "env[PW]"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

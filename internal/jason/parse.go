@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"slices"
@@ -22,6 +23,8 @@ const maxArrayIndex = 10_000
 
 // parsedItem stores one parsed nested-item entry.
 type parsedItem struct {
+	// key holds the path as typed, for errors that must not show the value.
+	key string
 	// path holds the bracketed segments.
 	path []string
 	// value holds the right-hand side.
@@ -49,7 +52,7 @@ func buildJSON(parsed []parsedItem) ([]byte, error) {
 		var val any
 		if p.isRaw {
 			if err := json.Unmarshal([]byte(p.value), new(json.RawMessage)); err != nil {
-				return nil, fmt.Errorf("invalid raw JSON value %q: %w", p.value, err)
+				return nil, fmt.Errorf("invalid raw JSON value for %q: %w", p.key, err)
 			}
 			// float64 rounds integers above 2^53, json.Number does not.
 			dec := json.NewDecoder(strings.NewReader(p.value))
@@ -264,7 +267,7 @@ func parsePathSegments(item string) ([]string, int, error) {
 		seg, n = scanSegment(item[pos:])
 		pos += n
 		if pos >= len(item) || item[pos] != ']' {
-			return nil, 0, fmt.Errorf("invalid path in %q: unclosed bracket", item)
+			return nil, 0, errors.New("unclosed bracket in the key")
 		}
 		pos++
 		segments = append(segments, seg)
@@ -281,7 +284,7 @@ func parseAssignmentOp(item string, pos int) (isRaw bool, valuePos int, err erro
 	case pos < len(item) && item[pos] == '=':
 		return false, pos + 1, nil
 	default:
-		return false, 0, fmt.Errorf("invalid item: %s", item)
+		return false, 0, errors.New("no = or := after the key")
 	}
 }
 
@@ -322,7 +325,7 @@ func parseItem(item string) (parsedItem, error) {
 		return parsedItem{}, err
 	}
 
-	return parsedItem{path: segments, value: item[valuePos:], isRaw: isRaw}, nil
+	return parsedItem{key: item[:pos], path: segments, value: item[valuePos:], isRaw: isRaw}, nil
 }
 
 // readValueFile replaces the value of key=@file and key:=@file with the
@@ -337,7 +340,11 @@ func readValueFile(p parsedItem) (parsedItem, error) {
 	case strings.HasPrefix(p.value, "@"):
 		data, err := os.ReadFile(p.value[1:])
 		if err != nil {
-			return p, fmt.Errorf("reading %s: %w", p.value, err)
+			// The value may be a secret that starts with @, so drop the path.
+			if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
+				err = pathErr.Err
+			}
+			return p, fmt.Errorf("reading @file of %q: %w", p.key, err)
 		}
 		if !utf8.Valid(data) {
 			return p, fmt.Errorf("reading %s: not valid UTF-8", p.value)

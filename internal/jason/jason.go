@@ -54,15 +54,15 @@ func Unmarshal[T any](data []byte, v *Jason[T]) error {
 // exactly one item, and key=@file or key:=@file reads its value from a file.
 func UnmarshalArgs[T any](args []string, v *Jason[T]) error {
 	parsed := make([]parsedItem, 0, len(args))
-	for _, arg := range args {
+	for i, arg := range args {
 		if s := strings.TrimSpace(arg); strings.HasPrefix(s, "{") {
 			if err := json.Unmarshal([]byte(s), new(json.RawMessage)); err != nil {
-				return fmt.Errorf("invalid JSON object: %w", err)
+				return fmt.Errorf("item %d: invalid JSON object: %w", i+1, err)
 			}
 		}
 		p, err := parseItem(arg)
 		if err != nil {
-			return err
+			return fmt.Errorf("item %d: %w", i+1, err)
 		}
 		if p, err = readValueFile(p); err != nil {
 			return err
