@@ -251,3 +251,27 @@ func TestAPICmd_ResolveBody_IgnoresBlanks(t *testing.T) {
 		})
 	}
 }
+
+func TestAPICmd_ResolveBody_BodyThatCannotTakeItems(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		stdin   string
+		wantErr string
+	}{
+		{`null`, "@-: only a JSON object body can be combined with items"},
+		{`{"a":1,}`, "with items: invalid character '}'"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.stdin, func(t *testing.T) {
+			t.Parallel()
+
+			stdio := testStdio()
+			stdio.Stdin = strings.NewReader(tt.stdin)
+
+			c := &APICmd{Args: []string{"@-", "name=item"}}
+			_, err := c.resolveBody(t.Context(), stdio)
+			require.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+}

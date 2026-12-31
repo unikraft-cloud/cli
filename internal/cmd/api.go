@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -236,7 +237,11 @@ func (c *APICmd) resolveBody(ctx context.Context, stdio xstdio.Stdio) ([]byte, e
 
 	if body != nil {
 		var obj map[string]any
-		if json.Unmarshal(body, &obj) != nil {
+		err := json.Unmarshal(body, &obj)
+		if syntaxErr, ok := errors.AsType[*json.SyntaxError](err); ok {
+			return nil, fmt.Errorf("%s: only a JSON object body can be combined with items: %w", bodyFrom, syntaxErr)
+		}
+		if err != nil || obj == nil {
 			return nil, fmt.Errorf("%s: only a JSON object body can be combined with items", bodyFrom)
 		}
 		items = slices.Insert(items, bodyPos, string(body))
