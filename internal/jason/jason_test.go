@@ -842,14 +842,10 @@ func TestFromNestedJSON_JSONArrayInMiddleReplacedByPath(t *testing.T) {
 	assert.InDelta(t, float64(5), n.Value[2], 0.01)
 }
 
-// --- Regression: array-root vs. shallow key/raw conflicts ---
+// --- Array-root vs. shallow key/raw conflicts ---
 //
-// buildJSON used to strip every item's leading path segment whenever
-// ANY item in the batch triggered array-root mode, instead of only stripping
-// items that themselves started with a bracket. A plain "key=value" mixed
-// into an array-rooted body would fall through the "empty path" branch and
-// silently replace the whole root with its own scalar (or, depending on
-// item order, produce a misleading "unexpected container type" error).
+// Only items that start with a bracket lose their leading path segment. A
+// plain "key=value" keeps its key, so an array root rejects it.
 
 func TestFromNestedJSON_ArrayRootRejectsShallowKeyAssignment(t *testing.T) {
 	var n Jason[any]
@@ -1416,6 +1412,8 @@ func Example_debugTree() {
 }
 
 func TestUnmarshalArgs(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	text := filepath.Join(dir, "text.txt")
 	obj := filepath.Join(dir, "obj.json")
@@ -1435,6 +1433,8 @@ func TestUnmarshalArgs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			var got Jason[any]
 			require.NoError(t, UnmarshalArgs(tt.args, &got))
 			data, err := Marshal(got)
@@ -1444,6 +1444,8 @@ func TestUnmarshalArgs(t *testing.T) {
 	}
 
 	t.Run("a missing file", func(t *testing.T) {
+		t.Parallel()
+
 		var got Jason[any]
 		require.ErrorContains(t, UnmarshalArgs([]string{"a=@" + filepath.Join(dir, "nope")}, &got), "reading @")
 	})

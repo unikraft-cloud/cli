@@ -131,6 +131,8 @@ func TestAPICmd_ResolveBody_NoSources(t *testing.T) {
 }
 
 func TestAPICmd_ResolveBody_OneItemPerArgument(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		args []string
 		want string
@@ -144,6 +146,8 @@ func TestAPICmd_ResolveBody_OneItemPerArgument(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.args[0], func(t *testing.T) {
+			t.Parallel()
+
 			c := &APICmd{Args: tt.args}
 			body, err := c.resolveBody(context.Background(), testStdio())
 			require.NoError(t, err)
@@ -153,6 +157,8 @@ func TestAPICmd_ResolveBody_OneItemPerArgument(t *testing.T) {
 }
 
 func TestAPICmd_ResolveBody_AtFileIsTheRawBody(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "body.txt")
 	require.NoError(t, os.WriteFile(path, []byte("a=1 b=2"), 0o644))
 
@@ -163,6 +169,8 @@ func TestAPICmd_ResolveBody_AtFileIsTheRawBody(t *testing.T) {
 }
 
 func TestAPICmd_ResolveBody_AtFileThatIsNotAnObjectRejectsItems(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "body.json")
 	require.NoError(t, os.WriteFile(path, []byte(`[1,2]`), 0o644))
 
@@ -172,6 +180,8 @@ func TestAPICmd_ResolveBody_AtFileThatIsNotAnObjectRejectsItems(t *testing.T) {
 }
 
 func TestAPICmd_ResolveBody_OnlyOneBody(t *testing.T) {
+	t.Parallel()
+
 	stdio := testStdio()
 	stdio.Stdin = strings.NewReader(`{}`)
 
@@ -181,6 +191,8 @@ func TestAPICmd_ResolveBody_OnlyOneBody(t *testing.T) {
 }
 
 func TestAPICmd_ResolveBody_ItemFromFile(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	text := filepath.Join(dir, "text.txt")
 	obj := filepath.Join(dir, "obj.json")
