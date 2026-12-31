@@ -360,7 +360,8 @@ Use the := operator (instead of =) to pass a raw JSON value:
 
 ESCAPING
 
-Special characters in key names can be escaped with a backslash:
+Special characters in key names can be escaped with a backslash. Quote the
+argument, or the shell removes the backslash:
 
   key\[sub\]=value    Literal bracket in key name.
   key\=value=test     Literal equals sign in key name.
@@ -368,6 +369,9 @@ Special characters in key names can be escaped with a backslash:
   key[\1]=value       Force a numeric segment to be treated as a string map
                       key instead of an array index.
   key=\@value         Literal @ at the start of a value.
+
+A value that starts with @ reads a file. In scripts, pass values you do not
+control as JSON strings with := instead.
 
 MULTIPLE ARGUMENTS
 
@@ -479,7 +483,7 @@ func (APICmd) Examples() []kingkong.Example {
 		{
 			Description: "Force a numeric segment as a string map key with backslash escaping",
 			Commands: []string{
-				`unikraft api /v1/config object[\1]=stringified object[\100]=same`,
+				`unikraft api /v1/config 'object[\1]=stringified' 'object[\100]=same'`,
 			},
 		},
 		{
