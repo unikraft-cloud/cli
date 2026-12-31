@@ -20,6 +20,7 @@ import (
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/cmd"
 	"unikraft.com/cloud/sdk/platform"
+	"unikraft.com/cloud/sdk/platform/group"
 	"unikraft.com/x/kingkong"
 	"unikraft.com/x/log"
 	"unikraft.com/x/ptr"
@@ -65,11 +66,7 @@ func (i Metro) Fields(ctx context.Context) ([]model.Field, error) {
 
 	baseClient := httpclient.GetClient(ptr.ZeroIfNil(i.Insecure))
 
-	quotas := &metroQuotas{
-		httpClient: baseClient,
-		endpoint:   i.url,
-		name:       i.Name,
-	}
+	quotas := &metroQuotas{name: i.Name}
 	quotaFields, err := model.FieldsFromStruct(quotas)
 	if err != nil {
 		return nil, err
@@ -299,26 +296,19 @@ type metroQuotas struct {
 		Autoscale types.Range[int64]               `field:",long,embed" help:"Size of an autoscale group."`
 	} `field:",long" help:"Allowed range for a single resource."`
 
-	httpClient *http.Client
-	endpoint   string
-	name       string
+	name string
 }
 
 func (q *metroQuotas) Lazy(ctx context.Context) (any, error) {
-	profile, err := config.G(ctx).CurrentProfile()
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	client := platform.NewClient(
-		platform.WithHTTPClient(q.httpClient),
-		platform.WithToken(profile.Token),
-		platform.WithDefaultMetro(q.endpoint),
-		platform.WithWarningHandler(multimetro.LogWarningOnce),
-	)
-
 	log.G(ctx).Trace().Str("metro", q.name).Msg("fetching metro quotas")
-	resp, err := client.GetUser(ctx)
+	resp, err := group.CollectMetro(ctx, g, q.name, func(ctx context.Context, c multimetro.MetroClient) (*platform.Response[platform.QuotasResponseData], error) {
+		return c.GetUser(ctx)
+	})
 	if err != nil {
 		return nil, err
 	}

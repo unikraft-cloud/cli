@@ -74,7 +74,7 @@ func (c *ServiceDeleteCmd) Run(ctx context.Context, stdio xstdio.Stdio, partitio
 	if err != nil {
 		return err
 	}
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -379,7 +379,7 @@ func (s ServiceGroup) Fields(ctx context.Context) ([]model.Field, error) {
 }
 
 func (ServiceGroup) List(ctx context.Context) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -406,7 +406,7 @@ func (ServiceGroup) List(ctx context.Context) ([]model.Model, error) {
 }
 
 func (ServiceGroup) Get(ctx context.Context, keys []string) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -472,7 +472,7 @@ func (ServiceGroup) load(ref *group.Ref, serviceGroup platform.ServiceGroup, met
 func (ServiceGroup) Delete(ctx context.Context, keys []string) error {
 	parsedKeys := multimetro.ParseKeys(keys)
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -533,7 +533,7 @@ func (ServiceGroup) Create(ctx context.Context, fields []model.Field) ([]model.M
 		}
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -574,7 +574,7 @@ func (ServiceGroup) Edit(ctx context.Context, key string, fields []model.Field) 
 		return err
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}

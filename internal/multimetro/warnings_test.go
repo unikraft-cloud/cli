@@ -15,20 +15,21 @@ import (
 	"unikraft.com/x/log"
 )
 
-func TestLogWarningOnce(t *testing.T) {
-	warned.Clear()
-
+func TestNewWarningHandler(t *testing.T) {
 	var buf bytes.Buffer
 	logger, err := log.New(t.Context(), log.Config{Sink: &buf, Type: log.JSONType, Level: log.WarnLevel})
 	require.NoError(t, err)
 	ctx := log.WithLogger(t.Context(), logger)
 
+	warn := NewWarningHandler()
 	for _, msg := range []string{"first", "second", "first"} {
-		LogWarningOnce(ctx, platform.ResponseWarning{Message: msg})
+		warn(ctx, platform.ResponseWarning{Message: msg})
 	}
+	NewWarningHandler()(ctx, platform.ResponseWarning{Message: "first"})
 
 	lines := bytes.Split(bytes.TrimSpace(buf.Bytes()), []byte("\n"))
-	require.Len(t, lines, 2)
+	require.Len(t, lines, 3)
 	assert.Contains(t, string(lines[0]), `"message":"first"`)
 	assert.Contains(t, string(lines[1]), `"message":"second"`)
+	assert.Contains(t, string(lines[2]), `"message":"first"`)
 }

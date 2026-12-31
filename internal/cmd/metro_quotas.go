@@ -242,7 +242,7 @@ func fetchAllMetros(ctx context.Context, selectedNames []string) multiMetroResul
 		return multiMetroResult{err: err}
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return multiMetroResult{err: err}
 	}

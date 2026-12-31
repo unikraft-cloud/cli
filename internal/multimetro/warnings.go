@@ -12,13 +12,13 @@ import (
 	"unikraft.com/cloud/sdk/platform"
 )
 
-// warned holds the messages of the API warnings that are logged.
-var warned sync.Map
-
-// LogWarningOnce logs an API warning one time for each process, also when
-// many metros send it.
-func LogWarningOnce(ctx context.Context, w platform.ResponseWarning) {
-	if _, loaded := warned.LoadOrStore(w.Message, struct{}{}); !loaded {
-		platform.LogWarning(ctx, w)
+// NewWarningHandler returns a handler that logs each API warning one time,
+// also when many metros that share the handler send it.
+func NewWarningHandler() func(context.Context, platform.ResponseWarning) {
+	var warned sync.Map
+	return func(ctx context.Context, w platform.ResponseWarning) {
+		if _, loaded := warned.LoadOrStore(w.Message, struct{}{}); !loaded {
+			platform.LogWarning(ctx, w)
+		}
 	}
 }

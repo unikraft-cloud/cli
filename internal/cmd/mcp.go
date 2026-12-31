@@ -23,6 +23,7 @@ import (
 
 	"unikraft.com/cli/internal/branding"
 	"unikraft.com/cli/internal/mcp"
+	"unikraft.com/cli/internal/multimetro"
 	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/mcpserver"
 	"unikraft.com/cli/pkg/model"
@@ -253,9 +254,14 @@ func hosted(ctx context.Context) bool {
 	return h
 }
 
+// reloadConfig gives each tool call the configuration file as it is now, and
+// a new scope in which its tools share one multimetro client.
 func reloadConfig(next sdk.MethodHandler) sdk.MethodHandler {
 	return func(ctx context.Context, method string, req sdk.Request) (sdk.Result, error) {
-		if _, ok := req.(*sdk.CallToolRequest); ok && config.G(ctx).Path != "" {
+		if _, ok := req.(*sdk.CallToolRequest); !ok {
+			return next(ctx, method, req)
+		}
+		if config.G(ctx).Path != "" {
 			started := config.G(ctx)
 			profile, _ := started.OverriddenCurrentProfile()
 			cfg, err := loadConfig(started.Path, profile)
@@ -266,7 +272,7 @@ func reloadConfig(next sdk.MethodHandler) sdk.MethodHandler {
 			}
 			ctx = config.WithConfig(ctx, cfg)
 		}
-		return next(ctx, method, req)
+		return next(multimetro.WithClient(ctx), method, req)
 	}
 }
 
