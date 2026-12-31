@@ -63,7 +63,7 @@ func buildJSON(parsed []parsedItem) ([]byte, error) {
 		if len(path) == 0 {
 			if m, ok := val.(map[string]any); ok {
 				if hasArrayRoot {
-					return nil, fmt.Errorf("cannot merge a JSON object literal into an array-rooted body: %q", p.value)
+					return nil, errors.New("cannot merge a JSON object into an array-rooted body")
 				}
 				rootMap, ok := root.(map[string]any)
 				if !ok {
@@ -330,6 +330,12 @@ func readValueFile(p parsedItem) (parsedItem, error) {
 		data, err := os.ReadFile(p.value[1:])
 		if err != nil {
 			return p, fmt.Errorf("reading %s: %w", p.value, err)
+		}
+		if p.isRaw {
+			// Checked here so that the error names the file, not its content.
+			if err := json.Unmarshal(data, new(json.RawMessage)); err != nil {
+				return p, fmt.Errorf("reading %s: invalid JSON: %w", p.value, err)
+			}
 		}
 		p.value = string(data)
 	}

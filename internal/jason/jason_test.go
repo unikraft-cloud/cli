@@ -1448,3 +1448,29 @@ func TestUnmarshalArgs(t *testing.T) {
 		require.ErrorContains(t, UnmarshalArgs([]string{"a=@" + filepath.Join(dir, "nope")}, &got), "reading @")
 	})
 }
+
+func TestUnmarshalArgs_ErrorsHideContent(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "app.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"password":"hunter2",}`), 0o600))
+
+	tests := []struct {
+		name    string
+		args    []string
+		wantErr string
+	}{
+		{"a broken JSON file", []string{"config:=@" + path}, "reading @" + path + ": invalid JSON"},
+		{"an object in an array", []string{`{"password":"hunter2"}`, "[]=x"}, "array-rooted body"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var got Jason[any]
+			err := UnmarshalArgs(tt.args, &got)
+			require.ErrorContains(t, err, tt.wantErr)
+			assert.NotContains(t, err.Error(), "hunter2")
+		})
+	}
+}
