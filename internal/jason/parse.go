@@ -48,8 +48,14 @@ func buildJSON(parsed []parsedItem) ([]byte, error) {
 	for _, p := range parsed {
 		var val any
 		if p.isRaw {
-			if err := json.Unmarshal([]byte(p.value), &val); err != nil {
+			if err := json.Unmarshal([]byte(p.value), new(json.RawMessage)); err != nil {
 				return nil, fmt.Errorf("invalid raw JSON value %q: %w", p.value, err)
+			}
+			// float64 rounds integers above 2^53, json.Number does not.
+			dec := json.NewDecoder(strings.NewReader(p.value))
+			dec.UseNumber()
+			if err := dec.Decode(&val); err != nil {
+				return nil, err
 			}
 		} else {
 			val = p.value

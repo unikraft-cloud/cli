@@ -275,3 +275,15 @@ func TestAPICmd_ResolveBody_BodyThatCannotTakeItems(t *testing.T) {
 		})
 	}
 }
+
+func TestAPICmd_ResolveBody_KeepsLargeIntegers(t *testing.T) {
+	t.Parallel()
+
+	stdio := testStdio()
+	stdio.Stdin = strings.NewReader(`{"id":9007199254740993}`)
+
+	c := &APICmd{Args: []string{"@-", "ref:=9007199254740995"}}
+	body, err := c.resolveBody(t.Context(), stdio)
+	require.NoError(t, err)
+	assert.Equal(t, `{"id":9007199254740993,"ref":9007199254740995}`, string(body))
+}

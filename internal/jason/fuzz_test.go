@@ -61,9 +61,8 @@ func FuzzBuildJSON(f *testing.F) {
 			return
 		}
 
-		var value any
-		if err := json.Unmarshal(data, &value); err != nil {
-			t.Fatalf("buildJSON produced invalid JSON: %v\ninput: %q\noutput: %s", err, input, data)
+		if !json.Valid(data) {
+			t.Fatalf("buildJSON produced invalid JSON\ninput: %q\noutput: %s", input, data)
 		}
 	})
 }

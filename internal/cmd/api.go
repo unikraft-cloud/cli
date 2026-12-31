@@ -247,7 +247,7 @@ func (c *APICmd) resolveBody(ctx context.Context, stdio xstdio.Stdio) ([]byte, e
 		items = slices.Insert(items, bodyPos, string(body))
 	}
 
-	var data jason.Jason[any]
+	var data jason.Jason[json.RawMessage]
 	if err := jason.UnmarshalArgs(items, &data); err != nil {
 		return nil, err
 	}
