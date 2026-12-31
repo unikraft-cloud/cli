@@ -326,10 +326,15 @@ func readValueFile(p parsedItem) (parsedItem, error) {
 	case p.path == nil:
 	case strings.HasPrefix(p.value, `\@`):
 		p.value = p.value[1:]
+	case p.value == "@-":
+		return p, errors.New("reading @-: a single value cannot come from stdin")
 	case strings.HasPrefix(p.value, "@"):
 		data, err := os.ReadFile(p.value[1:])
 		if err != nil {
 			return p, fmt.Errorf("reading %s: %w", p.value, err)
+		}
+		if !utf8.Valid(data) {
+			return p, fmt.Errorf("reading %s: not valid UTF-8", p.value)
 		}
 		if p.isRaw {
 			// Checked here so that the error names the file, not its content.

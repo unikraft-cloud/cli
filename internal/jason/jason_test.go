@@ -1474,3 +1474,30 @@ func TestUnmarshalArgs_ErrorsHideContent(t *testing.T) {
 		})
 	}
 }
+
+func TestUnmarshalArgs_RejectsUnusableFiles(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	der := filepath.Join(dir, "cert.der")
+	latin1 := filepath.Join(dir, "latin1.json")
+	require.NoError(t, os.WriteFile(der, []byte("\x30\x82\x01\xff\xfe"), 0o600))
+	require.NoError(t, os.WriteFile(latin1, []byte("{\"name\":\"caf\xe9\"}"), 0o600))
+
+	tests := []struct {
+		arg     string
+		wantErr string
+	}{
+		{"cert=@" + der, "not valid UTF-8"},
+		{"obj:=@" + latin1, "not valid UTF-8"},
+		{"text=@-", "cannot come from stdin"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.arg, func(t *testing.T) {
+			t.Parallel()
+
+			var got Jason[any]
+			require.ErrorContains(t, UnmarshalArgs([]string{tt.arg}, &got), tt.wantErr)
+		})
+	}
+}
