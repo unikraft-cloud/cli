@@ -218,3 +218,36 @@ func TestAPICmd_ResolveBody_LaterArgumentWins(t *testing.T) {
 		})
 	}
 }
+
+func TestAPICmd_ResolveBody_IgnoresBlanks(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		stdin string
+		args  []string
+		want  string
+	}{
+		{"empty stdin", "", []string{"@-"}, ""},
+		{"blank stdin", "\n", []string{"@-"}, ""},
+		{"empty stdin with an item", "", []string{"@-", "name=item"}, `{"name":"item"}`},
+		{"an empty argument", "", []string{"name=item", ""}, `{"name":"item"}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			stdio := testStdio()
+			stdio.Stdin = strings.NewReader(tt.stdin)
+
+			c := &APICmd{Args: tt.args}
+			body, err := c.resolveBody(t.Context(), stdio)
+			require.NoError(t, err)
+			if tt.want == "" {
+				assert.Nil(t, body)
+				return
+			}
+			assert.JSONEq(t, tt.want, string(body))
+		})
+	}
+}

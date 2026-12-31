@@ -210,11 +210,14 @@ func (c *APICmd) resolveBody(ctx context.Context, stdio xstdio.Stdio) ([]byte, e
 	}
 
 	for _, arg := range c.Args {
+		if strings.TrimSpace(arg) == "" {
+			continue
+		}
 		if !strings.HasPrefix(arg, "@") {
 			items = append(items, arg)
 			continue
 		}
-		if body != nil {
+		if bodyFrom != "" {
 			return nil, fmt.Errorf("%s: the body is already given by %s", arg, bodyFrom)
 		}
 		raw, err := readBodySource(arg, stdio)
@@ -224,6 +227,9 @@ func (c *APICmd) resolveBody(ctx context.Context, stdio xstdio.Stdio) ([]byte, e
 		body, bodyFrom, bodyPos = raw, arg, len(items)
 	}
 
+	if len(bytes.TrimSpace(body)) == 0 {
+		body = nil
+	}
 	if len(items) == 0 {
 		return body, nil
 	}
