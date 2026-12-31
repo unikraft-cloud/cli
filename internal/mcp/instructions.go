@@ -21,7 +21,9 @@ Create takes a set object and edit takes set, add and del objects, all keyed by 
 
 A sandbox is an instance with the sandbox plugin loaded, so to create one call instance_create with the plugin in the same set as the image, for example {"image": "official/alpine:latest", "plugins": ["name=sandbox,image=plugins/sandbox:latest"]}. The image must run on the base-compat runtime; official/alpine:latest and official/debian-slim:latest ship the standard Linux utilities so most commands work. To keep files across restarts, put a volume such as ":/data:size=1GiB" in volumes, which creates it and attaches it at /data in the same call, and add config={"persist_path":"/data"} to the plugin entry. Plugins load at boot, so a plugin added to a running instance with instance_edit only takes effect after a restart with instance_control. Inside a running sandbox, sandbox_exec runs a command, sandbox_read returns a text file and sandbox_write creates or appends to one; interactive shells and bulk file copies stay with the unikraft instance shell and copy CLI commands.
 
-Results come back as JSON text and as structured content under "resources". Pass fields to limit which field paths are returned.`
+Results come back as JSON text and as structured content under "resources". Pass fields to limit which field paths are returned.
+
+Most resources have a link field holding the URL of their page in the Unikraft Cloud console. After you create, change or report on a resource whose link is not empty, give the user that link in your reply so they can open it, and keep link in fields when you limit them.`
 	if docsURL != "" {
 		text += "\n\ndocs_read returns the documentation: call it without a path for the table of contents and with a path for a page, the same content as " + strings.TrimSuffix(docsURL, "/") + "/<path>. The CLI reference lives under cli/unikraft. Read the page of a feature before the first use of that feature, and when a call fails and its error does not say how to fix it, not only when the user asks about the documentation. The same pages are the resources " + docsURI + " and " + docsURI + "/<path>."
 	}

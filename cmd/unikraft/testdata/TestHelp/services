@@ -23,6 +23,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   persistent
   autoscale
@@ -73,6 +74,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   persistent
   autoscale
@@ -131,6 +133,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   persistent
   autoscale
@@ -193,6 +196,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   persistent
   autoscale
@@ -261,6 +265,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   persistent
   autoscale
@@ -360,6 +365,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   persistent
   autoscale
@@ -462,6 +468,7 @@ Fields:
   metro
   name
   uuid
+  link
   node
   persistent
   autoscale

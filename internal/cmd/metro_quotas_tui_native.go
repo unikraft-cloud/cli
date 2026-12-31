@@ -18,6 +18,7 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"unikraft.com/cli/internal/tui/styles"
+	"unikraft.com/cli/internal/types"
 	"unikraft.com/cloud/sdk/platform"
 	"unikraft.com/x/colors"
 	xio "unikraft.com/x/io"
@@ -52,15 +53,6 @@ type (
 	quotasTickMsg   struct{}
 	quotasStatusMsg struct{}
 )
-
-func computeQuotaBarWidth(termWidth int) int {
-	if termWidth <= 0 {
-		return defaultQuotaBarWidth
-	}
-	const reserved = 42
-	w := termWidth - reserved
-	return max(minQuotaBarWidth, min(w, defaultQuotaBarWidth))
-}
 
 func newQuotasModel(ctx context.Context, metros []string, watchInterval *time.Duration) quotasModel {
 	var tabs []string
@@ -214,7 +206,7 @@ func (m quotasModel) View() tea.View {
 			view.WriteString("  No quota data available.\n")
 		}
 	} else {
-		view.WriteString(renderQuotaView(q, m.userName, computeQuotaBarWidth(m.termWidth)))
+		view.WriteString(renderQuotaView(q, m.userName, types.QuotaBarWidthFor(m.termWidth)))
 	}
 
 	view.WriteString("\n")
@@ -229,7 +221,7 @@ func (m quotasModel) View() tea.View {
 
 	quotaView := view.String()
 
-	viewW := max(computeQuotaBarWidth(m.termWidth), maxLineWidth(quotaView))
+	viewW := max(types.QuotaBarWidthFor(m.termWidth), maxLineWidth(quotaView))
 	viewH := lineCount(quotaView)
 	if m.termWidth > 0 && m.termHgt > 0 && (m.termWidth < viewW || m.termHgt < viewH) {
 		var b strings.Builder

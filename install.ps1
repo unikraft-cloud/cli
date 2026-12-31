@@ -10,19 +10,24 @@
 #   UNIKRAFT_CLI_INSTALL_VERSION   Override version
 #   UNIKRAFT_CLI_INSTALL_BIN_DIR   Override install directory
 
-[CmdletBinding()]
-param(
-    # Release channel (stable or staging). Ignored if -Version is set.
-    [string]$Channel = $(if ($env:UNIKRAFT_CLI_INSTALL_CHANNEL) { $env:UNIKRAFT_CLI_INSTALL_CHANNEL } else { 'stable' }),
-    # A specific version tag to install (e.g., v1.2.3).
-    [string]$Version = $env:UNIKRAFT_CLI_INSTALL_VERSION,
-    # Directory to install unikraft.exe into.
-    [string]$BinDir = $env:UNIKRAFT_CLI_INSTALL_BIN_DIR
-)
+# Give all errors to the caller, so that `powershell -c` exits with 1.
+trap { throw $_ }
 
-# Run in a child scope, so that `irm | iex` keeps the preferences and
-# variables of the script out of the session.
+# Run in a child scope, so that `irm | iex` keeps the parameters,
+# preferences and variables of the script out of the session.
 & {
+    [CmdletBinding()]
+    param(
+        # Release channel (stable or staging). Ignored if -Version is set.
+        [string]$Channel = $(if ($env:UNIKRAFT_CLI_INSTALL_CHANNEL) { $env:UNIKRAFT_CLI_INSTALL_CHANNEL } else { 'stable' }),
+        # A specific version tag to install (e.g., v1.2.3).
+        [string]$Version = $env:UNIKRAFT_CLI_INSTALL_VERSION,
+        # Directory to install unikraft.exe into.
+        [string]$BinDir = $env:UNIKRAFT_CLI_INSTALL_BIN_DIR
+    )
+
+    # The strict mode of the session makes the error checks below fail.
+    Set-StrictMode -Off
     $ErrorActionPreference = 'Stop'
     # Windows PowerShell 5.1 downloads slowly while it draws progress.
     $ProgressPreference = 'SilentlyContinue'
@@ -42,7 +47,11 @@ param(
         [Net.WebRequest]::DefaultWebProxy.Credentials = [Net.CredentialCache]::DefaultCredentials
     }
 
-    $BaseUrl = if ($env:UNIKRAFT_CLI_INSTALL_URL) { $env:UNIKRAFT_CLI_INSTALL_URL } else { 'https://pkg.unikraft.com' }
+    # cmd keeps the space before && in `set VAR=value && powershell ...`.
+    $Channel = $Channel.Trim()
+    $Version = $Version.Trim()
+    $BinDir = $BinDir.Trim()
+    $BaseUrl = if ($env:UNIKRAFT_CLI_INSTALL_URL) { $env:UNIKRAFT_CLI_INSTALL_URL.Trim() } else { 'https://pkg.unikraft.com' }
 
     function Get-TextFile([string]$Url, [string]$Path) {
         Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $Path
@@ -71,7 +80,15 @@ param(
     try {
         if (-not $Version) {
             Write-Host 'Fetching latest version'
-            $Version = Get-TextFile "$BaseUrl/endpoints/cli/content/$Channel.txt" (Join-Path $tmp 'channel.txt')
+            $channelUrl = "$BaseUrl/endpoints/cli/content/$Channel.txt"
+            try {
+                $Version = Get-TextFile $channelUrl (Join-Path $tmp 'channel.txt')
+            } catch {
+                if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) {
+                    throw "Version file not found at $channelUrl (HTTP 404). Check the channel name."
+                }
+                throw
+            }
             if (-not $Version) {
                 throw "The $Channel channel at $BaseUrl has no version."
             }
@@ -123,10 +140,14 @@ param(
 
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         [IO.Compression.ZipFile]::ExtractToDirectory($archive, (Join-Path $tmp 'out'))
+        $new = Join-Path $tmp 'out\unikraft.exe'
+        if (-not (Test-Path -LiteralPath $new -PathType Leaf)) {
+            throw "The archive at $url has no unikraft.exe."
+        }
         New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
 
         # Windows cannot write over a running binary, but it can rename it.
-        # unikraft removes the backup when it starts or upgrades.
+        # The backup of a running binary stays until the next install or upgrade.
         $exe = Join-Path $BinDir 'unikraft.exe'
         $backup = $null
         if (Test-Path -LiteralPath $exe) {
@@ -139,7 +160,7 @@ param(
             Move-Item -Force -LiteralPath $exe -Destination $backup
         }
         try {
-            Copy-Item -Force -LiteralPath (Join-Path $tmp 'out\unikraft.exe') -Destination $exe
+            Copy-Item -Force -LiteralPath $new -Destination $exe
         } catch {
             if ($backup) {
                 Move-Item -Force -LiteralPath $backup -Destination $exe
@@ -158,14 +179,19 @@ param(
     $envKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
     try {
         $userPath = $envKey.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
-        $entries = $userPath -split ';' | ForEach-Object { [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\') }
-        if ($entries -notcontains $BinDir.TrimEnd('\')) {
+        # Keep the value kind, because a REG_SZ PATH does not expand %VAR% entries.
+        $kind = if ($userPath) { $envKey.GetValueKind('Path') } else { [Microsoft.Win32.RegistryValueKind]::ExpandString }
+        $entries = $userPath -split ';'
+        if ($kind -eq [Microsoft.Win32.RegistryValueKind]::ExpandString) {
+            $entries = $entries | ForEach-Object { [Environment]::ExpandEnvironmentVariables($_) }
+        }
+        if (($entries | ForEach-Object { $_.TrimEnd('\') }) -notcontains $BinDir.TrimEnd('\')) {
             $newPath = if ($userPath) { "$($userPath.TrimEnd(';'));$BinDir" } else { $BinDir }
-            $envKey.SetValue('Path', $newPath, [Microsoft.Win32.RegistryValueKind]::ExpandString)
+            $envKey.SetValue('Path', $newPath, $kind)
 
             # .NET sends WM_SETTINGCHANGE when it removes a user variable, so
             # that Explorer gives the new PATH to new terminals.
-            [Environment]::SetEnvironmentVariable('UNIKRAFT_CLI_INSTALL_NOTIFY', $null, 'User')
+            [Environment]::SetEnvironmentVariable('UNIKRAFT_CLI_INSTALL_NOTIFY', [NullString]::Value, 'User')
             Write-Host "Added $BinDir to your user PATH; new terminals pick it up."
         }
     } finally {
@@ -177,4 +203,4 @@ param(
 
     Write-Host ''
     Write-Host 'Run unikraft login to get started.'
-}
+} @args

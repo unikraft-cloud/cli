@@ -40,7 +40,7 @@ func TestMCP(t *testing.T) {
 			"runtime.args":     "tail -f /dev/null",
 			"plugins":          []string{"name=" + sandboxPlugin + ",rom=" + sandboxPluginRom + ",pull-policy=always"},
 			"resources.memory": "512MiB",
-			"resources.vcpus":  1,
+			"resources.vcpus":  "1",
 		}})
 		r.Run(t, []string{"unikraft", "--timeout", "60s", "instance", "wait", "--until", "state==running", name}, integ.WithNoPartition())
 

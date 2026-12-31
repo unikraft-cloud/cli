@@ -30,7 +30,7 @@ func (cmd *InstancesTunnelCmd) Run(ctx context.Context, stdio xstdio.Stdio) erro
 		return fmt.Errorf("could not create tunnel: %w", err)
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}

@@ -118,12 +118,12 @@ func (i InstanceTemplate) Fields(ctx context.Context) ([]model.Field, error) {
 	if err != nil {
 		return nil, err
 	}
-	linkToConsole(ctx, result, i.Profile, "instances", "templates", string(i.Metro), i.Name)
+	result = linkToConsole(ctx, result, i.Profile, "instances", "templates", string(i.Metro), i.Name)
 	return result, nil
 }
 
 func (InstanceTemplate) List(ctx context.Context) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +155,7 @@ func (InstanceTemplate) List(ctx context.Context) ([]model.Model, error) {
 }
 
 func (InstanceTemplate) Get(ctx context.Context, keys []string) ([]model.Model, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -225,7 +225,7 @@ func (InstanceTemplate) load(ref *group.Ref, instance platform.Instance, metro *
 func (InstanceTemplate) Delete(ctx context.Context, keys []string) error {
 	parsedKeys := multimetro.ParseKeys(keys)
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -262,7 +262,7 @@ func (InstanceTemplate) Edit(ctx context.Context, key string, fields []model.Fie
 		return err
 	}
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return err
 	}
@@ -363,7 +363,7 @@ func (InstanceTemplate) Create(ctx context.Context, fields []model.Field) ([]mod
 	ref := inst.key.Ref()
 	refStr := cmp.Or(ref.Name, ref.UUID)
 
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}

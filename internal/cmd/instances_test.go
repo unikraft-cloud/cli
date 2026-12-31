@@ -7,6 +7,9 @@ package cmd_test
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -17,6 +20,7 @@ import (
 	"unikraft.com/cli/internal/cmd"
 	"unikraft.com/cli/internal/mirror"
 	"unikraft.com/cli/internal/types"
+	"unikraft.com/cli/pkg/config"
 	"unikraft.com/cli/pkg/model"
 	"unikraft.com/cli/pkg/model/patch"
 )
@@ -386,6 +390,170 @@ func TestInstanceCreateRejectsNetworks(t *testing.T) {
 
 			_, err = cmd.Instance{}.Create(t.Context(), patched)
 			require.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+}
+
+func TestInstanceMemoryUnmarshalText(t *testing.T) {
+	tests := []struct {
+		name    string
+		in      string
+		want    cmd.InstanceMemory
+		wantErr string
+	}{
+		{name: "size", in: "512MiB", want: cmd.InstanceMemory{Current: 512}},
+		{name: "min and max", in: "256MiB-1GiB", want: cmd.InstanceMemory{Min: 256, Max: 1024}},
+		{name: "min, size and max", in: "256MiB-512MiB-1GiB", want: cmd.InstanceMemory{Current: 512, Min: 256, Max: 1024}},
+		{name: "min only", in: "256MiB-", want: cmd.InstanceMemory{Min: 256}},
+		{name: "max only", in: "-1GiB", want: cmd.InstanceMemory{Max: 1024}},
+		{name: "no bounds", in: "-", wantErr: "expected VALUE, MIN-MAX or MIN-VALUE-MAX"},
+		{name: "too many parts", in: "1-2-3-4", wantErr: "expected VALUE, MIN-MAX or MIN-VALUE-MAX"},
+		{name: "empty size in the middle", in: "256MiB--1GiB", wantErr: "invalid size"},
+		{name: "zero in a range", in: "0MiB-1GiB", wantErr: "a range cannot contain 0"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got cmd.InstanceMemory
+			err := got.UnmarshalText([]byte(tt.in))
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestInstanceVCPUsUnmarshalText(t *testing.T) {
+	var got cmd.InstanceVCPUs
+	require.NoError(t, got.UnmarshalText([]byte("1-2-4")))
+	assert.Equal(t, cmd.InstanceVCPUs{Current: 2, Min: 1, Max: 4}, got)
+
+	require.ErrorContains(t, got.UnmarshalText([]byte("1-x")), "invalid syntax")
+}
+
+func TestInstanceCreateSendsMemoryAndVCPUs(t *testing.T) {
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		data, _ := io.ReadAll(r.Body)
+		body = string(data)
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer srv.Close()
+
+	ctx := config.WithConfig(t.Context(), &config.Config{
+		DefaultProfile: "default",
+		Profiles: map[string]config.Profile{
+			"default": {
+				Type:   config.ProfileTypeCloud,
+				Name:   "default",
+				Token:  "token",
+				Metros: []config.Metro{{Name: "fra", Endpoint: srv.URL}},
+			},
+		},
+	})
+	request := func(memory, vcpus string) string {
+		fields, err := cmd.Instance{}.Fields(ctx)
+		require.NoError(t, err)
+		patched, err := patch.PatchedFields(ctx, fields, patch.PatchSpec{
+			Create: true,
+			Set: map[string][]string{
+				"image":            {"nginx:latest"},
+				"resources.memory": {memory},
+				"resources.vcpus":  {vcpus},
+			},
+		})
+		require.NoError(t, err)
+
+		_, err = cmd.Instance{}.Create(ctx, patched)
+		require.Error(t, err)
+		return body
+	}
+
+	assert.JSONEq(t, `{"image":"unikraft.io/official/nginx:latest","memory_mb":512,"vcpus":2}`, request("512MiB", "2"))
+	assert.JSONEq(t, `{"image":"unikraft.io/official/nginx:latest","min_memory_mb":256,"max_memory_mb":1024,"min_vcpus":1,"vcpus":2,"max_vcpus":4}`, request("256MiB-1GiB", "1-2-4"))
+	assert.JSONEq(t, `{"image":"unikraft.io/official/nginx:latest","min_memory_mb":256,"max_vcpus":4}`, request("256MiB-", "-4"))
+	assert.JSONEq(t, `{"image":"unikraft.io/official/nginx:latest","memory_mb":0,"vcpus":0}`, request("0MiB", "0"))
+}
+
+func TestInstanceCreateRejectsBoundsGivenTwice(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		spec    map[string][]string
+		wantErr string
+	}{
+		{
+			name: "min memory",
+			spec: map[string][]string{
+				"image":                {"nginx:latest"},
+				"resources.memory":     {"256MiB-1GiB"},
+				"resources.memory.min": {"128MiB"},
+			},
+			wantErr: "--min-memory cannot be used with a minimum in --memory",
+		},
+		{
+			name: "max vcpus",
+			spec: map[string][]string{
+				"image":               {"nginx:latest"},
+				"resources.vcpus":     {"-4"},
+				"resources.vcpus.max": {"2"},
+			},
+			wantErr: "--max-vcpus cannot be used with a maximum in --vcpus",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			fields, err := cmd.Instance{}.Fields(t.Context())
+			require.NoError(t, err)
+
+			patched, err := patch.PatchedFields(t.Context(), fields, patch.PatchSpec{
+				Create: true,
+				Set:    tt.spec,
+			})
+			require.NoError(t, err)
+
+			_, err = cmd.Instance{}.Create(t.Context(), patched)
+			require.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+}
+
+func TestInstanceEditRejectsRanges(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		spec    map[string][]string
+		wantErr string
+	}{
+		{
+			name:    "memory",
+			spec:    map[string][]string{"resources.memory": {"256MiB-1GiB"}},
+			wantErr: "the memory range is set on create and cannot change",
+		},
+		{
+			name:    "vcpus",
+			spec:    map[string][]string{"resources.vcpus": {"1-2-4"}},
+			wantErr: "the vCPU range is set on create and cannot change",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			fields, err := cmd.Instance{}.Fields(t.Context())
+			require.NoError(t, err)
+			patched, err := patch.PatchedFields(t.Context(), fields, patch.PatchSpec{Set: tt.spec})
+			require.NoError(t, err)
+
+			require.ErrorContains(t, cmd.Instance{}.Edit(t.Context(), "x", patched), tt.wantErr)
 		})
 	}
 }

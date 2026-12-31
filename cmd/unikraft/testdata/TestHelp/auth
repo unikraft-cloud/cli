@@ -252,6 +252,7 @@ Resources:
 
 Fields:
   name
+  link
   location
   endpoint
   insecure
@@ -309,6 +310,7 @@ Examples:
 
 Fields:
   name
+  link
   location
   endpoint
   insecure
@@ -380,6 +382,7 @@ Examples:
 
 Fields:
   name
+  link
   location
   endpoint
   insecure

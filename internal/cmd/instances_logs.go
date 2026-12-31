@@ -45,7 +45,7 @@ type followedInstance struct {
 }
 
 func newInstanceLogs(ctx context.Context, keys multimetro.Keys, tail *int, follow, prefix bool) (*instanceLogs, error) {
-	g, err := multimetro.NewClient(ctx)
+	g, err := multimetro.G(ctx)
 	if err != nil {
 		return nil, err
 	}
