@@ -131,6 +131,8 @@ func TestAPICmd_ResolveBody_NoSources(t *testing.T) {
 }
 
 func TestAPICmd_ResolveBody_OneItemPerArgument(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		args []string
 		want string
@@ -144,6 +146,8 @@ func TestAPICmd_ResolveBody_OneItemPerArgument(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.args[0], func(t *testing.T) {
+			t.Parallel()
+
 			c := &APICmd{Args: tt.args}
 			body, err := c.resolveBody(context.Background(), testStdio())
 			require.NoError(t, err)
@@ -153,6 +157,8 @@ func TestAPICmd_ResolveBody_OneItemPerArgument(t *testing.T) {
 }
 
 func TestAPICmd_ResolveBody_AtFileIsTheRawBody(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "body.txt")
 	require.NoError(t, os.WriteFile(path, []byte("a=1 b=2"), 0o644))
 
@@ -163,6 +169,8 @@ func TestAPICmd_ResolveBody_AtFileIsTheRawBody(t *testing.T) {
 }
 
 func TestAPICmd_ResolveBody_AtFileThatIsNotAnObjectRejectsItems(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "body.json")
 	require.NoError(t, os.WriteFile(path, []byte(`[1,2]`), 0o644))
 
@@ -172,6 +180,8 @@ func TestAPICmd_ResolveBody_AtFileThatIsNotAnObjectRejectsItems(t *testing.T) {
 }
 
 func TestAPICmd_ResolveBody_OnlyOneBody(t *testing.T) {
+	t.Parallel()
+
 	stdio := testStdio()
 	stdio.Stdin = strings.NewReader(`{}`)
 
@@ -181,6 +191,8 @@ func TestAPICmd_ResolveBody_OnlyOneBody(t *testing.T) {
 }
 
 func TestAPICmd_ResolveBody_ItemFromFile(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	text := filepath.Join(dir, "text.txt")
 	obj := filepath.Join(dir, "obj.json")
@@ -191,4 +203,99 @@ func TestAPICmd_ResolveBody_ItemFromFile(t *testing.T) {
 	body, err := c.resolveBody(context.Background(), testStdio())
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"text":"hello -1\nworld","obj":{"a":1},"at":"@home"}`, string(body))
+}
+
+func TestAPICmd_ResolveBody_LaterArgumentWins(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		args []string
+		want string
+	}{
+		{[]string{"@-", "name=item"}, `{"name":"item","size_mb":256}`},
+		{[]string{"name=item", "@-"}, `{"name":"stdin","size_mb":256}`},
+		{[]string{"size_mb:=1", "@-", "name=item"}, `{"name":"item","size_mb":256}`},
+	}
+	for _, tt := range tests {
+		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
+			t.Parallel()
+
+			stdio := testStdio()
+			stdio.Stdin = strings.NewReader(`{"name":"stdin","size_mb":256}`)
+
+			c := &APICmd{Args: tt.args}
+			body, err := c.resolveBody(t.Context(), stdio)
+			require.NoError(t, err)
+			assert.JSONEq(t, tt.want, string(body))
+		})
+	}
+}
+
+func TestAPICmd_ResolveBody_IgnoresBlanks(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		stdin string
+		args  []string
+		want  string
+	}{
+		{"empty stdin", "", []string{"@-"}, ""},
+		{"blank stdin", "\n", []string{"@-"}, ""},
+		{"empty stdin with an item", "", []string{"@-", "name=item"}, `{"name":"item"}`},
+		{"an empty argument", "", []string{"name=item", ""}, `{"name":"item"}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			stdio := testStdio()
+			stdio.Stdin = strings.NewReader(tt.stdin)
+
+			c := &APICmd{Args: tt.args}
+			body, err := c.resolveBody(t.Context(), stdio)
+			require.NoError(t, err)
+			if tt.want == "" {
+				assert.Nil(t, body)
+				return
+			}
+			assert.JSONEq(t, tt.want, string(body))
+		})
+	}
+}
+
+func TestAPICmd_ResolveBody_BodyThatCannotTakeItems(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		stdin   string
+		wantErr string
+	}{
+		{`null`, "@-: only a JSON object body can be combined with items"},
+		{`{"a":1,}`, "with items: invalid character '}'"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.stdin, func(t *testing.T) {
+			t.Parallel()
+
+			stdio := testStdio()
+			stdio.Stdin = strings.NewReader(tt.stdin)
+
+			c := &APICmd{Args: []string{"@-", "name=item"}}
+			_, err := c.resolveBody(t.Context(), stdio)
+			require.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+}
+
+func TestAPICmd_ResolveBody_KeepsLargeIntegers(t *testing.T) {
+	t.Parallel()
+
+	stdio := testStdio()
+	stdio.Stdin = strings.NewReader(`{"id":9007199254740993}`)
+
+	c := &APICmd{Args: []string{"@-", "ref:=9007199254740995"}}
+	body, err := c.resolveBody(t.Context(), stdio)
+	require.NoError(t, err)
+	assert.Equal(t, `{"id":9007199254740993,"ref":9007199254740995}`, string(body))
 }

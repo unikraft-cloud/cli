@@ -188,7 +188,7 @@ func TestFromNestedJSON_EmptyItems(t *testing.T) {
 func TestFromNestedJSON_NoEqualSign(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"foobar"})
-	require.EqualError(t, err, "invalid item: foobar")
+	require.EqualError(t, err, "no = or := after the key")
 }
 
 func TestFromNestedJSON_InvalidRawJSON(t *testing.T) {
@@ -200,7 +200,7 @@ func TestFromNestedJSON_InvalidRawJSON(t *testing.T) {
 func TestFromNestedJSON_UnclosedBracket(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"foo[baz][quux=FAIL"})
-	require.EqualError(t, err, `invalid path in "foo[baz][quux=FAIL": unclosed bracket`)
+	require.EqualError(t, err, "unclosed bracket in the key")
 }
 
 func TestFromNestedJSON_TypeSafetyArrayObjectConflict(t *testing.T) {
@@ -842,14 +842,10 @@ func TestFromNestedJSON_JSONArrayInMiddleReplacedByPath(t *testing.T) {
 	assert.InDelta(t, float64(5), n.Value[2], 0.01)
 }
 
-// --- Regression: array-root vs. shallow key/raw conflicts ---
+// --- Array-root vs. shallow key/raw conflicts ---
 //
-// buildJSON used to strip every item's leading path segment whenever
-// ANY item in the batch triggered array-root mode, instead of only stripping
-// items that themselves started with a bracket. A plain "key=value" mixed
-// into an array-rooted body would fall through the "empty path" branch and
-// silently replace the whole root with its own scalar (or, depending on
-// item order, produce a misleading "unexpected container type" error).
+// Only items that start with a bracket lose their leading path segment. A
+// plain "key=value" keeps its key, so an array root rejects it.
 
 func TestFromNestedJSON_ArrayRootRejectsShallowKeyAssignment(t *testing.T) {
 	var n Jason[any]
@@ -1281,7 +1277,7 @@ func TestFromNestedJSON_EmptyRawValueErrorsCleanly(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"foo:="})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), `invalid raw JSON value ""`)
+	assert.Contains(t, err.Error(), `invalid raw JSON value for "foo"`)
 }
 
 func TestFromNestedJSON_EmptyLiteralValueSucceeds(t *testing.T) {
@@ -1297,19 +1293,19 @@ func TestFromNestedJSON_EmptyLiteralValueSucceeds(t *testing.T) {
 func TestFromNestedJSON_MinimalUnclosedBracketAtEOF(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"foo["})
-	require.EqualError(t, err, `invalid path in "foo[": unclosed bracket`)
+	require.EqualError(t, err, "unclosed bracket in the key")
 }
 
 func TestFromNestedJSON_LoneOpenBracket(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"["})
-	require.EqualError(t, err, `invalid path in "[": unclosed bracket`)
+	require.EqualError(t, err, "unclosed bracket in the key")
 }
 
 func TestFromNestedJSON_LoneCloseBracket(t *testing.T) {
 	var n Jason[map[string]any]
 	err := unmarshalItems(&n, []string{"]"})
-	require.EqualError(t, err, "invalid item: ]")
+	require.EqualError(t, err, "no = or := after the key")
 }
 
 // --- Unmarshal: empty/whitespace input against non-object target types ---
@@ -1416,6 +1412,8 @@ func Example_debugTree() {
 }
 
 func TestUnmarshalArgs(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	text := filepath.Join(dir, "text.txt")
 	obj := filepath.Join(dir, "obj.json")
@@ -1435,6 +1433,8 @@ func TestUnmarshalArgs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			var got Jason[any]
 			require.NoError(t, UnmarshalArgs(tt.args, &got))
 			data, err := Marshal(got)
@@ -1444,7 +1444,99 @@ func TestUnmarshalArgs(t *testing.T) {
 	}
 
 	t.Run("a missing file", func(t *testing.T) {
+		t.Parallel()
+
 		var got Jason[any]
 		require.ErrorContains(t, UnmarshalArgs([]string{"a=@" + filepath.Join(dir, "nope")}, &got), "reading @")
+	})
+}
+
+func TestUnmarshalArgs_ErrorsHideContent(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "app.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"password":"hunter2",}`), 0o600))
+
+	tests := []struct {
+		name    string
+		args    []string
+		wantErr string
+	}{
+		{"a broken JSON file", []string{"config:=@" + path}, "reading @" + path + ": invalid JSON"},
+		{"an object in an array", []string{`{"password":"hunter2"}`, "[]=x"}, "array-rooted body"},
+		{"a broken JSON value", []string{`env[PW]:={"password":"hunter2",}`}, `invalid raw JSON value for "env[PW]"`},
+		{"a broken JSON object", []string{`{"password":"hunter2",}`}, "item 1: invalid JSON object"},
+		{"a value without a key", []string{"password=my", "hunter2"}, "item 2: no = or := after the key"},
+		{"an unclosed bracket", []string{"env[PW=hunter2"}, "item 1: unclosed bracket in the key"},
+		{"a value that is not a file", []string{"env[PW]=@hunter2"}, `reading @file of "env[PW]"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var got Jason[any]
+			err := UnmarshalArgs(tt.args, &got)
+			require.ErrorContains(t, err, tt.wantErr)
+			assert.NotContains(t, err.Error(), "hunter2")
+		})
+	}
+}
+
+func TestUnmarshalArgs_RejectsUnusableFiles(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	der := filepath.Join(dir, "cert.der")
+	latin1 := filepath.Join(dir, "latin1.json")
+	require.NoError(t, os.WriteFile(der, []byte("\x30\x82\x01\xff\xfe"), 0o600))
+	require.NoError(t, os.WriteFile(latin1, []byte("{\"name\":\"caf\xe9\"}"), 0o600))
+
+	tests := []struct {
+		arg     string
+		wantErr string
+	}{
+		{"cert=@" + der, "not valid UTF-8"},
+		{"obj:=@" + latin1, "not valid UTF-8"},
+		{"text=@-", "cannot come from stdin"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.arg, func(t *testing.T) {
+			t.Parallel()
+
+			var got Jason[any]
+			require.ErrorContains(t, UnmarshalArgs([]string{tt.arg}, &got), tt.wantErr)
+		})
+	}
+}
+
+func TestUnmarshal_DoesNotReadFiles(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "secret.txt")
+	require.NoError(t, os.WriteFile(path, []byte("hunter2"), 0o600))
+
+	var got Jason[map[string]string]
+	require.NoError(t, Unmarshal([]byte("a=@"+path), &got))
+	assert.Equal(t, map[string]string{"a": "@" + path}, got.Value)
+}
+
+func TestUnmarshalArgs_LeadingBrace(t *testing.T) {
+	t.Parallel()
+
+	for _, arg := range []string{`{"a":1} b=2`, `{existing:a=b}`, `{"a":"b=c",}`} {
+		t.Run(arg, func(t *testing.T) {
+			t.Parallel()
+
+			var got Jason[any]
+			require.ErrorContains(t, UnmarshalArgs([]string{arg}, &got), "invalid JSON object")
+		})
+	}
+
+	t.Run("an escaped brace starts a key", func(t *testing.T) {
+		t.Parallel()
+
+		var got Jason[map[string]string]
+		require.NoError(t, UnmarshalArgs([]string{`\{a=b`}, &got))
+		assert.Equal(t, map[string]string{"{a": "b"}, got.Value)
 	})
 }

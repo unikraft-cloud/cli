@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"slices"
@@ -22,6 +23,8 @@ const maxArrayIndex = 10_000
 
 // parsedItem stores one parsed nested-item entry.
 type parsedItem struct {
+	// key holds the path as typed, for errors that must not show the value.
+	key string
 	// path holds the bracketed segments.
 	path []string
 	// value holds the right-hand side.
@@ -48,8 +51,14 @@ func buildJSON(parsed []parsedItem) ([]byte, error) {
 	for _, p := range parsed {
 		var val any
 		if p.isRaw {
-			if err := json.Unmarshal([]byte(p.value), &val); err != nil {
-				return nil, fmt.Errorf("invalid raw JSON value %q: %w", p.value, err)
+			if err := json.Unmarshal([]byte(p.value), new(json.RawMessage)); err != nil {
+				return nil, fmt.Errorf("invalid raw JSON value for %q: %w", p.key, err)
+			}
+			// float64 rounds integers above 2^53, json.Number does not.
+			dec := json.NewDecoder(strings.NewReader(p.value))
+			dec.UseNumber()
+			if err := dec.Decode(&val); err != nil {
+				return nil, err
 			}
 		} else {
 			val = p.value
@@ -63,7 +72,7 @@ func buildJSON(parsed []parsedItem) ([]byte, error) {
 		if len(path) == 0 {
 			if m, ok := val.(map[string]any); ok {
 				if hasArrayRoot {
-					return nil, fmt.Errorf("cannot merge a JSON object literal into an array-rooted body: %q", p.value)
+					return nil, errors.New("cannot merge a JSON object into an array-rooted body")
 				}
 				rootMap, ok := root.(map[string]any)
 				if !ok {
@@ -258,7 +267,7 @@ func parsePathSegments(item string) ([]string, int, error) {
 		seg, n = scanSegment(item[pos:])
 		pos += n
 		if pos >= len(item) || item[pos] != ']' {
-			return nil, 0, fmt.Errorf("invalid path in %q: unclosed bracket", item)
+			return nil, 0, errors.New("unclosed bracket in the key")
 		}
 		pos++
 		segments = append(segments, seg)
@@ -275,7 +284,7 @@ func parseAssignmentOp(item string, pos int) (isRaw bool, valuePos int, err erro
 	case pos < len(item) && item[pos] == '=':
 		return false, pos + 1, nil
 	default:
-		return false, 0, fmt.Errorf("invalid item: %s", item)
+		return false, 0, errors.New("no = or := after the key")
 	}
 }
 
@@ -316,7 +325,7 @@ func parseItem(item string) (parsedItem, error) {
 		return parsedItem{}, err
 	}
 
-	return parsedItem{path: segments, value: item[valuePos:], isRaw: isRaw}, nil
+	return parsedItem{key: item[:pos], path: segments, value: item[valuePos:], isRaw: isRaw}, nil
 }
 
 // readValueFile replaces the value of key=@file and key:=@file with the
@@ -326,10 +335,25 @@ func readValueFile(p parsedItem) (parsedItem, error) {
 	case p.path == nil:
 	case strings.HasPrefix(p.value, `\@`):
 		p.value = p.value[1:]
+	case p.value == "@-":
+		return p, errors.New("reading @-: a single value cannot come from stdin")
 	case strings.HasPrefix(p.value, "@"):
 		data, err := os.ReadFile(p.value[1:])
 		if err != nil {
-			return p, fmt.Errorf("reading %s: %w", p.value, err)
+			// The value may be a secret that starts with @, so drop the path.
+			if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
+				err = pathErr.Err
+			}
+			return p, fmt.Errorf("reading @file of %q: %w", p.key, err)
+		}
+		if !utf8.Valid(data) {
+			return p, fmt.Errorf("reading %s: not valid UTF-8", p.value)
+		}
+		if p.isRaw {
+			// Checked here so that the error names the file, not its content.
+			if err := json.Unmarshal(data, new(json.RawMessage)); err != nil {
+				return p, fmt.Errorf("reading %s: invalid JSON: %w", p.value, err)
+			}
 		}
 		p.value = string(data)
 	}

@@ -9,11 +9,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 
 	jujuerrors "github.com/juju/errors"
@@ -189,12 +191,13 @@ func (c *APICmd) Run(ctx context.Context, stdio xstdio.Stdio) error {
 }
 
 // resolveBody builds the request body. Each argument is one item, while -d,
-// @file and @- are the whole body, which items can only extend when it is a
-// JSON object.
+// @file and @- are the whole body, which can only be combined with items when
+// it is a JSON object. Later arguments overwrite earlier ones.
 func (c *APICmd) resolveBody(ctx context.Context, stdio xstdio.Stdio) ([]byte, error) {
 	var (
 		body     []byte
 		bodyFrom string
+		bodyPos  int
 		items    []string
 	)
 
@@ -208,33 +211,43 @@ func (c *APICmd) resolveBody(ctx context.Context, stdio xstdio.Stdio) ([]byte, e
 	}
 
 	for _, arg := range c.Args {
+		if strings.TrimSpace(arg) == "" {
+			continue
+		}
 		if !strings.HasPrefix(arg, "@") {
 			items = append(items, arg)
 			continue
 		}
-		if body != nil {
+		if bodyFrom != "" {
 			return nil, fmt.Errorf("%s: the body is already given by %s", arg, bodyFrom)
 		}
 		raw, err := readBodySource(arg, stdio)
 		if err != nil {
 			return nil, err
 		}
-		body, bodyFrom = raw, arg
+		body, bodyFrom, bodyPos = raw, arg, len(items)
 	}
 
+	if len(bytes.TrimSpace(body)) == 0 {
+		body = nil
+	}
 	if len(items) == 0 {
 		return body, nil
 	}
 
 	if body != nil {
 		var obj map[string]any
-		if json.Unmarshal(body, &obj) != nil {
+		err := json.Unmarshal(body, &obj)
+		if syntaxErr, ok := errors.AsType[*json.SyntaxError](err); ok {
+			return nil, fmt.Errorf("%s: only a JSON object body can be combined with items: %w", bodyFrom, syntaxErr)
+		}
+		if err != nil || obj == nil {
 			return nil, fmt.Errorf("%s: only a JSON object body can be combined with items", bodyFrom)
 		}
-		items = append([]string{string(body)}, items...)
+		items = slices.Insert(items, bodyPos, string(body))
 	}
 
-	var data jason.Jason[any]
+	var data jason.Jason[json.RawMessage]
 	if err := jason.UnmarshalArgs(items, &data); err != nil {
 		return nil, err
 	}
@@ -284,7 +297,7 @@ one of:
 
 Each argument is exactly one item, even if it contains spaces. The body from
 @file or @- is sent as it is, and can only be combined with other arguments if
-it is a JSON object, which they then extend.
+it is a JSON object, which merges with them like an inline one.
 
 NESTED JSON SYNTAX
 
@@ -347,7 +360,8 @@ Use the := operator (instead of =) to pass a raw JSON value:
 
 ESCAPING
 
-Special characters in key names can be escaped with a backslash:
+Special characters in key names can be escaped with a backslash. Quote the
+argument, or the shell removes the backslash:
 
   key\[sub\]=value    Literal bracket in key name.
   key\=value=test     Literal equals sign in key name.
@@ -355,6 +369,9 @@ Special characters in key names can be escaped with a backslash:
   key[\1]=value       Force a numeric segment to be treated as a string map
                       key instead of an array index.
   key=\@value         Literal @ at the start of a value.
+
+A value that starts with @ reads a file. In scripts, pass values you do not
+control as JSON strings with := instead.
 
 MULTIPLE ARGUMENTS
 
@@ -466,7 +483,7 @@ func (APICmd) Examples() []kingkong.Example {
 		{
 			Description: "Force a numeric segment as a string map key with backslash escaping",
 			Commands: []string{
-				`unikraft api /v1/config object[\1]=stringified object[\100]=same`,
+				`unikraft api /v1/config 'object[\1]=stringified' 'object[\100]=same'`,
 			},
 		},
 		{

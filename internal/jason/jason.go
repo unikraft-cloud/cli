@@ -19,6 +19,8 @@ package jason
 
 import (
 	"encoding/json"
+	"fmt"
+	"strings"
 )
 
 // Jason holds a value of type T and can populate it from either standard JSON
@@ -28,7 +30,7 @@ type Jason[T any] struct {
 }
 
 // Unmarshal decodes JSON first and falls back to nested-item input when the
-// payload is not valid JSON.
+// payload is not valid JSON. Unlike UnmarshalArgs, it never reads files.
 func Unmarshal[T any](data []byte, v *Jason[T]) error {
 	if err := json.Unmarshal(data, &v.Value); err == nil {
 		return nil
@@ -37,29 +39,46 @@ func Unmarshal[T any](data []byte, v *Jason[T]) error {
 	if err != nil {
 		return err
 	}
-	return UnmarshalArgs(items, v)
+	parsed := make([]parsedItem, 0, len(items))
+	for _, item := range items {
+		p, err := parseItem(item)
+		if err != nil {
+			return err
+		}
+		parsed = append(parsed, p)
+	}
+	return unmarshalParsed(parsed, v)
 }
 
 // UnmarshalArgs decodes command-line arguments into v. Each argument is
 // exactly one item, and key=@file or key:=@file reads its value from a file.
 func UnmarshalArgs[T any](args []string, v *Jason[T]) error {
-	if len(args) == 0 {
-		// Best-effort: T may not be object-shaped (e.g. a slice or scalar),
-		// in which case this fails without touching v.Value, leaving it at
-		// its zero value.
-		_ = json.Unmarshal([]byte("{}"), &v.Value)
-		return nil
-	}
 	parsed := make([]parsedItem, 0, len(args))
-	for _, arg := range args {
+	for i, arg := range args {
+		if s := strings.TrimSpace(arg); strings.HasPrefix(s, "{") {
+			if err := json.Unmarshal([]byte(s), new(json.RawMessage)); err != nil {
+				return fmt.Errorf("item %d: invalid JSON object: %w", i+1, err)
+			}
+		}
 		p, err := parseItem(arg)
 		if err != nil {
-			return err
+			return fmt.Errorf("item %d: %w", i+1, err)
 		}
 		if p, err = readValueFile(p); err != nil {
 			return err
 		}
 		parsed = append(parsed, p)
+	}
+	return unmarshalParsed(parsed, v)
+}
+
+func unmarshalParsed[T any](parsed []parsedItem, v *Jason[T]) error {
+	if len(parsed) == 0 {
+		// Best-effort: T may not be object-shaped (e.g. a slice or scalar),
+		// in which case this fails without touching v.Value, leaving it at
+		// its zero value.
+		_ = json.Unmarshal([]byte("{}"), &v.Value)
+		return nil
 	}
 	data, err := buildJSON(parsed)
 	if err != nil {
