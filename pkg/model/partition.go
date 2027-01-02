@@ -351,7 +351,9 @@ func (r partitionedEditableModel) Edit(ctx context.Context, key string, fields [
 	// re-fetch, since we may have found new strongly linked dependencies (e.g.
 	// by creating a certificate)
 	resources, err := r.EditableModel.Get(ctx, []string{key})
-	if err != nil {
+	if _, ok := errors.AsType[ErrNotFound](err); ok {
+		return nil
+	} else if err != nil {
 		return err
 	}
 	for _, res := range resources {
