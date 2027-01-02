@@ -367,4 +367,63 @@ cmd: ["sh", "-c", "cat /greeting"]
 
 		r.Run(t, []string{"unikraft", "instance", "delete", "test-" + instName})
 	})
+
+	for _, tc := range []struct {
+		name       string
+		dockerfile string
+		context    func(string) string
+		want       string
+	}{
+		{
+			name: "local",
+			dockerfile: `FROM busybox:latest
+COPY --from=assets /hello.txt /hello.txt
+CMD ["sh", "-c", "cat /hello.txt"]
+`,
+			context: func(dir string) string { return "assets=" + dir },
+			want:    "NAMED_CONTEXT_LOCAL_OK",
+		},
+		{
+			name: "image",
+			dockerfile: `FROM busybox:latest
+COPY --from=assets /bin/busybox /copied-busybox
+CMD ["sh", "-c", "test -x /copied-busybox && echo NAMED_CONTEXT_IMAGE_OK"]
+`,
+			context: func(string) string { return "assets=docker-image://busybox:latest" },
+			want:    "NAMED_CONTEXT_IMAGE_OK",
+		},
+		{
+			name: "git",
+			dockerfile: `FROM busybox:latest
+COPY --from=assets /build/go.mod /source.mod
+CMD ["sh", "-c", "grep -q 'module unikraft.com/x/build' /source.mod && echo NAMED_CONTEXT_GIT_OK"]
+`,
+			context: func(string) string {
+				return "assets=https://github.com/unikraft-cloud/x.git#62da9bee931684325b0574b4e53fd56569c4d71d"
+			},
+			want: "NAMED_CONTEXT_GIT_OK",
+		},
+	} {
+		t.Run("named-context-"+tc.name, func(t *testing.T) {
+			r := runner(t, true, []string{staging, stable})
+			image := r.Profile.Organization + "/named-context-e2e:" + uniq()
+			instName := "test-" + uniq()
+			dir := t.TempDir()
+			contextDir := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(contextDir, "hello.txt"), []byte("NAMED_CONTEXT_LOCAL_OK\n"), 0o644))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "Dockerfile"), []byte(tc.dockerfile), 0o644))
+
+			r.Run(t, []string{
+				"unikraft", "build", ".", "--builder", "local", "--arch", "x86_64",
+				"--build-context", tc.context(contextDir), "--output", image,
+			}, integ.WithWorkDir(dir))
+			t.Cleanup(func() { r.Run(t, []string{"unikraft", "image", "delete", image}) })
+
+			r.Run(t, []string{"unikraft", "run", "--name", instName, "--metro", r.MetroName, "--output", "quiet", "--image", image})
+			t.Cleanup(func() { r.Run(t, []string{"unikraft", "instance", "delete", instName}) })
+			r.Run(t, []string{"unikraft", "--timeout", "10s", "instance", "wait", "--until", "state==stopped", instName})
+			out := r.Run(t, []string{"unikraft", "instance", "logs", instName})
+			require.Contains(t, out, tc.want)
+		})
+	}
 }

@@ -104,6 +104,21 @@ func (c *ImageBuildCmd) Run(ctx context.Context, cfg *config.Config, partition *
 		return err
 	}
 
+	contexts, err := buildflags.ParseContextNames(c.BuildContext)
+	if err != nil {
+		return err
+	}
+	if len(contexts) > 0 && buildOpts.Contexts == nil {
+		buildOpts.Contexts = make(map[string]build.Source, len(contexts))
+	}
+	for name, source := range contexts {
+		resolved, err := build.ResolveContextSource(source)
+		if err != nil {
+			return fmt.Errorf("resolving build context %q: %w", name, err)
+		}
+		buildOpts.Contexts[name] = resolved
+	}
+
 	arches := make([]string, 0, len(c.Arch))
 	for _, a := range c.Arch {
 		arch, err := imagespec.NormalizeArch(a)

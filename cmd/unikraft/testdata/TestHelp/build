@@ -40,6 +40,8 @@ Flags:
           [examples: x86_64, arm64]
       --build-arg
           Set build-time variables.
+      --build-context
+          Set named build contexts (name=path|url, local builder only).
       --no-cache
           Do not use cache when building the image.
       --secret

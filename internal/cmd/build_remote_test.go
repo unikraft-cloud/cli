@@ -40,6 +40,14 @@ func TestRunRemoteBuildURL(t *testing.T) {
 	require.ErrorContains(t, run(), "the build service http://env.invalid must be https")
 }
 
+func TestRemoteBuildRejectsNamedContexts(t *testing.T) {
+	cmd := ImageBuildCmd{Builder: "default", BuildContext: []string{"base=./base"}}
+	// Reject before consulting a profile or contacting the build service.
+	require.ErrorContains(t, cmd.Run(t.Context(), nil, nil), "--build-context is only supported by the local builder")
+	_, _, err := cmd.remoteRequest(nil, nil)
+	require.ErrorContains(t, err, "--build-context is only supported by the local builder")
+}
+
 func TestRemoteRequest(t *testing.T) {
 	t.Parallel()
 
