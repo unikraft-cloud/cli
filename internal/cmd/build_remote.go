@@ -43,6 +43,9 @@ const remoteContext = "context"
 
 // runRemote builds on the build service, which pushes the image.
 func (c *ImageBuildCmd) runRemote(ctx context.Context, cfg *config.Config, partition *model.Partition) error {
+	if err := c.checkRemoteBuildContext(); err != nil {
+		return err
+	}
 	profile, err := cfg.CurrentProfile()
 	if err != nil {
 		return err
@@ -152,8 +155,19 @@ func cancelRemote(ctx context.Context, client *buildapi.Client, id string) {
 	log.G(ctx).Info().Str("id", id).Msg("cancelled build")
 }
 
+// checkRemoteBuildContext rejects unsupported contexts before using the build service.
+func (c *ImageBuildCmd) checkRemoteBuildContext() error {
+	if len(c.BuildContext) > 0 {
+		return errors.New("--build-context is only supported by the local builder (--builder local)")
+	}
+	return nil
+}
+
 // remoteRequest returns the request for a remote build of c, and the directory its session serves.
 func (c *ImageBuildCmd) remoteRequest(secrets []*buildflags.Secret, ssh []*buildflags.SSH) (buildapi.CreateBuildRequest, string, error) {
+	if err := c.checkRemoteBuildContext(); err != nil {
+		return buildapi.CreateBuildRequest{}, "", err
+	}
 	if c.Insecure != nil {
 		return buildapi.CreateBuildRequest{}, "", errors.New("--insecure does not apply to a remote build")
 	}
